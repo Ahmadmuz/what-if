@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>WHAT IF? — Alternate History Engine</title>
+    <meta name="description" content="WHAT IF? is an interactive alternate-history engine. Explore historical scenarios, make decisions and watch your timeline branch.">
+    <meta name="theme-color" content="#080706">
+    <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+    <link rel="preload" href="assets/fonts/cormorantgaramond-normal-500.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="assets/fonts/inter-normal-400.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="assets/css/fonts.css?v=1798210776">
+    <link rel="stylesheet" href="assets/css/whatif.css?v=1798212561">
+        <script>document.documentElement.classList.add('js');</script>
+</head>
+<body class="page-home">
+<a class="skip" href="#main">Skip to content</a>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="site-head" id="siteHead">
+    <div class="site-head__inner">
+        <a class="brand" href="index.html" aria-label="WHAT IF? home">
+            <span class="brand__mark" aria-hidden="true">
+                <svg viewBox="0 0 40 40" fill="none">
+                    <circle cx="20" cy="20" r="18.5" stroke="currentColor" stroke-width="1" opacity=".35"/>
+                    <circle cx="20" cy="20" r="13" stroke="currentColor" stroke-width=".7" opacity=".22"/>
+                    <path d="M20 5.5 L22.6 17.4 L34.5 20 L22.6 22.6 L20 34.5 L17.4 22.6 L5.5 20 L17.4 17.4 Z" fill="currentColor"/>
+                    <circle cx="20" cy="20" r="2.4" fill="#080706"/>
+                </svg>
+            </span>
+            <span class="brand__word">WHAT IF<span class="brand__q">?</span></span>
+        </a>
+        <nav class="site-nav" aria-label="Main">
+            <a href="index.html#scenarios">Scenarios</a>
+            <a href="index.html#how">How it works</a>
+            <a href="credits.html">Credits</a>
+        </nav>
+        <a class="site-head__cta" href="scenario.html">Enter a scenario</a>
+    </div>
+</header>
+<main id="main">
+
+    <!-- ============ HERO ============ -->
+    <section class="hero" id="top" aria-labelledby="heroTitle">
+        <div class="hero__backdrop" aria-hidden="true"></div>
+        <div class="hero__art" id="heroArt" aria-hidden="true">    <svg class="hero-art" viewBox="0 0 1440 620" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+        <defs>
+            <linearGradient id="ha-sky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#0b0a09"/><stop offset=".55" stop-color="#14100b"/><stop offset="1" stop-color="#2a1c0e"/>
+            </linearGradient>
+            <radialGradient id="ha-horizon" cx=".5" cy="1" r=".62">
+                <stop offset="0" stop-color="#c98a35" stop-opacity=".42"/><stop offset=".45" stop-color="#8a561f" stop-opacity=".16"/><stop offset="1" stop-color="#000" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="ha-moon" cx=".5" cy=".5" r=".5">
+                <stop offset="0" stop-color="#f6e7c4" stop-opacity=".55"/><stop offset="1" stop-color="#f6e7c4" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="ha-sea" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#2a1d10"/><stop offset="1" stop-color="#070605"/>
+            </linearGradient>
+            <linearGradient id="ha-beam" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#ffe2a1" stop-opacity=".5"/><stop offset="1" stop-color="#ffe2a1" stop-opacity="0"/>
+            </linearGradient>
+            <radialGradient id="ha-flame" cx=".5" cy=".5" r=".5">
+                <stop offset="0" stop-color="#ffd98a" stop-opacity=".95"/><stop offset=".4" stop-color="#f0a93e" stop-opacity=".5"/><stop offset="1" stop-color="#f0a93e" stop-opacity="0"/>
+            </radialGradient>
+        </defs>
+
+        <rect width="1440" height="620" fill="url(#ha-sky)"/>
+        <g class="hero-art__stars"><circle class="star" cx="37" cy="13" r="0.6" opacity="0.20" style="--tw:0s"/><circle class="star" cx="248" cy="80" r="0.9" opacity="0.59" style="--tw:0.5s"/><circle class="star" cx="459" cy="147" r="1.2" opacity="0.42" style="--tw:1s"/><circle class="star" cx="670" cy="214" r="1.5" opacity="0.26" style="--tw:1.5s"/><circle class="star" cx="881" cy="31" r="0.8" opacity="0.64" style="--tw:2s"/><circle class="star" cx="1092" cy="98" r="1.1" opacity="0.48" style="--tw:2.5s"/><circle class="star" cx="1303" cy="165" r="1.4" opacity="0.31" style="--tw:3s"/><circle class="star" cx="74" cy="232" r="0.7" opacity="0.70" style="--tw:3.5s"/><circle class="star" cx="285" cy="49" r="1.0" opacity="0.53" style="--tw:4s"/><circle class="star" cx="496" cy="116" r="1.3" opacity="0.37" style="--tw:0s"/><circle class="star" cx="707" cy="183" r="0.6" opacity="0.20" style="--tw:0.5s"/><circle class="star" cx="918" cy="0" r="0.9" opacity="0.59" style="--tw:1s"/><circle class="star" cx="1129" cy="67" r="1.2" opacity="0.42" style="--tw:1.5s"/><circle class="star" cx="1340" cy="134" r="1.5" opacity="0.26" style="--tw:2s"/><circle class="star" cx="111" cy="201" r="0.8" opacity="0.64" style="--tw:2.5s"/><circle class="star" cx="322" cy="18" r="1.1" opacity="0.48" style="--tw:3s"/><circle class="star" cx="533" cy="85" r="1.4" opacity="0.31" style="--tw:3.5s"/><circle class="star" cx="744" cy="152" r="0.7" opacity="0.70" style="--tw:4s"/><circle class="star" cx="955" cy="219" r="1.0" opacity="0.53" style="--tw:0s"/><circle class="star" cx="1166" cy="36" r="1.3" opacity="0.37" style="--tw:0.5s"/><circle class="star" cx="1377" cy="103" r="0.6" opacity="0.20" style="--tw:1s"/><circle class="star" cx="148" cy="170" r="0.9" opacity="0.59" style="--tw:1.5s"/><circle class="star" cx="359" cy="237" r="1.2" opacity="0.42" style="--tw:2s"/><circle class="star" cx="570" cy="54" r="1.5" opacity="0.26" style="--tw:2.5s"/><circle class="star" cx="781" cy="121" r="0.8" opacity="0.64" style="--tw:3s"/><circle class="star" cx="992" cy="188" r="1.1" opacity="0.48" style="--tw:3.5s"/><circle class="star" cx="1203" cy="5" r="1.4" opacity="0.31" style="--tw:4s"/><circle class="star" cx="1414" cy="72" r="0.7" opacity="0.70" style="--tw:0s"/><circle class="star" cx="185" cy="139" r="1.0" opacity="0.53" style="--tw:0.5s"/><circle class="star" cx="396" cy="206" r="1.3" opacity="0.37" style="--tw:1s"/><circle class="star" cx="607" cy="23" r="0.6" opacity="0.20" style="--tw:1.5s"/><circle class="star" cx="818" cy="90" r="0.9" opacity="0.59" style="--tw:2s"/><circle class="star" cx="1029" cy="157" r="1.2" opacity="0.42" style="--tw:2.5s"/><circle class="star" cx="1240" cy="224" r="1.5" opacity="0.26" style="--tw:3s"/><circle class="star" cx="11" cy="41" r="0.8" opacity="0.64" style="--tw:3.5s"/><circle class="star" cx="222" cy="108" r="1.1" opacity="0.48" style="--tw:4s"/><circle class="star" cx="433" cy="175" r="1.4" opacity="0.31" style="--tw:0s"/><circle class="star" cx="644" cy="242" r="0.7" opacity="0.70" style="--tw:0.5s"/><circle class="star" cx="855" cy="59" r="1.0" opacity="0.53" style="--tw:1s"/><circle class="star" cx="1066" cy="126" r="1.3" opacity="0.37" style="--tw:1.5s"/><circle class="star" cx="1277" cy="193" r="0.6" opacity="0.20" style="--tw:2s"/><circle class="star" cx="48" cy="10" r="0.9" opacity="0.59" style="--tw:2.5s"/><circle class="star" cx="259" cy="77" r="1.2" opacity="0.42" style="--tw:3s"/><circle class="star" cx="470" cy="144" r="1.5" opacity="0.26" style="--tw:3.5s"/><circle class="star" cx="681" cy="211" r="0.8" opacity="0.64" style="--tw:4s"/><circle class="star" cx="892" cy="28" r="1.1" opacity="0.48" style="--tw:0s"/><circle class="star" cx="1103" cy="95" r="1.4" opacity="0.31" style="--tw:0.5s"/><circle class="star" cx="1314" cy="162" r="0.7" opacity="0.70" style="--tw:1s"/><circle class="star" cx="85" cy="229" r="1.0" opacity="0.53" style="--tw:1.5s"/><circle class="star" cx="296" cy="46" r="1.3" opacity="0.37" style="--tw:2s"/><circle class="star" cx="507" cy="113" r="0.6" opacity="0.20" style="--tw:2.5s"/><circle class="star" cx="718" cy="180" r="0.9" opacity="0.59" style="--tw:3s"/></g>
+        <circle cx="1090" cy="104" r="92" fill="url(#ha-moon)"/>
+        <circle cx="1090" cy="104" r="38" fill="#f3e3bd" opacity=".92"/>
+        <circle cx="1077" cy="92" r="6" fill="#e2cfa2" opacity=".5"/>
+        <circle cx="1102" cy="116" r="9" fill="#e2cfa2" opacity=".4"/>
+
+        <rect x="0" y="250" width="1440" height="300" fill="url(#ha-horizon)"/>
+
+        <g class="hero-art__far">
+            <path d="M0,486 C120,468 220,478 320,464 C460,446 560,474 700,470 C840,466 980,446 1120,466 C1260,486 1350,470 1440,460 L1440,496 L0,496 Z" fill="#15110c"/>
+            <g fill="#0b0907"><rect x="500" y="474" width="18" height="12"/><rect x="504" y="465" width="5" height="9"/><rect x="522" y="445" width="35" height="41"/><rect x="561" y="462" width="22" height="24"/><rect x="587" y="433" width="39" height="53"/><rect x="591" y="424" width="5" height="9"/><rect x="1011" y="453" width="33" height="33"/><rect x="1015" y="444" width="5" height="9"/><rect x="1048" y="470" width="20" height="16"/><rect x="1072" y="441" width="37" height="45"/><rect x="1178" y="446" width="28" height="40"/><rect x="1210" y="463" width="45" height="23"/><rect x="1214" y="454" width="5" height="9"/><rect x="1259" y="434" width="32" height="52"/></g>
+
+            <!-- Pharos lighthouse -->
+            <g fill="#0a0806">
+                <path d="M276,486 L283,408 L353,408 L360,486 Z"/>
+                <path d="M288,408 L297,346 L339,346 L348,408 Z"/>
+                <path d="M300,346 L305,296 L331,296 L336,346 Z"/>
+                <rect x="297" y="278" width="40" height="20"/>
+                <path d="M297,278 L310,266 L324,266 L337,278 Z"/>
+            </g>
+            <g class="pharos-beam">
+                <polygon points="317,276 1080,140 1080,400" fill="url(#ha-beam)"/>
+            </g>
+            <circle class="pharos-glow" cx="317" cy="272" r="34" fill="url(#ha-flame)"/>
+            <ellipse class="pharos-flame" cx="317" cy="272" rx="6" ry="11" fill="#ffe3a3"/>
+
+            <!-- Great Library: dome, colonnade, obelisk -->
+            <g fill="#090705">
+                <path d="M640,486 L640,442 C640,404 700,404 700,442 L700,486 Z"/>
+                <rect x="667" y="392" width="4" height="16"/>
+                <rect x="746" y="424" width="168" height="7"/>
+                <path d="M740,424 L830,396 L920,424 Z"/>
+                <rect x="754" y="431" width="152" height="55"/>
+                                    <rect x="762" y="436" width="10" height="50" fill="#1a140d"/>
+                                    <rect x="783" y="436" width="10" height="50" fill="#1a140d"/>
+                                    <rect x="804" y="436" width="10" height="50" fill="#1a140d"/>
+                                    <rect x="825" y="436" width="10" height="50" fill="#1a140d"/>
+                                    <rect x="846" y="436" width="10" height="50" fill="#1a140d"/>
+                                    <rect x="867" y="436" width="10" height="50" fill="#1a140d"/>
+                                    <rect x="888" y="436" width="10" height="50" fill="#1a140d"/>
+                                <path d="M994,486 L1002,384 L1010,486 Z"/>
+                <path d="M1120,486 L1120,450 C1120,420 1164,420 1164,450 L1164,486 Z"/>
+                <rect x="1139" y="412" width="3" height="12"/>
+                <rect x="1210" y="440" width="44" height="46"/>
+                <path d="M1206,440 L1232,420 L1258,440 Z"/>
+            </g>
+            <g fill="#e0a94a" opacity=".55">
+                <circle cx="660" cy="462" r="1.6"/><circle cx="680" cy="462" r="1.6"/>
+                <circle cx="790" cy="452" r="1.5"/><circle cx="826" cy="452" r="1.5"/><circle cx="862" cy="452" r="1.5"/>
+                <circle cx="1142" cy="466" r="1.5"/><circle cx="1226" cy="464" r="1.5"/><circle cx="1240" cy="464" r="1.5"/>
+            </g>
+        </g>
+
+        <rect x="0" y="486" width="1440" height="134" fill="url(#ha-sea)"/>
+        <g class="hero-art__waves" stroke="#d6a557" stroke-linecap="round" fill="none">
+                            <line class="wave" x1="0" y1="498" x2="90" y2="498" stroke-width="0.8" opacity="0.1" style="--wd:0s"/>
+                <line class="wave" x1="700" y1="498" x2="790" y2="498" stroke-width="1" opacity=".12" style="--wd:1s"/>
+                            <line class="wave" x1="313" y1="511" x2="456" y2="511" stroke-width="1.1" opacity="0.15" style="--wd:1.7s"/>
+                <line class="wave" x1="1013" y1="511" x2="1156" y2="511" stroke-width="1" opacity=".12" style="--wd:2.3s"/>
+                            <line class="wave" x1="626" y1="524" x2="822" y2="524" stroke-width="1.4" opacity="0.2" style="--wd:3.4s"/>
+                <line class="wave" x1="1326" y1="524" x2="1522" y2="524" stroke-width="1" opacity=".12" style="--wd:3.6s"/>
+                            <line class="wave" x1="239" y1="537" x2="338" y2="537" stroke-width="0.8" opacity="0.1" style="--wd:5.1s"/>
+                <line class="wave" x1="939" y1="537" x2="1038" y2="537" stroke-width="1" opacity=".12" style="--wd:4.9s"/>
+                            <line class="wave" x1="552" y1="550" x2="704" y2="550" stroke-width="1.1" opacity="0.15" style="--wd:6.8s"/>
+                <line class="wave" x1="1252" y1="550" x2="1404" y2="550" stroke-width="1" opacity=".12" style="--wd:6.2s"/>
+                            <line class="wave" x1="165" y1="563" x2="370" y2="563" stroke-width="1.4" opacity="0.2" style="--wd:8.5s"/>
+                <line class="wave" x1="865" y1="563" x2="1070" y2="563" stroke-width="1" opacity=".12" style="--wd:7.5s"/>
+                            <line class="wave" x1="478" y1="576" x2="586" y2="576" stroke-width="0.8" opacity="0.1" style="--wd:10.2s"/>
+                <line class="wave" x1="1178" y1="576" x2="1286" y2="576" stroke-width="1" opacity=".12" style="--wd:8.8s"/>
+                            <line class="wave" x1="91" y1="589" x2="252" y2="589" stroke-width="1.1" opacity="0.15" style="--wd:11.9s"/>
+                <line class="wave" x1="791" y1="589" x2="952" y2="589" stroke-width="1" opacity=".12" style="--wd:10.1s"/>
+                            <line class="wave" x1="404" y1="602" x2="618" y2="602" stroke-width="1.4" opacity="0.2" style="--wd:13.6s"/>
+                <line class="wave" x1="1104" y1="602" x2="1318" y2="602" stroke-width="1" opacity=".12" style="--wd:11.4s"/>
+                    </g>
+
+        <!-- Foreground: broken columns and rocks -->
+        <g fill="#050403">
+            <path d="M0,620 L0,566 C90,552 170,572 250,562 L330,620 Z"/>
+            <rect x="1268" y="492" width="22" height="128"/>
+            <rect x="1262" y="484" width="34" height="10"/>
+            <rect x="1320" y="520" width="26" height="100"/>
+            <rect x="1312" y="508" width="42" height="14"/>
+            <path d="M1180,620 C1210,588 1260,580 1310,590 L1440,588 L1440,620 Z"/>
+            <rect x="1392" y="512" width="20" height="108"/>
+        </g>
+    </svg>
+    </div>
+        <canvas class="hero__particles" id="particles" aria-hidden="true"></canvas>
+
+        <div class="hero__content" id="heroContent">
+            <p class="hero__eyebrow"><span class="rule" aria-hidden="true"></span>An alternate history engine</p>
+            <h1 class="hero__title" id="heroTitle" aria-label="WHAT IF?">
+                                    <span class="ch" style="--i:0" aria-hidden="true">W</span>                                    <span class="ch" style="--i:1" aria-hidden="true">H</span>                                    <span class="ch" style="--i:2" aria-hidden="true">A</span>                                    <span class="ch" style="--i:3" aria-hidden="true">T</span>                                    <span class="ch ch--space" aria-hidden="true"> </span>                                    <span class="ch" style="--i:5" aria-hidden="true">I</span>                                    <span class="ch" style="--i:6" aria-hidden="true">F</span>                                    <span class="ch" style="--i:7" aria-hidden="true">?</span>                            </h1>
+            <p class="hero__lede">History is not a single line. It is a hundred unfinished ones. Step into a turning point, make your choice, and watch the centuries bend around it.</p>
+            <div class="hero__actions">
+                <a class="btn btn--gold" href="scenario.html">
+                    <span>Enter the first scenario</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15M13 6l6 6-6 6"/></svg>                </a>
+                <a class="btn btn--ghost" href="#scenarios">See all scenarios</a>
+            </div>
+        </div>
+
+        <div class="hero__meta" aria-hidden="true">
+            <div class="hero__meta-item"><span class="k">Chapter I</span><span class="v">48 BC — today</span></div>
+            <div class="hero__meta-item"><span class="k">Decisions</span><span class="v">Four turning points</span></div>
+            <div class="hero__meta-item"><span class="k">Endings</span><span class="v">Three timelines</span></div>
+        </div>
+
+        <a class="hero__cue" href="#scenarios" aria-label="Scroll to the scenarios"><span class="hero__cue-line" aria-hidden="true"></span><span>Scroll</span></a>
+    </section>
+
+    <!-- ============ TICKER ============ -->
+    <div class="ticker" aria-hidden="true">
+        <div class="ticker__track">
+                            <div class="ticker__set">
+                                            <span class="ticker__item">What if Rome never fell?<span class="ticker__star">✦</span></span>
+                                            <span class="ticker__item">What if the Library of Alexandria never burned?<span class="ticker__star">✦</span></span>
+                                            <span class="ticker__item">What if the Armada had landed?<span class="ticker__star">✦</span></span>
+                                            <span class="ticker__item">What if the printing press came a century early?<span class="ticker__star">✦</span></span>
+                                            <span class="ticker__item">What if the Silk Road had stayed open?<span class="ticker__star">✦</span></span>
+                                            <span class="ticker__item">What if the Mongols had kept their fleet?<span class="ticker__star">✦</span></span>
+                                    </div>
+                            <div class="ticker__set">
+                                            <span class="ticker__item">What if Rome never fell?<span class="ticker__star">✦</span></span>
+                                            <span class="ticker__item">What if the Library of Alexandria never burned?<span class="ticker__star">✦</span></span>
+                                            <span class="ticker__item">What if the Armada had landed?<span class="ticker__star">✦</span></span>
+                                            <span class="ticker__item">What if the printing press came a century early?<span class="ticker__star">✦</span></span>
+                                            <span class="ticker__item">What if the Silk Road had stayed open?<span class="ticker__star">✦</span></span>
+                                            <span class="ticker__item">What if the Mongols had kept their fleet?<span class="ticker__star">✦</span></span>
+                                    </div>
+                    </div>
+    </div>
+
+    <!-- ============ SCENARIOS ============ -->
+    <section class="section scenarios" id="scenarios" aria-labelledby="scenariosTitle">
+        <div class="wrap">
+            <header class="section__head" data-reveal>
+                <p class="kicker">The scriptorium</p>
+                <h2 class="section__title" id="scenariosTitle">Choose a thread<br><em>and pull.</em></h2>
+                <p class="section__lede">Each scenario is a real historical turning point. You get the pen at the moments where one decision changed everything.</p>
+            </header>
+
+            <div class="cards">
+                                    <article class="card card--playable card--lead" style="--accent:#e0a94a;--rd:0ms" data-reveal>
+                        <div class="card__art">
+                                <svg class="art art--library" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+        <defs>
+            <linearGradient id="cl-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#120e0a"/><stop offset=".7" stop-color="#22160c"/><stop offset="1" stop-color="#3a2410"/></linearGradient>
+            <radialGradient id="cl-glow" cx=".28" cy=".82" r=".5"><stop offset="0" stop-color="#e0762a" stop-opacity=".55"/><stop offset="1" stop-color="#e0762a" stop-opacity="0"/></radialGradient>
+            <linearGradient id="cl-beam" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffdf9a" stop-opacity=".6"/><stop offset="1" stop-color="#ffdf9a" stop-opacity="0"/></linearGradient>
+        </defs>
+        <rect width="600" height="400" fill="url(#cl-sky)"/>
+        <g fill="#f3e3bd"><circle cx="11" cy="7" r="0.6" opacity="0.20"/><circle cx="108" cy="38" r="1.5" opacity="0.39"/><circle cx="205" cy="69" r="1.4" opacity="0.57"/><circle cx="302" cy="100" r="1.2" opacity="0.26"/><circle cx="399" cy="131" r="1.1" opacity="0.45"/><circle cx="496" cy="162" r="1.0" opacity="0.64"/><circle cx="593" cy="13" r="0.8" opacity="0.33"/><circle cx="90" cy="44" r="0.7" opacity="0.51"/><circle cx="187" cy="75" r="0.6" opacity="0.20"/><circle cx="284" cy="106" r="1.5" opacity="0.39"/><circle cx="381" cy="137" r="1.4" opacity="0.57"/><circle cx="478" cy="168" r="1.2" opacity="0.26"/><circle cx="575" cy="19" r="1.1" opacity="0.45"/><circle cx="72" cy="50" r="1.0" opacity="0.64"/><circle cx="169" cy="81" r="0.8" opacity="0.33"/><circle cx="266" cy="112" r="0.7" opacity="0.51"/><circle cx="363" cy="143" r="0.6" opacity="0.20"/><circle cx="460" cy="174" r="1.5" opacity="0.39"/><circle cx="557" cy="25" r="1.4" opacity="0.57"/><circle cx="54" cy="56" r="1.2" opacity="0.26"/><circle cx="151" cy="87" r="1.1" opacity="0.45"/><circle cx="248" cy="118" r="1.0" opacity="0.64"/><circle cx="345" cy="149" r="0.8" opacity="0.33"/><circle cx="442" cy="0" r="0.7" opacity="0.51"/><circle cx="539" cy="31" r="0.6" opacity="0.20"/><circle cx="36" cy="62" r="1.5" opacity="0.39"/></g>
+        <rect width="600" height="400" fill="url(#cl-glow)"/>
+        <g class="art__beam"><polygon points="438,124 600,80 600,210" fill="url(#cl-beam)"/></g>
+        <g fill="#0b0806">
+            <path d="M414,330 L420,230 L452,230 L458,330 Z"/><path d="M424,230 L429,166 L443,166 L448,230 Z"/><rect x="424" y="150" width="24" height="18"/>
+            <path d="M0,330 L0,296 C60,286 110,298 160,290 L160,330 Z"/>
+            <rect x="186" y="252" width="120" height="8"/><path d="M180,252 L246,226 L312,252 Z"/>
+            <rect x="192" y="260" width="10" height="70"/> <rect x="211" y="260" width="10" height="70"/> <rect x="230" y="260" width="10" height="70"/> <rect x="249" y="260" width="10" height="70"/> <rect x="268" y="260" width="10" height="70"/> <rect x="287" y="260" width="10" height="70"/>             <rect x="330" y="270" width="58" height="60"/><path d="M326,270 L359,246 L392,270 Z"/>
+            <rect x="480" y="286" width="80" height="44"/><path d="M476,286 L520,262 L564,286 Z"/>
+        </g>
+        <circle class="art__flame" cx="436" cy="146" r="22" fill="#ffc56b" opacity=".7"/>
+        <g fill="#0a0706">
+            <rect x="0" y="330" width="600" height="70"/>
+            <rect x="520" y="300" width="16" height="100"/><rect x="512" y="294" width="32" height="8"/>
+            <rect x="566" y="322" width="14" height="78"/>
+        </g>
+        <g stroke="#e0a94a" stroke-width="1" opacity=".35"><line x1="0" y1="340" x2="600" y2="340"/></g>
+    </svg>
+                                <span class="card__era">48 BC — today</span>
+                            <span class="card__chapter">Chapter I</span>
+                        </div>
+                        <div class="card__body">
+                            <h3 class="card__title">The Library That Never Burned</h3>
+                            <p class="card__q">What if the Library of Alexandria had never been lost?</p>
+                            <p class="card__teaser">Four decisions. Two thousand years. One archive that could have changed everything.</p>
+                            <div class="card__foot">
+                                                                    <a class="card__cta" href="scenario.html">
+                                        <span>Enter scenario</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15M13 6l6 6-6 6"/></svg>                                    </a>
+                                    <span class="card__pill">Playable now</span>
+                                                            </div>
+                        </div>
+                    </article>
+                                    <article class="card card--soon" style="--accent:#c0563f;--rd:110ms" data-reveal>
+                        <div class="card__art">
+                                <svg class="art art--armada" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+        <defs>
+            <linearGradient id="ca-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#100c10"/><stop offset=".65" stop-color="#2a1414"/><stop offset="1" stop-color="#3d1d16"/></linearGradient>
+            <radialGradient id="ca-moon" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#f2dcc0" stop-opacity=".5"/><stop offset="1" stop-color="#f2dcc0" stop-opacity="0"/></radialGradient>
+        </defs>
+        <rect width="600" height="400" fill="url(#ca-sky)"/>
+        <circle cx="466" cy="96" r="86" fill="url(#ca-moon)"/>
+        <circle cx="466" cy="96" r="34" fill="#f0d9b8" opacity=".9"/>
+        <g class="art__cloud"><ellipse cx="150" cy="130" rx="120" ry="16" fill="#3a2420" opacity=".55"/><ellipse cx="400" cy="70" rx="90" ry="10" fill="#3a2420" opacity=".4"/></g>
+        <g fill="#0c0909">
+            <!-- ship 1 -->
+            <path d="M130,300 L280,300 L262,326 L150,326 Z"/><rect x="200" y="190" width="4" height="112"/>
+            <path d="M206,196 L206,284 L266,284 Z"/><path d="M198,210 L198,270 L158,270 Z"/>
+            <!-- ship 2 -->
+            <path d="M318,318 L448,318 L432,342 L334,342 Z"/><rect x="378" y="216" width="4" height="104"/>
+            <path d="M384,222 L384,300 L434,300 Z"/><path d="M376,236 L376,290 L342,290 Z"/>
+            <!-- ship 3 (far) -->
+            <path d="M40,330 L128,330 L118,346 L50,346 Z"/><rect x="80" y="272" width="3" height="60"/><path d="M85,276 L85,320 L116,320 Z"/>
+        </g>
+        <g fill="#c0563f" opacity=".8"><circle cx="205" cy="120" r="2"/><circle cx="215" cy="128" r="1.4"/><circle cx="70" cy="150" r="1.6"/></g>
+        <rect x="0" y="326" width="600" height="74" fill="#0a0808"/>
+        <g stroke="#c0563f" stroke-width="1.2" fill="none" opacity=".4" stroke-linecap="round">
+            <path class="art__wave" d="M0,344 Q20,336 40,344 T80,344 T120,344 T160,344 T200,344"/>
+            <path class="art__wave" d="M300,356 Q320,348 340,356 T380,356 T420,356 T460,356 T500,356 T540,356 T580,356"/>
+            <path class="art__wave" d="M60,376 Q80,368 100,376 T140,376 T180,376 T220,376 T260,376"/>
+        </g>
+        <g stroke="#c0563f" stroke-width="1" opacity=".25"><line x1="0" y1="326" x2="600" y2="326"/></g>
+    </svg>
+                                <span class="card__era">1588</span>
+                            <span class="card__chapter">Chapter II</span>
+                        </div>
+                        <div class="card__body">
+                            <h3 class="card__title">The Invincible Armada</h3>
+                            <p class="card__q">What if the Spanish Armada had reached the English shore?</p>
+                            <p class="card__teaser">A storm, a fleet, and the shape of the Atlantic world.</p>
+                            <div class="card__foot">
+                                                                    <span class="card__soon-label"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg> In the scriptorium</span>
+                                    <span class="card__pill card__pill--muted">Coming soon</span>
+                                                            </div>
+                        </div>
+                    </article>
+                                    <article class="card card--soon" style="--accent:#9d8bd0;--rd:220ms" data-reveal>
+                        <div class="card__art">
+                                <svg class="art art--rome" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+        <defs>
+            <linearGradient id="cr-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d0b14"/><stop offset=".65" stop-color="#1e1830"/><stop offset="1" stop-color="#2e2246"/></linearGradient>
+            <radialGradient id="cr-sun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#f0c878" stop-opacity=".6"/><stop offset="1" stop-color="#f0c878" stop-opacity="0"/></radialGradient>
+        </defs>
+        <rect width="600" height="400" fill="url(#cr-sky)"/>
+        <circle cx="452" cy="112" r="110" fill="url(#cr-sun)"/>
+        <circle cx="452" cy="112" r="42" fill="#eed9a8" opacity=".88"/>
+        <g fill="#15111f">
+            <path d="M0,340 L0,286 L150,286 L150,340 Z"/>
+            <rect x="40" y="262" width="8" height="24"/><rect x="86" y="262" width="8" height="24"/><rect x="132" y="262" width="8" height="24"/>
+            <rect x="34" y="256" width="112" height="8"/>
+            <!-- colosseum -->
+            <path d="M196,340 L196,250 Q196,196 300,190 Q404,196 404,250 L404,340 Z"/>
+        </g>
+        <g fill="#1a1530">
+                                                <path d="M212,296 L212,282 A8,8 0 0 1 228,282 L228,296 Z"/>
+                                    <path d="M239,296 L239,282 A8,8 0 0 1 255,282 L255,296 Z"/>
+                                    <path d="M266,296 L266,282 A8,8 0 0 1 282,282 L282,296 Z"/>
+                                    <path d="M293,296 L293,282 A8,8 0 0 1 309,282 L309,296 Z"/>
+                                    <path d="M320,296 L320,282 A8,8 0 0 1 336,282 L336,296 Z"/>
+                                    <path d="M347,296 L347,282 A8,8 0 0 1 363,282 L363,296 Z"/>
+                                    <path d="M374,296 L374,282 A8,8 0 0 1 390,282 L390,296 Z"/>
+                                                                <path d="M212,332 L212,318 A8,8 0 0 1 228,318 L228,332 Z"/>
+                                    <path d="M239,332 L239,318 A8,8 0 0 1 255,318 L255,332 Z"/>
+                                    <path d="M266,332 L266,318 A8,8 0 0 1 282,318 L282,332 Z"/>
+                                    <path d="M293,332 L293,318 A8,8 0 0 1 309,318 L309,332 Z"/>
+                                    <path d="M320,332 L320,318 A8,8 0 0 1 336,318 L336,332 Z"/>
+                                    <path d="M347,332 L347,318 A8,8 0 0 1 363,318 L363,332 Z"/>
+                                    <path d="M374,332 L374,318 A8,8 0 0 1 390,318 L390,332 Z"/>
+                                    </g>
+        <path d="M196,250 Q196,196 300,190 Q404,196 404,250" fill="none" stroke="#9d8bd0" stroke-width="1.2" opacity=".5"/>
+        <g fill="#0c0a12">
+            <rect x="0" y="340" width="600" height="60"/>
+            <rect x="430" y="300" width="20" height="100"/><rect x="420" y="292" width="40" height="10"/>
+            <rect x="500" y="322" width="16" height="78"/>
+            <path d="M530,340 L548,282 L566,340 Z"/>
+        </g>
+        <g fill="#c9b47a" opacity=".5"><circle cx="262" cy="120" r="1.5"/><circle cx="330" cy="86" r="1.2"/><circle cx="380" cy="140" r="1.4"/><circle cx="180" cy="100" r="1.2"/></g>
+    </svg>
+                                <span class="card__era">476 AD</span>
+                            <span class="card__chapter">Chapter III</span>
+                        </div>
+                        <div class="card__body">
+                            <h3 class="card__title">Rome Without End</h3>
+                            <p class="card__q">What if Rome had never fallen?</p>
+                            <p class="card__teaser">An empire that learned to share its power — or lost it all the same.</p>
+                            <div class="card__foot">
+                                                                    <span class="card__soon-label"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg> In the scriptorium</span>
+                                    <span class="card__pill card__pill--muted">Coming soon</span>
+                                                            </div>
+                        </div>
+                    </article>
+                            </div>
+        </div>
+    </section>
+
+    <!-- ============ HOW ============ -->
+    <section class="section how" id="how" aria-labelledby="howTitle">
+        <div class="wrap">
+            <header class="section__head section__head--center" data-reveal>
+                <p class="kicker">How it works</p>
+                <h2 class="section__title" id="howTitle">Three steps into<br><em>another history.</em></h2>
+            </header>
+
+            <ol class="steps">
+                <li class="step" data-reveal style="--rd:0ms">
+                    <span class="step__num">I</span>
+                    <span class="step__line" aria-hidden="true"></span>
+                    <h3 class="step__title">Enter a turning point</h3>
+                    <p class="step__text">A real moment in history, drawn on a map and told in scenes. The facts are marked. The “what if” is yours.</p>
+                </li>
+                <li class="step" data-reveal style="--rd:120ms">
+                    <span class="step__num">II</span>
+                    <span class="step__line" aria-hidden="true"></span>
+                    <h3 class="step__title">Make a decision</h3>
+                    <p class="step__text">Two choices. No take-backs — unless you walk back down your own timeline and pull a different thread.</p>
+                </li>
+                <li class="step" data-reveal style="--rd:240ms">
+                    <span class="step__num">III</span>
+                    <span class="step__line" aria-hidden="true"></span>
+                    <h3 class="step__title">Watch the line branch</h3>
+                    <p class="step__text">Your decisions grow into a tree. Each path leads to a different present, and each present has its own cost.</p>
+                </li>
+            </ol>
+        </div>
+    </section>
+
+    <!-- ============ CTA BAND ============ -->
+    <section class="band" data-reveal>
+        <div class="band__glow" aria-hidden="true"></div>
+        <div class="wrap band__inner">
+            <p class="band__kicker">Chapter I is open</p>
+            <h2 class="band__title">The Library of Alexandria<br><em>is on fire.</em></h2>
+            <p class="band__text">48 BC. The scrolls are one street away from the flames. You have twenty minutes and a ship at the quay.</p>
+            <a class="btn btn--gold" href="scenario.html"><span>Pull the first thread</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a>
+        </div>
+    </section>
+</main>
+<footer class="site-foot">
+    <div class="site-foot__inner">
+        <div class="site-foot__brand">
+            <p class="site-foot__word">WHAT IF<span>?</span></p>
+            <p class="site-foot__line">History gave you one line. Here you can pull another.</p>
+        </div>
+        <nav class="site-foot__nav" aria-label="Footer">
+            <a href="index.html#scenarios">Scenarios</a>
+            <a href="scenario.html">The Library That Never Burned</a>
+            <a href="index.html#how">How it works</a>
+            <a href="credits.html">Credits and licences</a>
+        </nav>
+    </div>
+    <div class="site-foot__fine">
+        <p>Built with PHP, hand-written SVG, CSS and a small amount of plain JavaScript. No AI images, no paid services, no trackers.</p>
+        <p>&copy; 2026 WHAT IF?</p>
+    </div>
+</footer>
+
+<script src="assets/js/core.js?v=1798210972" defer></script>
+</body>
+</html>

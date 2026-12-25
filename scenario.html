@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>The Library That Never Burned — WHAT IF?</title>
+    <meta name="description" content="WHAT IF? is an interactive alternate-history engine. Explore historical scenarios, make decisions and watch your timeline branch.">
+    <meta name="theme-color" content="#080706">
+    <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+    <link rel="preload" href="assets/fonts/cormorantgaramond-normal-500.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="assets/fonts/inter-normal-400.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="assets/css/fonts.css?v=1798210776">
+    <link rel="stylesheet" href="assets/css/whatif.css?v=1798212561">
+    <link rel="stylesheet" href="assets/css/scenario.css?v=1798212418">    <script>document.documentElement.classList.add('js');</script>
+</head>
+<body class="page-scenario">
+<a class="skip" href="#main">Skip to content</a>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="site-head" id="siteHead">
+    <div class="site-head__inner">
+        <a class="brand" href="index.html" aria-label="WHAT IF? home">
+            <span class="brand__mark" aria-hidden="true">
+                <svg viewBox="0 0 40 40" fill="none">
+                    <circle cx="20" cy="20" r="18.5" stroke="currentColor" stroke-width="1" opacity=".35"/>
+                    <circle cx="20" cy="20" r="13" stroke="currentColor" stroke-width=".7" opacity=".22"/>
+                    <path d="M20 5.5 L22.6 17.4 L34.5 20 L22.6 22.6 L20 34.5 L17.4 22.6 L5.5 20 L17.4 17.4 Z" fill="currentColor"/>
+                    <circle cx="20" cy="20" r="2.4" fill="#080706"/>
+                </svg>
+            </span>
+            <span class="brand__word">WHAT IF<span class="brand__q">?</span></span>
+        </a>
+        <nav class="site-nav" aria-label="Main">
+            <a href="index.html#scenarios" aria-current="page">Scenarios</a>
+            <a href="index.html#how">How it works</a>
+            <a href="credits.html">Credits</a>
+        </nav>
+        <a class="site-head__cta" href="scenario.html">Enter a scenario</a>
+    </div>
+</header>
+<main id="main" class="exp">
+
+    <!-- ============ TIMELINE RAIL ============ -->
+    <div class="exp__rail" aria-label="Historical timeline">
+        <div class="exp__rail-inner">
+            <div class="exp__rail-track" aria-hidden="true"><span class="exp__rail-fill" id="railFill"></span></div>
+            <ol class="exp__rail-steps" id="railSteps">
+                                    <li><button type="button" class="rail-step" data-step="0" aria-current="step">
+                        <span class="rail-step__dot" aria-hidden="true"></span>
+                        <span class="rail-step__year">48 BC</span>
+                    </button></li>
+                                    <li><button type="button" class="rail-step" data-step="1">
+                        <span class="rail-step__dot" aria-hidden="true"></span>
+                        <span class="rail-step__year">415 AD</span>
+                    </button></li>
+                                    <li><button type="button" class="rail-step" data-step="2">
+                        <span class="rail-step__dot" aria-hidden="true"></span>
+                        <span class="rail-step__year">642 AD</span>
+                    </button></li>
+                                    <li><button type="button" class="rail-step" data-step="3">
+                        <span class="rail-step__dot" aria-hidden="true"></span>
+                        <span class="rail-step__year">1486</span>
+                    </button></li>
+                                    <li><button type="button" class="rail-step" data-step="4">
+                        <span class="rail-step__dot" aria-hidden="true"></span>
+                        <span class="rail-step__year">Today</span>
+                    </button></li>
+                            </ol>
+        </div>
+    </div>
+
+    <div class="exp__stage">
+        <!-- ============ STORY ============ -->
+        <section class="story" aria-labelledby="storyTitle">
+            <header class="story__head" id="storyHead">
+                <p class="story__eyebrow">
+                    <span class="story__year" id="storyYear">48 BC</span>
+                    <span class="story__dot" aria-hidden="true"></span>
+                    <span class="story__place" id="storyPlace">Alexandria, Egypt</span>
+                    <span class="story__chapter" id="storyChapter">Decision 1 of 4</span>
+                </p>
+                <h1 class="story__title" id="storyTitle" tabindex="-1">Fire in the Harbour</h1>
+            </header>
+
+            <div class="story__body" id="storyBody" aria-live="polite"></div>
+            <div class="story__note" id="storyNote"></div>
+
+            <div class="story__meter" id="storyMeter" role="group" aria-label="Knowledge kept">
+                <span class="meter__label">Knowledge kept</span>
+                <span class="meter__bar" id="meterBar" aria-hidden="true"></span>
+                <span class="meter__val" id="meterVal">0</span>
+            </div>
+
+            <div class="choices" id="choices" aria-label="Your decision"></div>
+        </section>
+
+        <!-- ============ MAP ============ -->
+        <aside class="map-panel" aria-label="Historical map">
+            <div class="map-panel__frame">
+                <div class="map-panel__head">
+                    <div>
+                        <p class="map-panel__kicker">The Eastern Mediterranean</p>
+                        <p class="map-panel__year" id="mapYear">48 BC</p>
+                    </div>
+                    <div class="map-panel__controls" role="group" aria-label="Map controls">
+                        <button type="button" class="map-btn" id="zoomIn" aria-label="Zoom in"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button>
+                        <button type="button" class="map-btn" id="zoomOut" aria-label="Zoom out"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/></svg></button>
+                        <button type="button" class="map-btn" id="zoomReset" aria-label="Reset map view"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/></svg></button>
+                    </div>
+                </div>
+                <div class="map-panel__view" id="mapView" data-map="alexandria">    <svg id="mapSvg" class="map" viewBox="0 0 900 560" role="img" aria-labelledby="mapTitle" aria-describedby="mapHint">
+        <title id="mapTitle">Map of the Eastern Mediterranean</title>
+        <defs>
+            <radialGradient id="m-sea" cx=".5" cy=".46" r=".68">
+                <stop offset="0" stop-color="#17242d"/><stop offset=".7" stop-color="#0d151b"/><stop offset="1" stop-color="#080d11"/>
+            </radialGradient>
+            <linearGradient id="m-land" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#3d3120"/><stop offset="1" stop-color="#231b11"/>
+            </linearGradient>
+            <radialGradient id="m-vignette" cx=".5" cy=".5" r=".75">
+                <stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/>
+            </radialGradient>
+        </defs>
+
+        <rect width="900" height="560" fill="url(#m-sea)"/>
+        <g class="map__grid" stroke="#c9a25c" stroke-width=".6" opacity=".10"><line x1="150" y1="0" x2="150" y2="560"/><line x1="300" y1="0" x2="300" y2="560"/><line x1="450" y1="0" x2="450" y2="560"/><line x1="600" y1="0" x2="600" y2="560"/><line x1="750" y1="0" x2="750" y2="560"/><line x1="0" y1="140" x2="900" y2="140"/><line x1="0" y1="280" x2="900" y2="280"/><line x1="0" y1="420" x2="900" y2="420"/></g>
+        <text class="map__sea-name" x="420" y="352" text-anchor="middle">MARE NOSTRVM</text>
+
+        <g id="mapViewport">
+            <g class="map__regions">
+                                    <path class="region" id="region-africa" data-region="africa" d="M270,404 L392,372 L440,392 L420,430 L392,470 L360,520 L300,540 L268,520 L276,462 Z"/>
+                                    <path class="region" id="region-italia" data-region="italia" d="M150,70 L205,86 L225,130 L236,170 L258,205 L284,246 L300,270 L276,276 L254,248 L238,282 L228,320 L212,352 L196,356 L188,312 L170,268 L158,214 L146,150 Z"/>
+                                    <path class="region" id="region-graecia" data-region="graecia" d="M300,70 L420,64 L452,96 L448,132 L430,150 L436,186 L414,222 L396,252 L372,286 L350,254 L338,222 L352,196 L326,178 L306,146 L292,110 Z"/>
+                                    <path class="region" id="region-asia" data-region="asia" d="M446,150 L560,138 L660,146 L730,168 L722,206 L660,232 L580,246 L500,238 L456,214 L440,180 Z"/>
+                                    <path class="region" id="region-levant" data-region="levant" d="M722,206 L760,214 L786,250 L784,320 L762,372 L736,398 L716,378 L708,330 L700,290 L706,250 Z"/>
+                                    <path class="region" id="region-aegyptvs" data-region="aegyptvs" d="M640,392 L700,372 L742,380 L760,398 L744,426 L716,436 L684,446 L660,478 L628,540 L572,540 L596,470 L604,430 L620,408 Z"/>
+                                    <path class="region" id="region-cyrenaica" data-region="cyrenaica" d="M470,386 L540,368 L600,378 L636,396 L620,420 L568,436 L492,468 L420,486 L392,470 L440,428 Z"/>
+                                    <path class="region" id="region-arabia" data-region="arabia" d="M760,400 L820,392 L900,412 L900,560 L740,560 L780,480 L764,440 Z"/>
+                                <ellipse class="region region--island" data-region="crete" cx="470" cy="312" rx="32" ry="10" transform="rotate(8 470 312)"/>
+                <ellipse class="region region--island" data-region="cyprus" cx="712" cy="284" rx="20" ry="8" transform="rotate(-14 712 284)"/>
+            </g>
+
+            <g class="map__region-labels">
+                                    <text x="318" y="468" text-anchor="middle">AFRICA</text>
+                                    <text x="196" y="200" text-anchor="middle">ITALIA</text>
+                                    <text x="366" y="168" text-anchor="middle">GRAECIA</text>
+                                    <text x="578" y="194" text-anchor="middle">ASIA</text>
+                                    <text x="746" y="300" text-anchor="middle" transform="rotate(82 746 300)">LEVANT</text>
+                                    <text x="648" y="474" text-anchor="middle">AEGYPTVS</text>
+                                    <text x="498" y="424" text-anchor="middle">CYRENAICA</text>
+                            </g>
+
+            <g class="map__routes">
+                                    <path class="route" data-to="athens" d="M668,404 C588,336 500,262 402,242"/>
+                                    <path class="route" data-to="rome" d="M668,404 C470,360 330,260 214,216"/>
+                                    <path class="route" data-to="venice" d="M668,404 C520,270 360,170 226,146"/>
+                                    <path class="route" data-to="constantinople" d="M668,404 C640,236 530,180 458,160"/>
+                            </g>
+
+            <g class="map__ripple" id="mapRipple" aria-hidden="true">
+                <circle class="map-pulse" cx="668" cy="404" r="14"/>
+                <circle class="map-pulse map-pulse--b" cx="668" cy="404" r="14"/>
+            </g>
+
+            <g class="map__cities">
+                                    <g class="city city--alexandria" data-city="alexandria">
+                        <circle class="city__dot" cx="668" cy="404" r="5"/>
+                        <circle class="city__halo" cx="668" cy="404" r="12"/>
+                        <text x="680" y="409" text-anchor="start">Alexandria</text>
+                    </g>
+                                    <g class="city city--athens" data-city="athens">
+                        <circle class="city__dot" cx="402" cy="242" r="3.2"/>
+                        <circle class="city__halo" cx="402" cy="242" r="8"/>
+                        <text x="411" y="245" text-anchor="start">Athens</text>
+                    </g>
+                                    <g class="city city--rome" data-city="rome">
+                        <circle class="city__dot" cx="214" cy="216" r="3.2"/>
+                        <circle class="city__halo" cx="214" cy="216" r="8"/>
+                        <text x="223" y="219" text-anchor="start">Rome</text>
+                    </g>
+                                    <g class="city city--venice" data-city="venice">
+                        <circle class="city__dot" cx="226" cy="146" r="3.2"/>
+                        <circle class="city__halo" cx="226" cy="146" r="8"/>
+                        <text x="235" y="149" text-anchor="start">Venice</text>
+                    </g>
+                                    <g class="city city--constantinople" data-city="constantinople">
+                        <circle class="city__dot" cx="458" cy="160" r="3.2"/>
+                        <circle class="city__halo" cx="458" cy="160" r="8"/>
+                        <text x="467" y="163" text-anchor="start">Constantinople</text>
+                    </g>
+                            </g>
+        </g>
+
+        <rect width="900" height="560" fill="url(#m-vignette)" pointer-events="none"/>
+
+        <g class="map__compass" transform="translate(836 78)" pointer-events="none">
+            <circle r="26" fill="none" stroke="#d9a94e" stroke-width="1" opacity=".45"/>
+            <circle r="18" fill="none" stroke="#d9a94e" stroke-width=".6" opacity=".3"/>
+            <path d="M0,-26 L5,-4 L0,0 L-5,-4 Z" fill="#e0b25c"/>
+            <path d="M0,26 L5,4 L0,0 L-5,4 Z" fill="#8a6a36"/>
+            <path d="M-26,0 L-4,-5 L0,0 L-4,5 Z" fill="#8a6a36"/>
+            <path d="M26,0 L4,-5 L0,0 L4,5 Z" fill="#8a6a36"/>
+            <text y="-32" text-anchor="middle">N</text>
+        </g>
+    </svg>
+    </div>
+                <div class="map-panel__foot">
+                    <p class="map-panel__legend"><span class="legend__swatch" aria-hidden="true"></span>Bright land shows the reach of the Library</p>
+                    <p class="map-panel__hint" id="mapHint">Drag to move · Scroll or pinch to zoom</p>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- ============ BRANCHING TREE ============ -->
+    <section class="tree-panel" id="treePanel" aria-labelledby="treeTitle">
+        <div class="tree-panel__head">
+            <div>
+                <p class="tree-panel__kicker">Your timeline</p>
+                <h2 class="tree-panel__title" id="treeTitle">Every choice drew a line</h2>
+                <p class="tree-panel__sub">Click a decision you made to take it again. The other path stays visible, faded.</p>
+            </div>
+            <button type="button" class="btn btn--ghost btn--sm" id="treeToggle" aria-expanded="true" aria-controls="treeBody">
+                <span class="tree-toggle__label">Hide</span>
+            </button>
+        </div>
+        <div class="tree-panel__body" id="treeBody">
+            <div class="tree-scroll" id="treeScroll">
+                <svg class="tree" id="treeSvg" role="img" aria-label="Branching tree of your decisions"></svg>
+            </div>
+            <div class="tree-legend" aria-hidden="true">
+                <span><i class="tl tl--chosen"></i>Your thread</span>
+                <span><i class="tl tl--ghost"></i>The path not taken</span>
+                <span><i class="tl tl--node"></i>Decision</span>
+            </div>
+        </div>
+    </section>
+
+    <p class="exp__footnote">Reality check: the events and dates on this page are real. The story text, the choices and the endings are fiction. Open “What really happened” under each scene for the history.</p>
+</main>
+
+<!-- ============ CINEMATIC TRANSITION ============ -->
+<div class="cine" id="cine" aria-hidden="true">
+    <div class="cine__veil"></div>
+    <div class="cine__rings" aria-hidden="true"><span></span><span></span><span></span></div>
+    <div class="cine__content">
+        <p class="cine__eyebrow" id="cineEyebrow">The thread shifts</p>
+        <p class="cine__year" id="cineYear">415 AD</p>
+        <p class="cine__rule" aria-hidden="true"></p>
+        <p class="cine__caption" id="cineCaption">The pen writes a different line</p>
+    </div>
+</div>
+<footer class="site-foot">
+    <div class="site-foot__inner">
+        <div class="site-foot__brand">
+            <p class="site-foot__word">WHAT IF<span>?</span></p>
+            <p class="site-foot__line">History gave you one line. Here you can pull another.</p>
+        </div>
+        <nav class="site-foot__nav" aria-label="Footer">
+            <a href="index.html#scenarios">Scenarios</a>
+            <a href="scenario.html">The Library That Never Burned</a>
+            <a href="index.html#how">How it works</a>
+            <a href="credits.html">Credits and licences</a>
+        </nav>
+    </div>
+    <div class="site-foot__fine">
+        <p>Built with PHP, hand-written SVG, CSS and a small amount of plain JavaScript. No AI images, no paid services, no trackers.</p>
+        <p>&copy; 2026 WHAT IF?</p>
+    </div>
+</footer>
+
+<script src="assets/js/scenario.js?v=1798212342" defer></script>
+<script>window.WHATIF_SCENARIO = {"slug":"alexandria","title":"The Library That Never Burned","question":"What if the Library of Alexandria had never been lost?","era":"48 BC — today","intro":"The Great Library of Alexandria was not destroyed in a single night. It faded — through fire, neglect, war and budget cuts. Here, you get the pen. Four times, history offers you a choice. The thread you pull will decide what survives.","maxKnowledge":7,"routes":{"athens":{"label":"Athens","path":"M668,404 C588,336 500,262 402,242"},"rome":{"label":"Rome","path":"M668,404 C470,360 330,260 214,216"},"venice":{"label":"Venice","path":"M668,404 C520,270 360,170 226,146"},"constantinople":{"label":"Constantinople","path":"M668,404 C640,236 530,180 458,160"}},"nodes":[{"year":"48 BC","yearShort":"48 BC","place":"Alexandria, Egypt","title":"Fire in the Harbour","text":"Caesar’s fleet burns in the Great Harbour. The wind turns east, and embers settle on the dock road — one street from the Library’s gates.\nThe keepers wait for your word. The stone walls will hold for an hour, perhaps two. The ships at the western quay will sail in twenty minutes.","note":"A fire during Caesar’s Alexandrian war of 48 BC is one of the oldest stories told about the Library’s decline. Most historians agree that no single fire destroyed it. Its loss was slow: neglect, lost funding, war and the moving of scholars away from the city.","caption":"The thread bends toward the waterfront","choices":[{"id":"open","label":"Open the gates","hint":"Wake the scribes. Carry the scrolls to the ships. Risk the sea to save the words.","tag":"Rescue","outcome":"The scrolls leave Alexandria by ship","knowledge":2,"routes":["athens","rome"],"ripple":true},{"id":"seal","label":"Seal the doors","hint":"Trust the stone. Let the fire burn itself out.","tag":"Stone","outcome":"The fire takes the outer wing","knowledge":-1,"routes":[],"ripple":false}]},{"year":"415 AD","yearShort":"415 AD","place":"The Colonnade, Alexandria","title":"The Teacher of the Colonnade","text":"Four and a half centuries later, the Library is the heart of the city. Hypatia teaches mathematics and astronomy beneath its colonnade, and students come from every shore.\nA crowd gathers at the harbour gate. They are angry, and they are looking for her. She has minutes, not hours.","note":"Hypatia of Alexandria was a mathematician, astronomer and teacher. She was killed by a mob in 415 AD. Her students and her writings carried her work onward. The Library’s own fate at this time is uncertain — but by then it had already lost much of its support.","caption":"The thread bends around a life","choices":[{"id":"guard","label":"Send the students to guard her","hint":"Stand between the mob and the teacher. Make the Library a place no one can touch.","tag":"Shield","outcome":"The colonnade holds","knowledge":1,"routes":[],"ripple":true},{"id":"harbour","label":"Move her to the harbour in secret","hint":"Let the crowd find an empty chair. Keep her work alive in a quieter place.","tag":"Exile","outcome":"The teacher works in hiding","knowledge":0,"routes":[],"ripple":false}]},{"year":"642 AD","yearShort":"642 AD","place":"The Gate of the Moon, Alexandria","title":"The Treaty at the Gate","text":"The army of Amr ibn al-As stands outside the walls. The city will open its gates today. The Library is not a fortress, and its keepers are not soldiers.\nAmr is curious. He has heard of the Greek books. He sends a messenger with a simple question: what is in there, and why should it be kept?","note":"Arab armies took Alexandria in 642 AD. A much later story says that the Caliph Umar ordered the Library burned, but the story appears centuries after the events and is treated with doubt by modern historians. What is certain: the city had already changed hands many times, and the Library had long been weakened.","caption":"The thread crosses a border","choices":[{"id":"trade","label":"Offer a trade: copies for the keys","hint":"Let the scribes copy every scroll in exchange for safe passage. The Library becomes a partner, not a prize.","tag":"Dialogue","outcome":"Copies travel east and west","knowledge":2,"routes":["constantinople","athens"],"ripple":true},{"id":"hide","label":"Hide the archive beneath the city","hint":"Seal the scrolls in the catacombs. Tell the messenger there is nothing here worth taking.","tag":"Hide","outcome":"The archive goes underground","knowledge":0,"routes":[],"ripple":false}]},{"year":"1486","yearShort":"1486","place":"A print shop, Venice","title":"The Press in Venice","text":"A printer in Venice has a new machine: movable type. Your scholars hold copies of Hero of Alexandria — steam engines, gears, automatic doors — written down more than a thousand years ago.\nOne letter to the printer could put these ideas in a thousand hands by winter. Or the city could keep them, and build in secret.","note":"Hero of Alexandria (1st century AD) described a steam-driven device, a coin-operated holy water dispenser and other machines in his writings. Printing with movable type in Europe began in the 1450s. Many historians argue that the printing press, more than any single library, decided which knowledge survived.","caption":"The thread reaches every hand","choices":[{"id":"spread","label":"Send the diagrams to the press","hint":"Share the machines with the world. Knowledge grows when it moves.","tag":"Spread","outcome":"The diagrams go to the printer","knowledge":2,"routes":["venice","rome","constantinople"],"ripple":true},{"id":"keep","label":"Keep them for the city","hint":"Build in secret. Let Alexandria hold the advantage.","tag":"Guard","outcome":"The press prints nothing","knowledge":0,"routes":[],"ripple":false}]}],"endings":[{"id":"city-of-mind","min":5,"year":"Today","place":"Alexandria","title":"The City of the Mind","text":"The Library never closed. Its reading rooms became a university, then a press, then a network that reached every coast of the Middle Sea. Hero’s engines were built in the 1500s. Hypatia’s name is on a school, not a tomb.\nIn this present, Alexandria is what Florence was to the Renaissance — only it never ended. Scholars still call the first reading room by its old name: the Daughter.","note":"Your choices kept the archive open, gave it allies and let its ideas travel. In this timeline, knowledge survived because people chose to share it."},{"id":"long-ember","min":2,"year":"Today","place":"Alexandria","title":"The Long Ember","text":"The Library survived — smaller each century, but alive. Some scrolls were saved. Some teachers kept working. Some copies went out into the world and came back.\nThe Renaissance in this timeline arrives later and slower, and Europe borrows more from the East. But Alexandria still has a reading room, and its lamp is still lit. A librarian would say that is enough.","note":"Your choices saved part of the archive, but not all of it. This ending is close to what really happened: a slow fading, with fragments carried forward by other hands."},{"id":"silent-archive","min":-99,"year":"Today","place":"Alexandria","title":"The Silent Archive","text":"The scrolls are safe. The doors are locked. The archive survived as a tomb, guarded by people who love it and will not share it.\nFew can enter. Fewer can read. Outside, the world invents its own engines, its own medicines, its own maps — slowly, and by trial. The Library is still there, under glass, waiting for someone to open the gates.","note":"Your choices protected the Library as a place, but not its ideas. A library that no one can read is a museum of what might have been."}]};window.WHATIF_API = "";</script>
+</body>
+</html>

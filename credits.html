@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Credits and licences — WHAT IF?</title>
+    <meta name="description" content="WHAT IF? is an interactive alternate-history engine. Explore historical scenarios, make decisions and watch your timeline branch.">
+    <meta name="theme-color" content="#080706">
+    <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+    <link rel="preload" href="assets/fonts/cormorantgaramond-normal-500.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="assets/fonts/inter-normal-400.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="assets/css/fonts.css?v=1798210776">
+    <link rel="stylesheet" href="assets/css/whatif.css?v=1798212561">
+        <script>document.documentElement.classList.add('js');</script>
+</head>
+<body class="page-credits">
+<a class="skip" href="#main">Skip to content</a>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="site-head" id="siteHead">
+    <div class="site-head__inner">
+        <a class="brand" href="index.html" aria-label="WHAT IF? home">
+            <span class="brand__mark" aria-hidden="true">
+                <svg viewBox="0 0 40 40" fill="none">
+                    <circle cx="20" cy="20" r="18.5" stroke="currentColor" stroke-width="1" opacity=".35"/>
+                    <circle cx="20" cy="20" r="13" stroke="currentColor" stroke-width=".7" opacity=".22"/>
+                    <path d="M20 5.5 L22.6 17.4 L34.5 20 L22.6 22.6 L20 34.5 L17.4 22.6 L5.5 20 L17.4 17.4 Z" fill="currentColor"/>
+                    <circle cx="20" cy="20" r="2.4" fill="#080706"/>
+                </svg>
+            </span>
+            <span class="brand__word">WHAT IF<span class="brand__q">?</span></span>
+        </a>
+        <nav class="site-nav" aria-label="Main">
+            <a href="index.html#scenarios">Scenarios</a>
+            <a href="index.html#how">How it works</a>
+            <a href="credits.html" aria-current="page">Credits</a>
+        </nav>
+        <a class="site-head__cta" href="scenario.html">Enter a scenario</a>
+    </div>
+</header>
+<main id="main" class="page">
+    <div class="wrap page__wrap">
+        <p class="kicker">Credits and licences</p>
+        <h1 class="page__title">What this site is<br><em>made of.</em></h1>
+        <p class="page__lede">Everything visual in this prototype is either hand-written vector art or openly licensed. Nothing was generated with AI. Nothing is paid. Any third-party asset keeps its credit here.</p>
+
+        <div class="credit-grid">
+            <section class="credit" data-reveal>
+                <h2>Typography</h2>
+                <ul>
+                    <li><strong>Cormorant Garamond</strong> by Christian Thalmann (Catharsis Fonts). SIL Open Font License 1.1. Files are stored locally in <code>assets/fonts/</code>.</li>
+                    <li><strong>Inter</strong> by Rasmus Andersson. SIL Open Font License 1.1. Stored locally in <code>assets/fonts/</code>.</li>
+                </ul>
+            </section>
+
+            <section class="credit" data-reveal>
+                <h2>Artwork</h2>
+                <ul>
+                    <li><strong>Hero scene, card illustrations, map, icons and favicon</strong>: original SVG drawn for this project. No licence needed. Animation is pure CSS.</li>
+                    <li><strong>Grain texture</strong>: SVG noise filter drawn for this project.</li>
+                </ul>
+            </section>
+
+            <section class="credit" data-reveal>
+                <h2>Code</h2>
+                <ul>
+                    <li><strong>No animation library and no icon library</strong> is loaded. The prototype uses plain JavaScript, CSS and SVG.</li>
+                    <li>PHP 8, HTML5 and MySQL (optional, for saving timelines).</li>
+                </ul>
+            </section>
+
+            <section class="credit credit--wide" data-reveal>
+                <h2>Free historical assets for the next chapters</h2>
+                <p>When you expand the scenarios, these sources give you art you can use legally. Always open the file page, read its licence, and copy the credit line into this page.</p>
+                <ul>
+                    <li><strong>Wikimedia Commons</strong> — public-domain engravings, paintings and old maps. Each file page states its licence and author. Public-domain files need no attribution, but a credit is recommended. <a href="https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia" target="_blank" rel="noopener">Reuse guide</a>.</li>
+                    <li><strong>The Met Museum, Open Access</strong> — CC0 images of historical objects and paintings. <a href="https://www.metmuseum.org/about-the-met/policies-and-documents/open-access" target="_blank" rel="noopener">Open Access policy</a>.</li>
+                    <li><strong>Smithsonian Open Access</strong> — CC0 images and records. <a href="https://www.si.edu/openaccess" target="_blank" rel="noopener">Open Access</a>.</li>
+                    <li><strong>Library of Congress</strong> — free-to-use historical maps and prints; check the rights note on each item. <a href="https://www.loc.gov/free-to-use/" target="_blank" rel="noopener">Free to Use sets</a>.</li>
+                    <li><strong>Old Book Illustrations</strong> — public-domain book engravings. <a href="https://www.oldbookillustrations.com/" target="_blank" rel="noopener">oldbookillustrations.com</a>.</li>
+                    <li><strong>Open-source icon sets</strong>: Lucide (ISC), Tabler Icons (MIT), Phosphor (MIT). The prototype uses its own inline icons.</li>
+                </ul>
+                <p class="credit__note">For maps: a public-domain historical map makes a beautiful background layer. Use a simplified SVG for the interactive territory layer, or a public-domain map from Wikimedia Commons as a texture under the SVG highlights.</p>
+            </section>
+        </div>
+
+        <p class="page__back"><a class="btn btn--ghost" href="index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 12H5M11 6l-6 6 6 6"/></svg><span>Back to the homepage</span></a></p>
+    </div>
+</main>
+<footer class="site-foot">
+    <div class="site-foot__inner">
+        <div class="site-foot__brand">
+            <p class="site-foot__word">WHAT IF<span>?</span></p>
+            <p class="site-foot__line">History gave you one line. Here you can pull another.</p>
+        </div>
+        <nav class="site-foot__nav" aria-label="Footer">
+            <a href="index.html#scenarios">Scenarios</a>
+            <a href="scenario.html">The Library That Never Burned</a>
+            <a href="index.html#how">How it works</a>
+            <a href="credits.html">Credits and licences</a>
+        </nav>
+    </div>
+    <div class="site-foot__fine">
+        <p>Built with PHP, hand-written SVG, CSS and a small amount of plain JavaScript. No AI images, no paid services, no trackers.</p>
+        <p>&copy; 2026 WHAT IF?</p>
+    </div>
+</footer>
+
+</body>
+</html>
