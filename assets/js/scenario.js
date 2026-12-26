@@ -430,7 +430,7 @@
 
     html += '<div class="ending__actions">'
       + '<button type="button" class="btn btn--gold btn--sm" data-action="replay"><span>Replay this thread</span></button>'
-      + '<a class="btn btn--ghost btn--sm" href="index.php#scenarios"><span>All scenarios</span></a>'
+      + '<a class="btn btn--ghost btn--sm" href="index.php#chapters"><span>All chapters</span></a>'
       + '</div></div>';
     return html;
   }
