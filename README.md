@@ -7,7 +7,7 @@ An interactive alternate-history experience. This folder is a working prototype 
 
 - Stack: **PHP 8 + HTML + CSS + vanilla JavaScript + SVG + Canvas + Web Speech + Web Audio**. No Python, no AI image generation, no paid services, no external APIs, no third-party animation or icon library, no audio files.
 - Everything runs on ordinary **cPanel shared hosting**.
-- MySQL is optional and used only to remember a visitor's timeline across devices/sessions when local storage is cleared. The site renders and plays without it.
+- MySQL is optional. With it, visitors can create an account and save finished threads (`account.php`), and the timeline mirror remembers a timeline across sessions. Without it the site renders and plays normally. The GitHub Pages copy is a pre-built static export (`tools/build-static.sh`), not a PHP server.
 
 ---
 
@@ -39,11 +39,21 @@ An interactive alternate-history experience. This folder is a working prototype 
 | `docs/history-research.md` | Historical research file: verified facts, geography with coordinates, corrections F1–F9 and S1–S18, map label review, image credit review, full source list with URLs |
 | `docs/standards.md` | Phase 4 shared technical standards: file ownership, module APIs, data schema, DOM ids, storage keys |
 | `api/timeline.php` | Optional JSON endpoint that saves/loads a timeline run (MySQL) |
-| `sql/schema.sql` | One table for optional timeline persistence |
+| `includes/auth.php`, `api/auth.php` | Phase 5: sessions, CSRF tokens, validation, register / login / logout / me |
+| `api/runs.php` | Phase 5: list and save finished threads for the signed-in user |
+| `account.php` | Phase 5: plain PHP account page (sign in, register, saved threads, or a no-database notice) |
+| `sql/schema.sql` | Three tables: `timeline_runs`, `users`, `user_runs` (all `IF NOT EXISTS`) |
+| `tools/build-static.sh` | Phase 5: builds the static export in `_site/` (HTML with `.html` links, assets, docs, `.nojekyll`) |
+| `tools/qa/phase5-browser.mjs` | Phase 5: Playwright QA suite (16 branches, camera, reality notes, mobile, static mode) |
+| `tools/test-backend.php` | Phase 5: CLI smoke test of the auth and runs endpoints against a local server; no database needed |
+| `docs/phase5-audit.md`, `docs/phase5-plan.md` | Phase 5 audit of the Phase 4 site and the shared plan (file ownership, interfaces) |
+| `docs/qa-phase5.md` | Phase 5 QA record: bugs Q1–Q14, fixes, test runs, limits |
+| `docs/performance.md` | Phase 5 performance and mobile review |
+| `docs/backend.md` | Phase 5 backend reference: modes, endpoints, schema, cPanel steps, what was and was not tested |
 
 `assets/img/` holds the favicon and grain SVG, and `assets/img/history/` holds nine authentic public-domain historical images (paintings, engravings, a coin, a manuscript map, a papyrus, a woodcut). Every picture is shown with its date, maker and credit, and later reconstructions are labelled as reconstructions. There are no AI-generated images.
 
-Chapter page assets load in this order: CSS `whatif.css`, `scenario.css`, `map.css`, `cine.css`; JS `narration.js`, `map.js`, `cine.js`, `scenario.js`, `sound.js`.
+Chapter page assets load in this order: CSS `whatif.css`, `scenario.css`, `map.css`, `cine.css`; JS `core.js`, `narration.js`, `map.js`, `cine.js`, `scenario.js`, `sound.js`.
 
 ---
 
@@ -57,7 +67,7 @@ WHAT IF? is styled as a **printed history journal and a museum exhibition**, not
 - **Homepage:** a masthead with a large headline beside a framed historical plate and caption; an issue strip; a table of contents with numbered rows, thumbnails and captions (open chapters highlighted, chapters in preparation muted); a three-column method section; a dark closing band.
 - **Chapter page (the exhibition):** a sticky chapter rail, then a reading column (scene label, title, realm, narration console, framed picture plate with caption, narration beats set like pull-quotes, knowledge meter, full-width decision rows) beside a sticky map set as an atlas figure with a figure number, legend, live hint line and source note. Below: the Alexandria timeline strip, the branching tree and a reality-check footnote.
 - **Captions** follow one pattern everywhere: kind label (Reconstruction / Artefact / Map / Painting / Woodcut), title in italic serif, one explanatory line, then the credit.
-- **Ending:** an editorial result page — unlock stamp, thread tags, a two-column comparison of real history and your thread (the fictional side marked as fiction), two bar pairs, three consequences, and replay / contents actions.
+- **Ending:** an editorial result page — unlock stamp, thread tags, a two-column comparison of real history and your thread (the fictional side marked as fiction), two bar pairs, up to three consequences, and replay / contents actions.
 - **Sound dock:** a flat ink bar bottom-right, not a floating glass pill.
 
 ---
@@ -97,6 +107,18 @@ The system is **CSS-first and progressively enhanced**. The server renders the w
 - **Ending extras:** endings can carry `kicker` (short label above the title) and `epilogue` (one closing line), and may use `requires` / `excludes` lists of choice ids in `endingFor`.
 - **Decision log and run history:** the tree panel holds a decision log with a Change button beside each step, and a list of earlier threads on this device. Runs are stored in `localStorage` under `whatif.history.<slug>.v1` as `{v:1, runs:[{endingId, endingTitle, knowledge, choiceIds, at}]}`, newest first, capped at 20. The thread key `whatif.timeline.<slug>.v1` and the MySQL mirror are unchanged.
 - **Historical review:** `docs/history-research.md` lists every correction applied after research (for example the Piri Reis map's dates, the Armada painting medium, the ending name "Mouseion", the Serapeum's location in Rhakotis, and the print and Euclid dates). `credits.php` lists the research sources and links to the research file.
+
+### Phase 5 additions (documented / imagined, five endings, camera, mobile)
+
+- **Five endings, rule that respects `min` together with `requires` / `excludes`:** I The City of the Mind (needs `open` and `spread`, score 5 or more), II The Fortress of the Scrolls (needs `harbour`, `hide` and `keep`, score 0 or more), III The Quiet Workshop (needs `keep`, score 2 or more), IV The Long Ember (score 2 or more), V The Silent Archive (otherwise). Over the 16 paths: 3 / 1 / 4 / 4 / 4. `WhatifGame.version` is now `3`.
+- **Because lines:** nodes 2–4 can carry `because` (choice id to `{from, t}`). The engine shows one line above the decisions, chosen by the latest earlier matching choice, marked "In your thread · since … · fiction": for example *"Because you let the students guard her, Rome does not need to believe the story."*
+- **Documented / imagined notes:** every node and ending has `reality: {documented, imagined}`. The chapter renders both in a two-column block under the story text, so each scene separates verified history from what the thread invented. See `docs/history-research.md` section 8.
+- **Map camera:** `mapFocus: {lat, lon, k}` on a node or ending. `window.WhatifMap.setScene` glides to the new focus when the scene changes (skipped under reduced motion), `state()` returns it as `focus`, and the map's SVG carries `data-bbox` and `data-merc-top` so the JS Mercator projection matches `includes/geo.php`. City scenes sit at k 1.8 (attested places visible from k 1.8), 642 AD at k 1.9, 1486 at k 1.3 (Venice and Alexandria in one view), endings at overview k 1. A text button "Alexandria" in the map controls calls the old k 3.2 focus.
+- **To-scale period strip:** the Alexandria timeline strip is now a proportional bar (14 segments, 2,405 years, 5 px minimum per segment) beside the existing scrollable period cards; the current period is marked.
+- **Mobile menu:** a `Menu` button in the header opens the shared navigation on small screens (`core.js`, now also loaded on the chapter page); Escape, an outside click or a resize closes it.
+- **Narration and sound:** the pronunciation list gains Amr, Caesar, Cleopatra, Octavian, Umar, Rashidun, Mamluk(s), Sassanid; when the device reports no speech voices the narration panel says so instead of showing "Ended"; a sound mood change now crossfades the bus over 300 ms instead of cutting; sliders announce their value.
+- **Static mode:** `whatif_is_static()` in `includes/bootstrap.php`. `WHATIF_STATIC=1` renders `window.WHATIF_API = null` (no timeline request is sent) and hides the account link in the footer. `tools/build-static.sh` sets it, rewrites `*.php?…` links to `.html`, copies assets and docs, and writes `.nojekyll` into `_site/`.
+- **Backend (optional):** see `docs/backend.md`. `api/auth.php` handles `csrf`, `me`, `register`, `login`, `logout`; `api/runs.php` lists and saves finished threads; `account.php` is the plain page. Prepared statements, `password_hash`, CSRF header or field, session id regeneration, login throttle. The home, chapter and credits pages never need it.
 
 ### Narration
 
@@ -143,7 +165,7 @@ php tools/build-map-data.php ne_50m_land.geojson ne_50m_rivers_lake_centerlines.
 `state.choices` is an ordered list of decisions. Everything else is derived:
 
 - `knowledge()` sums the choice scores; it drives the meter, ending and how much of the map lights up.
-- `endingFor(k)` picks the ending (>= 5 **The City of the Mind**, >= 2 **The Long Ember**, otherwise **The Silent Archive**).
+- `endingFor(k)` walks the endings in order and picks the first whose rules pass. An ending passes when `k >= min` and, if it lists `requires` / `excludes` choice ids, when those match too. Current order: **The City of the Mind** (open + spread, min 5), **The Fortress of the Scrolls** (harbour + hide + keep, min 0), **The Quiet Workshop** (keep, min 2), **The Long Ember** (min 2), **The Silent Archive** (min −99, always last).
 - The timeline is saved to `localStorage` as `{v:1, ids:[...]}`, then rebuilt from the scenario file so stale data is ignored. A best-effort `fetch` mirrors it to `api/timeline.php` if MySQL is configured. On first visit with no local state, the page restores from the server.
 
 ### Accessibility and performance
@@ -172,7 +194,7 @@ php tools/build-map-data.php ne_50m_land.geojson ne_50m_rivers_lake_centerlines.
 | Music and sound effects | Synthesised in `assets/js/sound.js` (Web Audio API) | Original work, no audio files |
 | JavaScript | Written for this project | No library |
 
-No icon library is loaded. **Nothing paid, nothing AI-generated.**
+No icon library is loaded. **Nothing paid, nothing AI-generated.** Phase 5 added no new assets of any kind: no images, fonts, audio files or libraries. The screenshots in `docs/screenshots/` were taken from this site with headless Chromium by the QA workstream and are the project's own work.
 
 ### Vetted sources for future historical artwork (also listed on `credits.php`)
 
@@ -248,6 +270,16 @@ Checks after the multi-agent upgrade (Phase 4), same headless Chrome setup, 1440
 - Mobile 390×844: 0 horizontal overflow on chapter, ending, decision log, homepage and credits; 0 console errors; the ink veil plays; ending echoes, decision log, history and tree fit at 336 px.
 - Screenshots reviewed: chapter top (coin plate, Piri Reis plate, new caption, attested-places line), sound panel, cine veil, ending with echoes and comparison, mobile top, mobile ending, mobile decision log, homepage desktop/mobile, credits, cine frame.
 
+Checks after Phase 5 (26 December 2026), same setup, logged in full in `docs/qa-phase5.md`:
+
+- `php -l` on every PHP file: clean. `node --check` on every JS file: clean. `php tools/test-backend.php`: 29 passed, 0 failed (syntax, CSRF, validation, no-database responses; no MySQL was available, so no row was ever written).
+- `node tools/qa/phase5-browser.mjs` against the PHP site: **43 passed, 0 failed**. Against the static export in `_site/` with `STATIC=1`: **42 passed, 0 failed**.
+- All 16 branches match an independent implementation of the ending rule: The City of the Mind 3, The Fortress of the Scrolls 1, The Quiet Workshop 4, The Long Ember 4, The Silent Archive 4. Every scene and ending shows one reality note; scenes 2–4 show exactly one because line; scenes 1 and the ending show none.
+- Camera: 48 BC and 415 AD focus on Alexandria at k 1.8, 642 AD at k 1.9, 1486 at k 1.3 on the Venice–Alexandria corridor, endings at overview k 1; the projection constants reproduce the Alexandria city dot in the SVG. The to-scale strip has 14 segments and marks the right period per scene.
+- Static export: `window.WHATIF_API` is `null`; links end in `.html`; the account link is gone; no request leaves the page.
+- Mobile 390 px: menu button opens the three-link panel and Escape closes it; chapter has no horizontal overflow; reality note is one column; map buttons are at least 40 px.
+- Screenshots reviewed (saved to `docs/screenshots/` locally; that folder is gitignored and not in the repository, the images were delivered with the report): `chapter-scene1.png`, `chapter-scene2-because.png`, `chapter-scene3.png`, `chapter-scene4-venice.png`, `chapter-map-focus.png`, `ending-city-of-mind.png`, `home-mobile-menu.png`, `chapter-mobile.png`.
+
 Not covered by automated checks: real audible speech and sound quality on a human browser (voice availability and sound depend on the device), real touch pinch gestures on a physical phone, Safari/iOS rendering, and the live GitHub Pages copy beyond a basic load check (the code uses standard APIs: `clip-path`, `pathLength`, Pointer Events, `IntersectionObserver`, CSS custom properties, Web Speech, Web Audio).
 
 ---
@@ -276,6 +308,29 @@ Incomplete or unverified:
 
 ---
 
+## 4c. Phase 5 task list
+
+Completed:
+
+- Audit of the Phase 4 site (`docs/phase5-audit.md`, defects D1–D10) and shared plan (`docs/phase5-plan.md`).
+- Gameplay: ending rule honours `min` with conditionals; two new endings; because lines; all 16 paths re-tested.
+- History: "What is documented, what is imagined here" on every scene and ending; Phase 5 review of the new claims in `docs/history-research.md` section 8; eight more source links on the scenes.
+- Map: per-scene camera focus, corrected JS projection, Alexandria button restored in the page, to-scale period strip.
+- Narration and sound: zero-voice message, more pronunciations, mood crossfade.
+- Design and mobile: accessible header menu on all pages, readable rail label, duplicated CSS removed, 40 px map buttons, slider value text.
+- Backend: accounts, CSRF, saved threads, schema, account page, smoke test, `docs/backend.md`.
+- Export and deployment: `tools/build-static.sh`, `WHATIF_STATIC`, `.nojekyll`, docs copied into `_site/`.
+- QA: `tools/qa/phase5-browser.mjs`, `docs/qa-phase5.md` with 14 bugs found and fixed; `docs/performance.md`.
+
+Not completed or not verified:
+
+- MySQL-backed register, login and saved-thread paths were not run (no MySQL server here). They are implemented and pass syntax, validation, CSRF and no-database checks only.
+- Daily scenarios and community voting were left out deliberately: they do not fit one chapter and would need moderation.
+- Speech and sound were not heard; touch gestures were not tried on a physical phone; Safari and iOS were not tested.
+- The 1486 map view clips the far-right city labels (Antioch, Damascus, Jerusalem) at the map edge; Venice, Rome, Athens, Constantinople and Alexandria are fully visible.
+
+---
+
 ## 5. Deploy to cPanel
 
 ### Option A — no database (fastest)
@@ -283,7 +338,7 @@ Incomplete or unverified:
 1. In cPanel **File Manager**, open `public_html/` (or a subfolder such as `public_html/whatif/`).
 2. Upload the project files, keeping the folder structure:
    ```
-   index.php  scenario.php  credits.php  README.md
+   index.php  scenario.php  credits.php  account.php  README.md
    api/  assets/  data/  docs/  includes/  sql/
    ```
    `docs/` is optional on the server (it holds the research and standards notes linked from `credits.php` and this README).
@@ -296,7 +351,7 @@ Incomplete or unverified:
 ### Option B — with MySQL (remember timelines server-side)
 
 1. In cPanel **MySQL® Databases**: create a database (e.g. `whatif_db`) and a user with a strong password; add the user to the database with **ALL PRIVILEGES**. Note the full names, which on cPanel look like `account_whatif_db` and `account_user`.
-2. Open **phpMyAdmin**, select that database, go to **Import**, and import `sql/schema.sql`. It creates one table, `timeline_runs`.
+2. Open **phpMyAdmin**, select that database, go to **Import**, and import `sql/schema.sql`. It creates three tables: `timeline_runs` (timeline mirror), `users` (accounts) and `user_runs` (saved threads). Every statement uses `CREATE TABLE IF NOT EXISTS`, so importing again is safe.
 3. Edit `includes/config.php` and fill in the defaults (or set the environment variables `WHATIF_DB_HOST`, `WHATIF_DB_NAME`, `WHATIF_DB_USER`, `WHATIF_DB_PASS` in your hosting panel):
    ```php
    'host' => 'localhost',
@@ -304,8 +359,9 @@ Incomplete or unverified:
    'user' => 'account_user',
    'pass' => 'your-password',
    ```
-4. Save the file. Check `https://your-domain.com/api/timeline.php?scenario=alexandria` — it should return `{"ok":true,"persisted":true,"ids":null}` on a first visit.
-5. If the database settings are wrong, the site still works: `db.php` logs the error and returns `null`, the API answers `persisted:false`, and the browser keeps using localStorage.
+4. Save the file. Check `https://your-domain.com/api/timeline.php?scenario=alexandria` — it should return `{"ok":true,"persisted":true,"ids":null}` on a first visit. Check `https://your-domain.com/api/auth.php?action=csrf` — it should return `{"ok":true,"csrf":"…","db":true,"user":null}`.
+5. Open `https://your-domain.com/account.php`, register a test account (password at least 10 characters), finish a thread in the chapter, and press "Save thread to this account". If any step fails, read `docs/backend.md` section 6 for the first checks to run.
+6. If the database settings are wrong, the site still works: `db.php` logs the error and returns `null`, the API answers `persisted:false` or `db_not_configured`, and the browser keeps using localStorage.
 
 ### Subfolder installs
 
@@ -315,6 +371,43 @@ Everything uses relative paths (`assets/...`, `api/...`, `index.php`). Uploading
 
 CSS and JS links include a `?v=<filemtime>` stamp, so a browser fetches the new file as soon as you overwrite it on the server.
 
+### GitHub Pages (static export)
+
+GitHub Pages cannot run PHP. The `gh-pages` branch holds the built copy (`index.html`, `scenario.html`, `credits.html`, `404.html`, `assets/`, `docs/`, `.nojekyll`).
+
+**Automatic:** `.github/workflows/pages-export.yml` runs on every push to `main` (and on manual dispatch): it runs `bash tools/build-static.sh` on the runner, then copies `_site/` into `gh-pages` and pushes that branch. Requirements: GitHub Actions enabled for the repository, Pages set to the `gh-pages` branch, and workflow permission "Read and write" (the file asks for `contents: write`). Check the **Actions** tab after a push; the job is called "Rebuild GitHub Pages export".
+
+**Manual** (if Actions is unavailable, or to publish from your own machine):
+
+```bash
+# needs PHP 8 on your PATH
+bash tools/build-static.sh              # writes _site/ (gitignored on main)
+
+# preview the export locally
+php -S 127.0.0.1:8000 -t _site
+# open http://127.0.0.1:8000/index.html and /scenario.html
+
+# publish the export to gh-pages
+git worktree add /tmp/whatif-ghp gh-pages   # or: git fetch origin gh-pages:gh-pages
+git -C /tmp/whatif-ghp rm -rq . && cp -r _site/. /tmp/whatif-ghp/
+git -C /tmp/whatif-ghp add -A
+git -C /tmp/whatif-ghp commit -m "Publish static export"
+git -C /tmp/whatif-ghp push origin gh-pages
+git worktree remove /tmp/whatif-ghp
+```
+
+In the GitHub repository settings, **Pages** must point to the `gh-pages` branch, folder `/ (root)`. On Pages there is no account link and no timeline mirror: `window.WHATIF_API` is `null`. Everything else (chapter, 16 branches, five endings, map camera, narration, sound) works the same as in PHP mode. `docs/` links in the credits page resolve to `docs/*.md` inside the export.
+
+What works where:
+
+| | GitHub Pages | cPanel PHP, no database | cPanel PHP + MySQL |
+| --- | --- | --- | --- |
+| Homepage, chapter, all 16 branches, five endings | yes | yes | yes |
+| Map, camera, narration, sound, to-scale strip | yes | yes | yes |
+| Timeline kept in localStorage | yes | yes | yes |
+| Timeline mirrored server-side | no | no (`persisted:false`) | yes |
+| Accounts and saved threads | no | no | yes (not tested against MySQL here) |
+
 ---
 
 ## 6. Adding the next scenario
@@ -322,7 +415,8 @@ CSS and JS links include a `?v=<filemtime>` stamp, so a browser fetches the new 
 1. In `data/scenarios.php`, change the card's `status` from `soon` to `playable`.
 2. Add a scenario array beside `alexandria` with the same keys: `slug`, `title`, `question`, `era`, `intro`, `maxKnowledge`, `routes`, `nodes` (each with `year`, `place`, `title`, `text`, `note`, `caption`, `choices`) and `endings`.
 3. Give each choice an `id`, `label`, `hint`, `tag`, `outcome`, `echo`, `knowledge`, `routes` and `ripple`. `echo` is the short consequence line shown at the ending (it falls back to `outcome`). `routes` refers to keys in that scenario's `routes` map.
-4. Endings can add `kicker` and `epilogue`, and `requires` / `excludes` lists of choice ids for finer control beside `min`.
-5. `scenario.php?slug=<new-slug>` plays it immediately; the homepage card, transition, map, tree, decision log and endings are driven by the data — no new JavaScript is needed. The script order in `scenario.php` (`narration.js`, `map.js`, `cine.js`, `scenario.js`) stays the same.
+4. Endings can add `kicker` and `epilogue`, and `requires` / `excludes` lists of choice ids for finer control beside `min`. Endings are tested in order; a conditional ending now also needs its `min` (or `max`) score. Put the most specific ending first.
+5. Optional Phase 5 keys: a node or ending can carry `reality: ['documented' => '…', 'imagined' => '…']` (shown as the documented / imagined block) and `mapFocus: ['lat' => …, 'lon' => …, 'k' => …]` (camera target for a node or ending). Nodes 2–4 can carry `because` (choice id to `['from' => '48 BC', 't' => '…']`).
+6. `scenario.php?slug=<new-slug>` plays it immediately; the homepage card, transition, map, tree, decision log and endings are driven by the data — no new JavaScript is needed. The script order in `scenario.php` (`core.js`, `narration.js`, `map.js`, `cine.js`, `scenario.js`, `sound.js`) stays the same.
 
 Map fields for a scenario: `cities` (name, `lat`, `lon`, `size`), `regions` (label, `lat`, `lon`, `rx`, `ry`, `rot`, `rule`, `note`), `routes` (`via` as `[lat, lon]` waypoints, `city` key to light up), `seas`, `islands`, `riversLabel`, `mapRealm` per scene and per ending, and `periods` (name, `start`, `end`, `note`). The base map (`data/geo/mediterranean.php`) covers the Eastern Mediterranean only; for another part of the world, change the bounding box in `tools/build-map-data.php` and rebuild.
