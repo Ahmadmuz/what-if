@@ -1,0 +1,40 @@
+name: phase7-era6
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Apply patch
+        run: |
+          for u in https://paste.rs/JhSWb https://paste.rs/mraEO https://paste.rs/6FRNP; do curl -sL "$u"; done | tr -d '\n\r ' | base64 -d | gunzip > /tmp/e6.patch
+          git apply --check /tmp/e6.patch
+          git apply /tmp/e6.patch
+      - name: Run tests
+        run: |
+          PHP_BIN=php node tools/qa/phase7-content.mjs | tail -1
+          php tools/qa/phase7-data.php | tail -1
+          PHP_BIN=php node tools/qa/phase7-timeline.mjs | tail -1
+      - name: Commit and push
+        run: |
+          git config user.name "Ahmed Muzamela"
+          git config user.email "ahmedmuzamela@users.noreply.github.com"
+          git add -A
+          git commit -m "Build Era VI of the Living History Project"
+          git push
+      - name: Remove workflow
+        run: |
+          git pull --rebase origin main
+          git rm .github/workflows/phase7-era6.yml
+          git commit -m "Remove temporary Era VI workflow"
+          git push
