@@ -39,6 +39,9 @@ Age ratings follow `docs/content-policy.md`: **G** for a general audience, **PG*
 | `diagram-water` | `assets/img/diagrams/water.svg` | 960×600 | Diagram · project drawing | WHAT IF? project (original SVG) | 2026 | Original work made for this project; no restriction | G | 2026-12-26 | Project file |
 | `diagram-stars` | `assets/img/diagrams/stars.svg` | 960×600 | Diagram · project drawing | WHAT IF? project (original SVG) | 2026 | Original work made for this project; no restriction | G | 2026-12-26 | Project file |
 | `diagram-memory` | `assets/img/diagrams/memory.svg` | 960×600 | Diagram · project drawing | WHAT IF? project (original SVG) | 2026 | Original work made for this project; no restriction | G | 2026-12-26 | Project file |
+| `diagram-finale-open` | `assets/img/diagrams/finale-open.svg` | 960×600 | Diagram · project drawing | WHAT IF? project (original SVG) | 2026 | Original work made for this project; no restriction | G | 2026-12-26 | Project file |
+| `diagram-finale-kept` | `assets/img/diagrams/finale-kept.svg` | 960×600 | Diagram · project drawing | WHAT IF? project (original SVG) | 2026 | Original work made for this project; no restriction | G | 2026-12-26 | Project file |
+| `diagram-finale-closed` | `assets/img/diagrams/finale-closed.svg` | 960×600 | Diagram · project drawing | WHAT IF? project (original SVG) | 2026 | Original work made for this project; no restriction | G | 2026-12-26 | Project file |
 
 ## Notes shown beside each picture
 
@@ -71,3 +74,6 @@ Age ratings follow `docs/content-policy.md`: **G** for a general audience, **PG*
 - **The long dry years** (`diagram-water`): A labelled diagram of the scene, fiction.
 - **The first settlement off the planet** (`diagram-stars`): A labelled diagram of the scene, fiction.
 - **The long memory** (`diagram-memory`): A labelled diagram of the scene, fiction.
+- **The open thread** (`diagram-finale-open`): A labelled diagram of the good outcome of the finale, fiction.
+- **The kept thread** (`diagram-finale-kept`): A labelled diagram of the middle outcome of the finale, fiction.
+- **The closed record** (`diagram-finale-closed`): A labelled diagram of the bad outcome of the finale, fiction, shown with restraint.

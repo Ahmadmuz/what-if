@@ -316,3 +316,25 @@
 @media (max-width: 640px) {
   .era-ledger__cols { grid-template-columns: 1fr; }
 }
+
+/* ---- Finale: the three saga endings (Phase 7) ---- */
+.finale-card__tagline {
+  margin: 0 0 14px;
+  font-family: var(--serif, "Cormorant Garamond", Georgia, serif);
+  font-size: 20px;
+  font-style: italic;
+  line-height: 1.35;
+}
+.finale-summary {
+  margin: 18px 0;
+  padding: 12px 0 2px;
+  border-top: 1px solid var(--rule, rgba(31, 26, 21, .18));
+  text-align: left;
+}
+.finale-summary__route {
+  margin: 0 0 12px;
+  font-family: var(--serif, "Cormorant Garamond", Georgia, serif);
+  font-size: 17px;
+  line-height: 1.4;
+}
+.finale-summary .era-end__k { margin-top: 12px; }

@@ -667,6 +667,12 @@
     if (!t) return null;
     var sc = tScene(t.sceneId);
     if (!sc || sc.chapter) return null;
+    /* The finale (the three saga endings) keeps its own card after the end. */
+    if (PACK.finale && t.eraId === PACK.finale.id) {
+      if (t.status === 'playing') return { t: t, sc: sc };
+      if (t.status === 'ended') return { t: t, sc: sc, over: true };
+      return null;
+    }
     if (t.status === 'playing') return { t: t, sc: sc };
     if (t.status === 'ended' && t.endingId === null) return { t: t, sc: sc, over: true };
     return null;
@@ -694,7 +700,7 @@
       return '<li><b>' + esc(l.question) + '</b><span>' + esc(l.outcome || 'Answered.') + '</span></li>';
     }).join('');
     return '<section class="era-ledger" aria-label="Era ledger">'
-      + '<p class="era-ledger__title">Era ledger <em>your thread</em></p>'
+      + '<p class="era-ledger__title">' + (era.id === 'finale' ? 'Finale ledger' : 'Era ledger') + ' <em>your thread</em></p>'
       + '<div class="era-ledger__cols">'
       + '<div class="era-ledger__col"><p class="era-ledger__k">Decisions in this era</p><ol class="era-ledger__list">' + (visited.join('') || '<li><span>No decision yet.</span></li>') + '</ol></div>'
       + '<div class="era-ledger__col"><p class="era-ledger__k">Open leads</p><ul class="era-ledger__list">' + (openHtml || '<li><span>No lead is open.</span></li>') + '</ul>'
@@ -722,7 +728,54 @@
     return outlineRange() + (one ? ' is an outline' : ' are outlines') + ' for a later stage: ' + joined + (one ? '. It is not playable yet. These open leads wait for it.' : '. They are not playable yet. These open leads wait for them.');
   }
 
+  /* The last card of the run: one per ending. Closing line, thread summary,
+     and a way back to the start and to the timeline. No Continue anywhere. */
+  function finaleCardHtml(em, era) {
+    var t = em.t, sc = em.sc, card = sc.card || {};
+    var route = TL.finaleEnding ? (TL.finaleEnding(PACK, t) || {}) : {};
+    var open = TL.openLeads(t), done = TL.resolvedLeads(t);
+    var html = '<div class="ending era-end finale-card">'
+      + '<span class="ending__stamp">' + ic('star', 'icon') + esc(route.label || 'The finale') + '</span>'
+      + '<p class="ending__kicker">' + esc(route.title || sc.title || '') + '</p>'
+      + '<p class="ending__epilogue">' + esc(card.closing || '') + '</p>';
+    if (route.tagline) html += '<p class="finale-card__tagline">' + esc(route.tagline) + '</p>';
+    html += '<section class="finale-summary" aria-label="Thread summary">'
+      + '<p class="era-end__k">Thread summary <em>what your thread carried here</em></p>';
+    if (route.summary) html += '<p class="finale-summary__route">' + esc(route.summary) + '</p>';
+    var picks = [];
+    (PACK.scenes || []).forEach(function (s) {
+      if (s.eraId !== era.id) return;
+      var d = t.decisions[s.id];
+      if (!d) return;
+      var label = '';
+      (s.choices || []).forEach(function (c) { if (c.id === d.choiceId) label = c.label; });
+      picks.push('<li><b>' + esc(s.title) + '</b><span>' + esc(label) + '</span></li>');
+    });
+    html += '<p class="era-end__k">Choices in the finale</p><ol class="era-end__list">' + (picks.join('') || '<li><span>No choice yet.</span></li>') + '</ol>';
+    var finals = ['last-choice', 'human-thread', 'machine-limit'].filter(function (id) { return t.leads && t.leads[id]; });
+    html += '<p class="era-end__k">The three last questions, answered</p><ul class="era-end__list">';
+    finals.forEach(function (id) {
+      var l = t.leads[id];
+      html += '<li><b>' + esc(l.question) + '</b><span>' + esc(l.outcome || 'Answered.') + '</span></li>';
+    });
+    if (!finals.length) html += '<li><span>No lead recorded.</span></li>';
+    html += '</ul>';
+    html += '<p class="era-end__count">' + done.length + ' leads answered on this thread. ' + open.length + ' left open.</p>';
+    html += '</section>';
+    if (!em.over) {
+      html += '<div class="ending__actions"><button type="button" class="btn btn--ink btn--sm" data-era-ack><span>Close the finale and read the record</span>' + ic('arrow') + '</button></div>';
+    } else {
+      html += '<div class="ending__actions">'
+        + '<button type="button" class="btn btn--ink btn--sm" data-action="replay"><span>Begin a new thread at Chapter I</span>' + ic('arrow') + '</button>'
+        + '<a class="btn btn--ghost btn--sm" href="#eraPanel"><span>Back to the timeline</span></a>'
+        + '</div>';
+    }
+    html += '</div>';
+    return html;
+  }
+
   function eraEndCardHtml(em, era) {
+    if (era.id === 'finale') return finaleCardHtml(em, era);
     var t = em.t, sc = em.sc, card = sc.card || {};
     var open = TL.openLeads(t), done = TL.resolvedLeads(t);
     var html = '<div class="ending era-end">'
@@ -749,7 +802,11 @@
     if (!em.over) {
       html += '<div class="ending__actions"><button type="button" class="btn btn--ink btn--sm" data-era-ack><span>Close Era ' + esc(era.numeral) + ' and read the ledger</span>' + ic('arrow') + '</button></div></div>';
     } else if (next) {
-      html += '<div class="ending__actions"><button type="button" class="btn btn--ink btn--sm" data-era-next><span>Continue into Era ' + esc(next.numeral || '') + ': ' + esc(next.title || '') + '</span>' + ic('arrow') + '</button></div></div>';
+      if (card.final) html += '<p class="era-end__soon">' + esc(card.final) + '</p>';
+      var nextLabel = next.finale
+        ? 'Continue into the finale: ' + esc(next.title || '')
+        : 'Continue into Era ' + esc(next.numeral || '') + ': ' + esc(next.title || '');
+      html += '<div class="ending__actions"><button type="button" class="btn btn--ink btn--sm" data-era-next><span>' + nextLabel + '</span>' + ic('arrow') + '</button></div></div>';
     } else {
       var later = '';
       (PACK.eras || []).forEach(function (e) { if (e.id === (era.next || '')) later = e; });
@@ -766,7 +823,7 @@
     var sc = em.sc, t = em.t, era = TL.currentEra(PACK, t) || {};
     el.year.textContent = sc.year || '';
     el.place.textContent = sc.place || '';
-    el.chapter.textContent = 'Era ' + (era.numeral || '') + ' · ' + (era.title || '');
+    el.chapter.textContent = (era.id === 'finale' ? 'Finale' : 'Era ' + (era.numeral || '')) + ' · ' + (era.title || '');
     el.title.textContent = sc.title || '';
     if (el.realm) el.realm.textContent = sc.realm || '';
 
@@ -2080,7 +2137,8 @@
     if (el.threadsList) {
       el.threadsList.innerHTML = docs.map(function (t) {
         var era = TL.currentEra(PACK, t) || {};
-        var meta = (era.numeral ? 'Era ' + era.numeral + ' · ' : '') + (t.status === 'ended' ? 'Ending reached' : 'In progress');
+        var eraBit = era.id === 'finale' ? 'Finale · ' : (era.numeral ? 'Era ' + era.numeral + ' · ' : '');
+        var meta = eraBit + (t.status === 'ended' ? 'Ending reached' : 'In progress');
         var on = t.id === tIndex.active;
         return '<li class="thread-item' + (on ? ' is-active' : '') + '">'
           + '<button type="button" class="thread" data-thread="' + esc(t.id) + '"' + (on ? ' aria-current="true"' : '') + '>'
@@ -2093,7 +2151,7 @@
     var next = cur && cur.status === 'ended' ? TL.nextStep(PACK, cur) : null;
     if (el.threadContinue) {
       el.threadContinue.hidden = !next;
-      if (next) el.threadContinue.textContent = 'Continue into Era ' + next.numeral + ': ' + next.title;
+      if (next) el.threadContinue.textContent = next.finale ? 'Continue into the finale: ' + next.title : 'Continue into Era ' + next.numeral + ': ' + next.title;
     }
     if (el.threadsNote) {
       var msg = '';
@@ -2101,8 +2159,11 @@
       if (cur && cur.status === 'ended' && !next) {
         (PACK.eras || []).forEach(function (e) { if (e.id === ((TL.currentEra(PACK, cur) || {}).next || '')) later = e; });
       }
+      var finRoute = (cur && cur.status === 'ended' && cur.eraId === (PACK.finale && PACK.finale.id) && TL.finaleEnding) ? TL.finaleEnding(PACK, cur) : null;
       if (tNotice) msg = tNotice;
-      else if (cur && cur.status === 'ended' && !next) msg = (later && later.status === 'planned') ? 'Era ' + later.numeral + ': ' + later.title + ' is in preparation. This thread is saved, and its open leads wait for it.' : (outlineRange() ? outlineRange() + (outlineEras().length === 1 ? ' is an outline' : ' are outlines') + ' for a later stage. This thread is complete and saved.' : 'This thread is complete and saved. The story now stands at its last choice.');
+      else if (finRoute) msg = 'This thread is complete and saved. Its finale: ' + finRoute.label + ', ' + finRoute.title + '.';
+      else if (cur && cur.status === 'ended' && next && next.finale) msg = 'This thread is saved. Continue into the finale: ' + next.title + '.';
+      else if (cur && cur.status === 'ended' && !next) msg = (later && later.status === 'planned') ? 'Era ' + later.numeral + ': ' + later.title + ' is in preparation. This thread is saved, and its open leads wait for it.' : (outlineRange() ? outlineRange() + (outlineEras().length === 1 ? ' is an outline' : ' are outlines') + ' for a later stage. This thread is complete and saved.' : 'This thread is complete and saved.');
       else if (docs.length) msg = window.WHATIF_SIGNED_IN ? 'Saved in this browser and to your account.' : 'Saved in this browser only.';
       el.threadsNote.textContent = msg;
     }

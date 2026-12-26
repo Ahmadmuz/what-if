@@ -74,7 +74,17 @@
   function eraById(pack, eraId) {
     var list = pack.eras || [];
     for (var i = 0; i < list.length; i++) if (list[i].id === eraId) return list[i];
+    /* The finale (the three saga endings) is not one of the six eras. */
+    if (pack.finale && eraId === pack.finale.id) return pack.finale;
     return null;
+  }
+
+  /** The finale block, when the pack has routes and finale scenes. */
+  function finaleOf(pack) {
+    var f = pack && pack.finale;
+    if (!f || !(f.routes || []).length) return null;
+    if (!scenesOfEra(pack, f.id || 'finale').length) return null;
+    return f;
   }
 
   function scenesOfEra(pack, eraId) {
@@ -391,6 +401,15 @@
       return resolveRules(pack, thread, 'era-end').thread;
     }
 
+    /* The finale: record the ending its route reached and end the thread.
+       No era rule runs here; the finale has its own three rules. */
+    if (pack.finale && thread.eraId === pack.finale.id) {
+      var fin = finaleEnding(pack, thread);
+      thread.endingId = fin ? fin.id : null;
+      thread.status = 'ended';
+      return thread;
+    }
+
     /* An authored era: run its end rules. If a later live era has scenes,
        move into it; otherwise the thread ends here. */
     var res = resolveRules(pack, thread, 'era-end');
@@ -479,6 +498,73 @@
     return scenesOfEra(pack, eraId).some(function (s) { return !s.chapter; });
   }
 
+  /**
+   * The finale rule: returns the route (one per ending) for this thread, or
+   * null. Routes are tested in pack order (good, bad, middle). When a thread
+   * matches more than one route, the answered-lead count decides: at or above
+   * tieBreak.answered the thread takes preferMore (the good route), below it
+   * preferFewer (the bad route), so care is rewarded.
+   */
+  function finaleRoute(pack, thread) {
+    var f = finaleOf(pack);
+    if (!f || !thread) return null;
+    var matched = [], i;
+    for (i = 0; i < f.routes.length; i++) {
+      if (testWhen(f.routes[i].when, thread)) matched.push(f.routes[i]);
+    }
+    if (!matched.length) return null;
+    if (matched.length === 1) return matched[0];
+    var tb = f.tieBreak || {};
+    var answered = resolvedLeads(thread).length;
+    var pref = (typeof tb.answered === 'number' && answered < tb.answered) ? tb.preferFewer : tb.preferMore;
+    for (i = 0; i < matched.length; i++) if (matched[i].id === pref) return matched[i];
+    return matched[0];
+  }
+
+  /** The route a thread is in, read from the fact set when the finale began. */
+  function finaleEnding(pack, thread) {
+    var f = finaleOf(pack);
+    if (!f || !thread || !thread.facts) return null;
+    for (var i = 0; i < f.routes.length; i++) {
+      var fs = f.routes[i].facts || {}, k;
+      for (k in fs) {
+        if (Object.prototype.hasOwnProperty.call(fs, k) && thread.facts[k]) return f.routes[i];
+      }
+    }
+    return null;
+  }
+
+  /** The finale is open to a thread that ended at the last live era's card. */
+  function finaleAvailable(pack, thread) {
+    var f = finaleOf(pack);
+    if (!f || !thread || thread.status !== 'ended' || thread.endingId !== null) return null;
+    if (thread.eraId === f.id) return null;
+    var eras = pack.eras || [], last = null, i;
+    for (i = 0; i < eras.length; i++) {
+      if (eras[i].status === 'live' && scenesOfEra(pack, eras[i].id).length) last = eras[i];
+    }
+    if (!last || thread.eraId !== last.id) return null;
+    return f;
+  }
+
+  /** Continue an ended thread into the finale: pick the route by rule, set its fact, open its first scene. */
+  function enterFinale(pack, thread, optNow) {
+    var f = finaleAvailable(pack, thread);
+    if (!f) return null;
+    var route = finaleRoute(pack, thread);
+    if (!route) return null;
+    var t = clone(thread);
+    applyEffects(t, { facts: route.facts || {} });
+    var first = firstScene(pack, f.id, t);
+    if (!first) return null;
+    t.eraId = f.id;
+    t.sceneId = first.id;
+    t.status = 'playing';
+    t.endingId = null;
+    t.updatedAt = now(optNow);
+    return t;
+  }
+
   /** First authored (non-chapter) scene of an era whose condition passes. */
   function firstAuthored(pack, eraId, thread) {
     var list = scenesOfEra(pack, eraId);
@@ -494,6 +580,7 @@
    * nextStep(). After a chapter ending, Era I itself is the next step.
    */
   function nextEra(pack, thread) {
+    if (pack.finale && thread && thread.eraId === pack.finale.id) return null;
     var eras = pack.eras || [];
     var ix = -1;
     for (var i = 0; i < eras.length; i++) if (eras[i].id === thread.eraId) ix = i;
@@ -509,16 +596,26 @@
    * as its opening, then its authored scenes). Otherwise it is the next era.
    */
   function nextStep(pack, thread) {
-    var cur = thread ? eraById(pack, thread.eraId) : null;
+    if (!thread) return null;
+    var f = pack.finale;
+    if (f && thread.eraId === f.id) return null;
+    var cur = eraById(pack, thread.eraId);
     if (cur && cur.status === 'live' && thread.endingId && hasAuthored(pack, cur.id)) return cur;
-    return nextEra(pack, thread);
+    var ne = nextEra(pack, thread);
+    if (ne) return ne;
+    /* The last card of the last era opens the finale. */
+    if (finaleAvailable(pack, thread)) {
+      return { id: f.id, numeral: 'Finale', title: f.title, span: f.span || '', blurb: f.blurb || '', status: 'finale', finale: true, next: null };
+    }
+    return null;
   }
 
-  /** Continue an ended thread into the next live era. Returns a new thread or null. */
+  /** Continue an ended thread into the next live era, or into the finale. Returns a new thread or null. */
   function continueEra(pack, thread, optNow) {
     if (!thread || thread.status !== 'ended') return null;
     var next = nextStep(pack, thread);
     if (!next) return null;
+    if (next.finale) return enterFinale(pack, thread, optNow);
     var t = clone(thread);
     /* Pass the whole thread: an opening scene may read carried leads too. */
     var first = firstAuthored(pack, next.id, t);
@@ -649,6 +746,10 @@
     nextEra: nextEra,
     nextStep: nextStep,
     continueEra: continueEra,
+    finaleRoute: finaleRoute,
+    finaleEnding: finaleEnding,
+    finaleAvailable: finaleAvailable,
+    enterFinale: enterFinale,
     migrateLegacy: migrateLegacy,
     validate: validate,
     serialize: serialize,
