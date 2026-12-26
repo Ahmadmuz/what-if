@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-labelledby="wtT wtD">
+  <title id="wtT">The long dry years</title>
+  <desc id="wtD">Diagram of a water system in a dry season: a shore plant, a storage tank on a tower, pipes running to a household, a farm plot and a district, with a shared gauge in the middle.</desc>
+  <rect width="960" height="600" fill="#f2ead9"/>
+  <g fill="none" stroke="#1f1a15" stroke-width="2">
+    <rect x="40" y="70" width="880" height="460"/>
+    <path d="M90 470h160M110 470V350h100v120M110 380h100" />
+    <path d="M170 350V290h40v60" stroke-width="1.4"/>
+    <rect x="380" y="150" width="200" height="120"/>
+    <path d="M380 190h200M380 230h200M440 150v120M520 150v120" stroke-width="1.2"/>
+    <path d="M480 270v80M480 350h-70v100M480 350h70v100M480 350v120"/>
+    <rect x="350" y="450" width="100" height="50"/>
+    <rect x="500" y="450" width="100" height="50"/>
+    <path d="M690 470V330h180v140M690 390h180M740 330v140M820 330v140" stroke-width="1.2"/>
+  </g>
+  <g fill="none" stroke="#8e2f1d" stroke-width="2.2">
+    <path d="M360 350h-80v-90h40v60" stroke-width="1.6"/>
+    <circle cx="480" cy="410" r="20"/>
+    <path d="M480 410l10-12" stroke-width="1.6"/>
+    <path d="M300 150c0 30 40 30 40 0M640 150c0 30 40 30 40 0" stroke-width="1.4"/>
+  </g>
+  <g font-family="Georgia, 'Times New Roman', serif" fill="#1f1a15">
+    <text x="80" y="44" font-size="24" font-style="italic">The long dry years</text>
+    <text x="170" y="330" font-size="13" text-anchor="middle" fill="#5b5247">cistern</text>
+    <text x="480" y="130" font-size="13" text-anchor="middle" fill="#5b5247">the city’s store</text>
+    <text x="400" y="535" font-size="13" text-anchor="middle" fill="#5b5247">homes</text>
+    <text x="550" y="535" font-size="13" text-anchor="middle" fill="#5b5247">farms</text>
+    <text x="780" y="520" font-size="13" text-anchor="middle" fill="#5b5247">districts</text>
+    <text x="640" y="460" font-size="13" text-anchor="middle" fill="#5b5247">one gauge, every pipe</text>
+    <text x="60" y="566" font-size="12" fill="#5b5247" letter-spacing="1">WHAT IF? DIAGRAM · FICTION</text>
+  </g>
+</svg>

@@ -753,9 +753,10 @@
     } else {
       var later = '';
       (PACK.eras || []).forEach(function (e) { if (e.id === (era.next || '')) later = e; });
-      var soon = later && later.status === 'planned'
-        ? 'Era ' + esc(later.numeral) + ' is in preparation. These open leads wait for it.'
-        : (outlineSoon() || 'This is the end of the playable thread.');
+      var soon = card.final ? esc(card.final)
+        : (later && later.status === 'planned'
+          ? 'Era ' + esc(later.numeral) + ' is in preparation. These open leads wait for it.'
+          : (outlineSoon() || 'This is the end of the playable thread.'));
       html += '<div class="ending__actions"><p class="era-end__soon">' + soon + '</p></div></div>';
     }
     return html;
@@ -2101,7 +2102,7 @@
         (PACK.eras || []).forEach(function (e) { if (e.id === ((TL.currentEra(PACK, cur) || {}).next || '')) later = e; });
       }
       if (tNotice) msg = tNotice;
-      else if (cur && cur.status === 'ended' && !next) msg = (later && later.status === 'planned') ? 'Era ' + later.numeral + ': ' + later.title + ' is in preparation. This thread is saved, and its open leads wait for it.' : (outlineRange() ? outlineRange() + (outlineEras().length === 1 ? ' is an outline' : ' are outlines') + ' for a later stage. This thread is complete and saved.' : 'This thread is complete and saved.');
+      else if (cur && cur.status === 'ended' && !next) msg = (later && later.status === 'planned') ? 'Era ' + later.numeral + ': ' + later.title + ' is in preparation. This thread is saved, and its open leads wait for it.' : (outlineRange() ? outlineRange() + (outlineEras().length === 1 ? ' is an outline' : ' are outlines') + ' for a later stage. This thread is complete and saved.' : 'This thread is complete and saved. The story now stands at its last choice.');
       else if (docs.length) msg = window.WHATIF_SIGNED_IN ? 'Saved in this browser and to your account.' : 'Saved in this browser only.';
       el.threadsNote.textContent = msg;
     }
