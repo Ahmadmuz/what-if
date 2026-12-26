@@ -374,6 +374,46 @@ function whatif_thread_clean(mixed $raw): ?array
         ];
     }
 
+    $leads = [];
+    $rawLeads = $raw['leads'] ?? [];
+    if ($rawLeads !== [] && (!is_array($rawLeads) || count($rawLeads) > 60)) {
+        return null;
+    }
+    foreach ($rawLeads as $lid => $lead) {
+        if (!is_string($lid) || !preg_match('/^[a-z0-9][a-z0-9-]{2,39}$/', $lid) || !is_array($lead)) {
+            return null;
+        }
+        $lq = $lead['question'] ?? null;
+        $ls = $lead['status'] ?? null;
+        $lo = $lead['openedIn'] ?? null;
+        $le = $lead['openedEra'] ?? null;
+        if (!is_string($lq) || mb_strlen($lq) > 160 || !in_array($ls, ['open', 'resolved'], true)) {
+            return null;
+        }
+        if (!is_string($lo) || !isset($sceneIndex[$lo]) || !is_string($le) || !in_array($le, $eraIds, true)) {
+            return null;
+        }
+        $ri = null;
+        $re = null;
+        if ($ls === 'resolved') {
+            $ri = $lead['resolvedIn'] ?? null;
+            $re = $lead['resolvedEra'] ?? null;
+            if (!is_string($ri) || !isset($sceneIndex[$ri]) || !is_string($re) || !in_array($re, $eraIds, true)) {
+                return null;
+            }
+        }
+        $leads[$lid] = [
+            'id'          => $lid,
+            'question'    => $lq,
+            'openedIn'    => $lo,
+            'openedEra'   => $le,
+            'status'      => $ls,
+            'resolvedIn'  => $ri,
+            'resolvedEra' => $re,
+            'outcome'     => mb_substr((string) ($lead['outcome'] ?? ''), 0, 160),
+        ];
+    }
+
     $clean = [
         'v'          => WHATIF_THREAD_VERSION,
         'id'         => $id,
@@ -389,6 +429,7 @@ function whatif_thread_clean(mixed $raw): ?array
         'world'      => $world,
         'ack'        => $ack,
         'milestones' => $milestones,
+        'leads'      => $leads,
         'createdAt'  => max(0, (int) ($raw['createdAt'] ?? 0)),
         'updatedAt'  => max(0, (int) ($raw['updatedAt'] ?? 0)),
     ];

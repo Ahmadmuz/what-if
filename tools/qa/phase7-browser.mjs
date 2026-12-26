@@ -103,6 +103,7 @@ try {
     state: window.WhatifGame.state(), thread: window.WhatifGame.thread(), threads: window.WhatifGame.threads().length,
     turningHidden: document.getElementById('storyTurning').hidden,
     contHidden: document.getElementById('threadContinue').hidden,
+    contText: document.getElementById('threadContinue').textContent.trim(),
     note: document.getElementById('threadsNote').textContent,
     panelHidden: document.getElementById('threadsPanel').hidden,
     listCount: document.querySelectorAll('#threadsList .thread').length,
@@ -112,8 +113,8 @@ try {
   check('ending seeds Era II facts in the thread', st.thread && Object.keys(st.thread.facts).some(k => k.startsWith('library.')));
   check('turning marker is hidden on the ending screen', st.turningHidden === true);
   check('saved threads panel appears with one thread', st.panelHidden === false && st.listCount === 1 && st.threads === 1);
-  check('Continue button is hidden until Era II content exists', st.contHidden === true);
-  check('thread note explains the next era is in preparation', /in preparation/i.test(st.note), st.note);
+  check('Continue button is shown after Chapter I because Era I has authored scenes', st.contHidden === false && /Era I/.test(st.contText) && /The Ancient World/.test(st.contText), st.contText);
+  check('thread note says the thread is saved in this browser', /Saved in this browser/i.test(st.note), st.note);
 
   /* Replay starts a new thread and keeps the finished one. */
   await page.locator('[data-action="replay"]').click();
@@ -226,6 +227,76 @@ try {
   check('phone: the 480 px copy is used for bitmap choice cards', mInfo.srcs.some(s => /-480\.jpg/.test(s)) && mInfo.srcs.filter(s => !/\.svg/.test(s)).every(s => /-480\.jpg/.test(s)), mInfo.srcs.join(' | '));
   check('phone: no console or page errors', mob.errors.length === 0, mob.errors.slice(0, 2).join(' | '));
   await mob.ctx.close();
+
+  /* ---------------- Era I: play from the chapter ending to the era end card ---------------- */
+  const e = await open({ width: 1280, height: 900 }, { reduced: true });
+  await fresh(e.page);
+  await pick(e.page, 0); await pick(e.page, 1); await pick(e.page, 0); await pick(e.page, 0);
+  check('era flow: Chapter I ends with the Continue button ready', await e.page.locator('#threadContinue').isVisible());
+  await e.page.locator('#threadContinue').click(); await idle(e.page);
+  const firstEra = await e.page.evaluate(() => ({
+    title: document.getElementById('storyTitle').textContent,
+    chapter: document.getElementById('storyChapter').textContent,
+    turning: !document.getElementById('storyTurning').hidden,
+    note: document.getElementById('turningNote').textContent,
+    choices: document.querySelectorAll('#choices .choice[data-era-pos]').length,
+    imgs: document.querySelectorAll('#choices .choice[data-era-pos] .choice__img').length,
+    ledger: !!document.querySelector('.era-ledger'),
+    t: window.WhatifGame.thread()
+  }));
+  check('era I opens on the first authored scene', firstEra.t.sceneId === 'e1-aftermath' && firstEra.t.status === 'playing' && /The Morning After the Fire/.test(firstEra.title), firstEra.title);
+  check('era I scene is labelled as Era I', /Era I/.test(firstEra.chapter), firstEra.chapter);
+  check('era I turning point shows the mandatory marker and note', firstEra.turning && /cannot be skipped/i.test(firstEra.note));
+  check('era I offers three pictured choices', firstEra.choices === 3 && firstEra.imgs === 3, firstEra.choices + '/' + firstEra.imgs);
+  check('era ledger is shown in the story', firstEra.ledger);
+  await e.page.locator('.choice[data-era-pos="0"]').click(); await idle(e.page);
+  const leadOpened = await e.page.evaluate(() => Object.values(window.WhatifGame.thread().leads || {}).map(l => l.id + ':' + l.status));
+  check('the turning point opened a lead in the thread', leadOpened.includes('missing-manifest:open'), leadOpened.join(','));
+  const secondEra = await e.page.evaluate(() => ({ title: document.getElementById('storyTitle').textContent, skip: !!document.querySelector('[data-era-skip]'), t: window.WhatifGame.thread() }));
+  check('the open lead pulls to the next scene: Crates on the Quay', secondEra.title === 'Crates on the Quay' && secondEra.t.sceneId === 'e1-quay', secondEra.title);
+  check('a discovery offers a leave-it-for-now button', secondEra.skip);
+  await e.page.locator('.choice[data-era-pos="0"]').click(); await idle(e.page);
+  const paid = await e.page.evaluate(() => { const t = window.WhatifGame.thread(); return { lead: t.leads['missing-manifest'], text: document.getElementById('storyNote').innerText }; });
+  check('the lead is resolved in the thread with an outcome', paid.lead && paid.lead.status === 'resolved' && paid.lead.resolvedIn === 'e1-quay' && paid.lead.outcome.length > 20, JSON.stringify(paid.lead));
+  check('the ledger shows the answered lead', /Leads answered/i.test(paid.text) && /Crates of scrolls/i.test(paid.text));
+  let guard = 0;
+  while (guard++ < 40) {
+    const title = await e.page.evaluate(() => document.getElementById('storyTitle').textContent);
+    if (title === 'The Ledger of the Ancient World') break;
+    const skipBtn = e.page.locator('.era-skip');
+    if (await skipBtn.count()) await skipBtn.click();
+    else await e.page.locator('.choice[data-era-pos="0"]').click();
+    await idle(e.page);
+  }
+  const card = await e.page.evaluate(() => ({
+    title: document.getElementById('storyTitle').textContent,
+    open: [...document.querySelectorAll('.era-end__leads .era-end__list li b')].map(b => b.textContent),
+    next: document.querySelector('.era-end__next')?.textContent || '',
+    pull: document.querySelector('.era-end__pull')?.textContent || '',
+    ack: !!document.querySelector('[data-era-ack]'),
+    t: window.WhatifGame.thread()
+  }));
+  check('a full Era I run reaches the era end card', card.title === 'The Ledger of the Ancient World' && card.ack, card.title);
+  check('era end card lists the open leads from the thread', card.open.length === 2 && card.open.some(x => /students/.test(x)) && card.open.some(x => /crate/i.test(x)), card.open.join(' | '));
+  check('era end card ends with a next, you will see line tied to an open lead', /^Next, you will see/.test(card.next) && /Open lead/.test(card.pull), card.next);
+  check('the thread carries two open leads into Era II', Object.values(card.t.leads).filter(l => l.status === 'open').length === 2);
+  await e.page.locator('[data-era-ack]').click(); await idle(e.page);
+  const over = await e.page.evaluate(() => ({
+    t: window.WhatifGame.thread(), contHidden: document.getElementById('threadContinue').hidden,
+    note: document.getElementById('threadsNote').textContent, stillCard: !!document.querySelector('.era-end'),
+    soon: document.querySelector('.era-end__soon')?.textContent || '', next: document.querySelector('.era-end__next')?.textContent || ''
+  }));
+  check('closing Era I ends the thread without a chapter ending', over.t.status === 'ended' && over.t.endingId === null);
+  check('era end card stays on screen after closing', over.stillCard && /^Next, you will see/.test(over.next));
+  check('Era II is named as in preparation with its open leads waiting', /Era II/.test(over.soon) && /in preparation/i.test(over.soon) && over.contHidden === true, over.soon + ' / ' + over.contHidden);
+  check('thread note points to Era II in preparation', /Era II/.test(over.note) && /in preparation/i.test(over.note), over.note);
+  await e.page.reload({ waitUntil: 'load' });
+  await e.page.waitForFunction(() => window.WhatifGame && window.WhatifTimeline);
+  await e.page.waitForTimeout(250);
+  const back = await e.page.evaluate(() => ({ title: document.getElementById('storyTitle').textContent, card: !!document.querySelector('.era-end'), t: window.WhatifGame.thread() }));
+  check('reload keeps the thread on the Era I end card', back.card && back.title === 'The Ledger of the Ancient World' && back.t.status === 'ended' && back.t.endingId === null, back.title);
+  check('era flow: no console or page errors', e.errors.length === 0, e.errors.slice(0, 3).join(' | '));
+  await e.ctx.close();
 
   /* ---------------- Static export ---------------- */
   if (STATIC) {

@@ -101,6 +101,11 @@ check('world record names the Mouseion', t1.world.institutions.some(i => i.id ==
 
 /* ---------- Fixture: an authored test era in memory (no content committed) ---------- */
 const FIX = JSON.parse(JSON.stringify(PACK));
+/* The fixture world has no authored Era I scenes, so a chapter ending
+   continues straight into its era-2 test era. Real Era I content is tested
+   in tools/qa/phase7-content.mjs. */
+FIX.scenes = FIX.scenes.filter(s => s.chapter || s.eraId !== 'era-1');
+FIX.rules = (FIX.rules || []).filter(r => !/^e1-/.test(r.id));
 FIX.facts['era2.opened'] = 'Fixture: Era II reads the 48 BC choice.';
 FIX.facts['era2.pressed'] = 'Fixture: a later era reads the 1486 choice.';
 FIX.vars.vocabulary = 'Fixture variable';

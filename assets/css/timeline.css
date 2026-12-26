@@ -221,3 +221,98 @@
 @media (prefers-reduced-motion: reduce) {
   .choice__img, .choice__cap, .thread { transition: none; }
 }
+
+/* ---- Era ledger and era end card (Phase 7 Stage 5) ---- */
+.era-ledger {
+  margin: 22px 0 18px;
+  padding: 14px 0 4px;
+  border-top: 1px solid var(--rule, rgba(31, 26, 21, .18));
+  border-bottom: 1px solid var(--rule, rgba(31, 26, 21, .18));
+}
+.era-ledger__title,
+.era-end__k {
+  margin: 0 0 8px;
+  font-family: var(--sans, Inter, sans-serif);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--ink, #1f1a15);
+}
+.era-ledger__title em,
+.era-end__k em {
+  margin-left: 6px;
+  font-weight: 400;
+  letter-spacing: .06em;
+  text-transform: none;
+  color: var(--ox, #8e2f1d);
+}
+.era-ledger__cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 26px;
+}
+.era-ledger__k {
+  margin: 6px 0 4px;
+  font-family: var(--sans, Inter, sans-serif);
+  font-size: 10px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: rgba(31, 26, 21, .62);
+}
+.era-ledger__list {
+  margin: 0 0 8px;
+  padding: 0 0 0 16px;
+  font-family: var(--serif, "Cormorant Garamond", Georgia, serif);
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--ink, #1f1a15);
+}
+.era-ledger__list li { margin: 0 0 5px; }
+.era-ledger__list b { display: block; font-weight: 600; }
+.era-ledger__list span { display: block; color: rgba(31, 26, 21, .74); }
+.era-ledger__list--done span { color: rgba(31, 26, 21, .62); }
+.era-end__leads {
+  margin: 18px 0;
+  padding: 12px 0 2px;
+  border-top: 1px solid var(--rule, rgba(31, 26, 21, .18));
+  text-align: left;
+}
+.era-end__list {
+  margin: 0 0 10px;
+  padding: 0 0 0 18px;
+  font-family: var(--serif, "Cormorant Garamond", Georgia, serif);
+  font-size: 17px;
+  line-height: 1.35;
+}
+.era-end__list li { margin: 0 0 7px; }
+.era-end__list b { display: block; font-weight: 600; }
+.era-end__list span { display: block; font-family: var(--sans, Inter, sans-serif); font-size: 11.5px; color: rgba(31, 26, 21, .66); }
+.era-end__count { margin: 0 0 10px; font-size: 14px; }
+.era-end__next {
+  margin: 12px 0 6px;
+  font-family: var(--serif, "Cormorant Garamond", Georgia, serif);
+  font-size: 19px;
+  font-style: italic;
+  line-height: 1.35;
+}
+.era-end__pull {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.era-end__pull span {
+  display: inline-block;
+  margin-right: 8px;
+  font-family: var(--sans, Inter, sans-serif);
+  font-size: 10px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--ox, #8e2f1d);
+}
+.era-end__soon { margin: 0; font-size: 14px; line-height: 1.4; }
+.era-skip { margin-top: 12px; }
+.era-ack { margin-top: 12px; }
+@media (max-width: 640px) {
+  .era-ledger__cols { grid-template-columns: 1fr; }
+}
