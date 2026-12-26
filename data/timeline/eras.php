@@ -6,7 +6,9 @@
  * four existing decisions in data/scenarios.php (see legacy.php). Eras II to VI
  * are live and authored as era-2.php to era-6.php inside
  * data/timeline/alexandria/ (Stage 5). Era VI is the last playable era; the
- * three saga endings come next and are not built yet.
+ * three saga endings are built as data/timeline/alexandria/finale.php: three
+ * routes, one per ending (good, middle, bad where humanity ends), chosen by a
+ * rule that reads the thread at the last card of Era VI.
  *
  * A new era needs a new data file and one row here. The engine, the API and
  * the templates read this file; they do not hard-code era names or years.
@@ -362,6 +364,38 @@ return [
         'e6.threshold_reading'    => 'Era VI: the whole ledger was read aloud, district by district.',
         'e6.threshold_vote'       => 'Era VI: every district voted on the school’s future, and the count was public.',
         'e6.threshold_school'     => 'Era VI: the school stayed open through the last night.',
+
+        /* Finale (finale.php): the three saga endings. The fn.route_* facts are set by the finale rule at the last card. */
+        'fn.route_good'           => 'Finale: the thread took the good route, The Open Thread.',
+        'fn.route_middle'         => 'Finale: the thread took the middle route, The Kept Thread.',
+        'fn.route_bad'            => 'Finale: the thread took the bad route, The Closed Record.',
+        'fn.good_cabinet'         => 'Finale (good): the school’s last closed cabinet was opened to every district.',
+        'fn.good_readers'         => 'Finale (good): a reader and a copy of the ledger went to every district school.',
+        'fn.good_bench_seat'      => 'Finale (good): a bench of district readers was seated beside the keepers.',
+        'fn.good_wage'            => 'Finale (good): the keepers were paid a public wage and the school’s work was read as it is made.',
+        'fn.good_bench'           => 'Finale (good): every draft and every failed test was opened to the district readers.',
+        'fn.good_slow'            => 'Finale (good): every edit waited for one public reading before it was made.',
+        'fn.good_districts'       => 'Finale (good): every district keeps a reader and a copy of the ledger into the next age.',
+        'fn.good_ship'            => 'Finale (good): the open ledger and a readers’ bench sailed with the next ship.',
+        'fn.good_open_page'       => 'Finale (good): the last page was left open for the next hand.',
+        'fn.mid_ledger'           => 'Finale (middle): the ledger was kept as it is and read aloud every year.',
+        'fn.mid_school'           => 'Finale (middle): the school’s doors stayed open and its old charter stayed on the wall.',
+        'fn.mid_bench'            => 'Finale (middle): a bench of readers kept the record in the school, not in every district.',
+        'fn.mid_name'             => 'Finale (middle): the record named what the city did not finish.',
+        'fn.mid_repair'           => 'Finale (middle): a yearly day of repair tended the pipes and shelves that were let go.',
+        'fn.mid_watch'            => 'Finale (middle): a slow watch checked the machine’s answers one office at a time.',
+        'fn.mid_keep'             => 'Finale (middle): the thread was kept as it is: a school, a city, a machine and a record.',
+        'fn.mid_share'            => 'Finale (middle): the safe parts were shared and the rest kept a while longer.',
+        'fn.mid_open'             => 'Finale (middle): the record opened a little wider each year.',
+        'fn.bad_desk'             => 'Finale (bad): the desk stayed open one more year.',
+        'fn.bad_readers'          => 'Finale (bad): the machine answered for the school, and the readers went home.',
+        'fn.bad_closed'           => 'Finale (bad): the hall was closed to new readers, and the record was kept as it is.',
+        'fn.bad_teacher'          => 'Finale (bad): one more class was taught, though fewer came.',
+        'fn.bad_machine'          => 'Finale (bad): the machine wrote the day’s entry in its own hand.',
+        'fn.bad_leave'            => 'Finale (bad): the last page of the year was left empty.',
+        'fn.bad_close'            => 'Finale (bad): the ledger was closed at the last finished entry.',
+        'fn.bad_line'             => 'Finale (bad): one more line was written in the old hand: “We were here.”',
+        'fn.bad_lamp'             => 'Finale (bad): a lamp was left lit on the reading desk.',
     ],
 
     /* Eras I to VI are live (Chapter I opens Era I). Era VI is the last

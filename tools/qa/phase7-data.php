@@ -31,7 +31,7 @@ function ck(string $name, bool $ok, string $detail = ''): void
 /* ---------------- Image register ---------------- */
 $reg = whatif_image_register();
 ck('register has images', count($reg['images']) >= 13, (string) count($reg['images']));
-ck('register has 16 custom diagrams', count(array_filter($reg['images'], static fn($i) => !empty($i['sketch']))) === 16, (string) count(array_filter($reg['images'], static fn($i) => !empty($i['sketch']))));
+ck('register has 19 custom diagrams', count(array_filter($reg['images'], static fn($i) => !empty($i['sketch']))) === 19, (string) count(array_filter($reg['images'], static fn($i) => !empty($i['sketch']))));
 foreach ($reg['images'] as $id => $img) {
     foreach (['file', 'w', 'h', 'alt', 'kind', 'title', 'maker', 'date', 'licence', 'source', 'credit', 'verified', 'rating'] as $k) {
         ck("register $id has $k", isset($img[$k]) && $img[$k] !== '', $k);
@@ -95,11 +95,52 @@ ck('6 eras', count($pack['eras']) === 6);
 ck('all six eras are live, none outlined',
     $pack['eras'][0]['status'] === 'live' && $pack['eras'][1]['status'] === 'live' && $pack['eras'][2]['status'] === 'live' && $pack['eras'][3]['status'] === 'live' && $pack['eras'][4]['status'] === 'live' && $pack['eras'][5]['status'] === 'live'
     && empty($pack['eras'][2]['outline']) && empty($pack['eras'][3]['outline']) && empty($pack['eras'][4]['outline']) && empty($pack['eras'][5]['outline']));
-ck('declared facts fit the server fact cap of 320', count($pack['facts']) <= 320, (string) count($pack['facts']));
+ck('declared facts fit the server fact cap of 360', count($pack['facts']) <= 360, (string) count($pack['facts']));
 ck('era chain is complete', $pack['eras'][0]['next'] === 'era-2' && $pack['eras'][1]['next'] === 'era-3' && $pack['eras'][2]['next'] === 'era-4'
     && $pack['eras'][3]['next'] === 'era-5' && $pack['eras'][4]['next'] === 'era-6' && $pack['eras'][5]['next'] === null);
 ck('era VI blurb names no real country', !preg_match('/\b(China|India|America|Russia|Egypt|Greece|Italy|Turkey|Iran|Europe)\b/', (string) $pack['eras'][5]['blurb']));
 ck('era VI is the last era and leaves three leads open by design', $pack['eras'][5]['next'] === null && count(array_values(array_filter($pack['scenes'], static fn($s) => $s['eraId'] === 'era-6'))) >= 18);
+
+/* ---------------- The finale (three saga endings) ---------------- */
+$fin = $pack['finale'] ?? null;
+ck('pack has a finale with three routes', is_array($fin) && count($fin['routes'] ?? []) === 3, (string) count($fin['routes'] ?? []));
+ck('finale routes are the good, the middle and the bad outcome', is_array($fin) && array_column($fin['routes'], 'outcome') === ['good', 'bad', 'middle']);
+ck('finale routes do not join the five Alexandria endings', count($pack['endings']) === 5);
+$finScenes = array_values(array_filter($pack['scenes'], static fn($s) => $s['eraId'] === 'finale'));
+ck('finale has 12 scenes, none of them a chapter', count($finScenes) === 12);
+foreach ($finScenes as $fs) {
+    ck("finale scene {$fs['id']} note starts Fiction:", str_starts_with((string) ($fs['note'] ?? ''), 'Fiction:'));
+    ck("finale scene {$fs['id']} plate is registered", isset($fs['plate'], $reg['images'][$fs['plate']]), (string) ($fs['plate'] ?? ''));
+    foreach ((array) ($fs['choices'] ?? []) as $c) {
+        ck("finale choice {$c['id']} picture is registered", isset($c['image'], $reg['images'][$c['image']]), (string) ($c['image'] ?? ''));
+        foreach (array_keys((array) ($c['effects']['facts'] ?? [])) as $f) {
+            ck("finale fact $f is declared", array_key_exists($f, $pack['facts']), $f);
+        }
+    }
+}
+foreach ((array) ($fin['routes'] ?? []) as $r) {
+    ck("finale route {$r['id']} has a title, tagline, summary, rule and fact", !empty($r['title']) && !empty($r['tagline']) && !empty($r['summary']) && !empty($r['when']) && !empty($r['facts']));
+    foreach (array_keys((array) $r['facts']) as $f) {
+        ck("finale route fact $f is declared", array_key_exists($f, $pack['facts']), $f);
+    }
+}
+/* The server clean check accepts a saved finale thread and refuses unknown names. */
+$finDoc = [
+    'v' => 2, 'id' => 't-finale-test01', 'slug' => $pack['slug'], 'name' => 'Finale test',
+    'eraId' => 'finale', 'sceneId' => 'fn-good-morning', 'status' => 'playing', 'endingId' => null,
+    'decisions' => ['e6-keeper' => ['choiceId' => 'e6-keeper.open', 'at' => 1]],
+    'facts' => ['e6.keeper_open' => true, 'fn.route_good' => true], 'vars' => [],
+    'world' => ['institutions' => [], 'dynasties' => [], 'cities' => []],
+    'ack' => [], 'milestones' => [], 'leads' => [], 'createdAt' => 1, 'updatedAt' => 1,
+];
+$finClean = whatif_thread_clean($finDoc);
+ck('server accepts a saved finale thread', is_array($finClean) && $finClean['eraId'] === 'finale' && $finClean['sceneId'] === 'fn-good-morning');
+$finDone = array_merge($finDoc, ['status' => 'ended', 'endingId' => 'finale-good', 'sceneId' => 'fn-good-end']);
+$finDoneClean = whatif_thread_clean($finDone);
+ck('server accepts a finished finale thread with its ending recorded', is_array($finDoneClean) && $finDoneClean['endingId'] === 'finale-good');
+ck('server refuses an unknown finale ending', whatif_thread_clean(array_merge($finDone, ['endingId' => 'finale-nope'])) === null);
+ck('server refuses an unknown finale scene', whatif_thread_clean(array_merge($finDoc, ['sceneId' => 'fn-nope'])) === null);
+ck('server keeps the 64 KB save cap and the raised 360 fact cap', WHATIF_THREAD_MAX_BYTES === 65536 && count($pack['facts']) <= 360);
 
 $facts = array_keys($meta['facts']);
 $vars = array_keys($meta['vars']);

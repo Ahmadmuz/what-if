@@ -41,7 +41,9 @@ const ids = new Set();
 for (const s of PACK.scenes) {
   check('scene id unique: ' + s.id, !ids.has(s.id)); ids.add(s.id);
   if (s.chapter) continue;
-  check('scene era is declared: ' + s.id, PACK.eras.some(e => e.id === s.eraId));
+  const isFin = !!(PACK.finale && s.eraId === PACK.finale.id);
+  check('scene era is declared: ' + s.id, PACK.eras.some(e => e.id === s.eraId) || isFin);
+  if (isFin) check('finale scene note starts Fiction: ' + s.id, /^Fiction:/.test(s.note || ''));
   check('scene year is present: ' + s.id, !!s.year && !!s.yearShort);
   check('scene title is present: ' + s.id, !!s.title);
   check('scene beats present: ' + s.id, Array.isArray(s.beats) && s.beats.length >= 2);
@@ -53,10 +55,17 @@ for (const s of PACK.scenes) {
   const eff = s.effects || {};
   if (s.kind === 'chapter-end') {
     check('chapter-end has no choices: ' + s.id, !s.choices || s.choices.length === 0);
-    check('chapter-end card has a next line: ' + s.id, !!(s.card && /^Next, you will see/.test(s.card.next || '')));
-    check('chapter-end card names an open lead: ' + s.id, !!(s.card && s.card.lead));
-    check('chapter-end is the last scene of its era: ' + s.id,
-      PACK.scenes.filter(x => x.eraId === s.eraId).slice(-1)[0].id === s.id);
+    if (isFin) {
+      check('finale card has a closing line: ' + s.id, !!(s.card && typeof s.card.closing === 'string' && s.card.closing.length > 20));
+      check('finale card asks for no Continue: ' + s.id, !(s.card && (s.card.next || s.card.lead || s.card.final)));
+      const rf = s.condition && s.condition.fact;
+      check('finale card is the last scene of its route: ' + s.id, PACK.scenes.filter(x => x.eraId === s.eraId && x.condition && x.condition.fact === rf).slice(-1)[0].id === s.id);
+    } else {
+      check('chapter-end card has a next line: ' + s.id, !!(s.card && /^Next, you will see/.test(s.card.next || '')));
+      check('chapter-end card names an open lead: ' + s.id, !!(s.card && s.card.lead));
+      check('chapter-end is the last scene of its era: ' + s.id,
+        PACK.scenes.filter(x => x.eraId === s.eraId).slice(-1)[0].id === s.id);
+    }
     continue;
   }
   check('playable scene has 2 or 3 choices: ' + s.id, Array.isArray(s.choices) && s.choices.length >= 2 && s.choices.length <= 3, s.choices && s.choices.length);
@@ -83,8 +92,12 @@ for (const s of PACK.scenes) {
   }
   check('playable scene sets a fact or a lead: ' + s.id, setsSomething);
   if (s.kind === 'turning') {
-    const opened = ((eff.leads && eff.leads.open) || []).length > 0 || (s.choices || []).every(c => ((c.effects || {}).leads || {}).open && ((c.effects || {}).leads.open || []).length);
-    check('turning point opens a lead: ' + s.id, opened);
+    if (isFin) {
+      check('finale turning point pays off a lead: ' + s.id, (s.choices || []).length >= 2 && (s.choices || []).every(c => (((c.effects || {}).leads || {}).resolve || []).length > 0));
+    } else {
+      const opened = ((eff.leads && eff.leads.open) || []).length > 0 || (s.choices || []).every(c => ((c.effects || {}).leads || {}).open && ((c.effects || {}).leads.open || []).length);
+      check('turning point opens a lead: ' + s.id, opened);
+    }
     check('turning point has choices: ' + s.id, (s.choices || []).length >= 2);
   }
   const scan = (x, where) => {
@@ -244,7 +257,7 @@ for (const era of PACK.eras) {
 }
 
 /* ---------------- Reachability, branches, dead ends ---------------- */
-check('every authored scene is reachable', authored.filter(s => !reachable.has(s.id)).length === 0, authored.filter(s => !reachable.has(s.id)).map(s => s.id).join(','));
+check('every authored scene is reachable', authored.filter(s => !(PACK.finale && s.eraId === PACK.finale.id) && !reachable.has(s.id)).length === 0, authored.filter(s => !(PACK.finale && s.eraId === PACK.finale.id) && !reachable.has(s.id)).map(s => s.id).join(','));
 check('there are no dead ends', deadEnds.length === 0, [...new Set(deadEnds)].join(','));
 const totalAuthored = authored.length;
 const minSeen = Math.min(...runSpans.map(r => r.min));
@@ -294,7 +307,7 @@ for (const ev of cardEvents) {
   check('end card ' + ev.sceneId + ' names a lead that is open on the thread', !!ev.card.lead && ev.open.includes(ev.card.lead), ev.card.lead + ' open: ' + ev.open.join(','));
   check('end card ' + ev.sceneId + ' shows at least one open lead', ev.open.length >= 1, ev.open.join(','));
 }
-const authoredCardIds = authored.filter(s => s.kind === 'chapter-end').map(s => s.id);
+const authoredCardIds = authored.filter(s => s.kind === 'chapter-end' && !(PACK.finale && s.eraId === PACK.finale.id)).map(s => s.id);
 for (const id of authoredCardIds) check('end card ' + id + ' is reached by runs', (cardsSeen[id] || 0) > 0, String(cardsSeen[id] || 0));
 
 let carryMax = 0, carryMin = 99;
@@ -343,7 +356,7 @@ for (const eraId of liveAuthored) {
     /* Answering the carried leads opens later options and routes. */
     check('answering teachers-students sets a fact that a later Era II option reads', byId['e2-medicine'].condition.any.some(c => c.fact === 'e2.students_east') && byId['e2-medicine'].choices.some(c => c.id === 'e2-medicine.east' && c.when));
   }
-  check('an era ended in Era VI stands at its last choice with no Continue', endStates.length > 0 && endStates.every(e => e.t && e.t.eraId === 'era-6' && TL.nextStep(PACK, e.t) === null));
+  check('an era ended in Era VI stands at its last choice and offers the finale', endStates.length > 0 && endStates.every(e => e.t && e.t.eraId === 'era-6' && TL.nextStep(PACK, e.t) && TL.nextStep(PACK, e.t).finale === true));
   check('every era is live and has scenes; none stays an outline', PACK.eras.every(e => e.status === 'live' && !e.outline) && PACK.eras.every(e => PACK.scenes.some(s => s.eraId === e.id)));
   check('the last live era ends the thread cleanly', endStates.every(e => e.t && e.t.status === 'ended' && e.t.endingId === null && e.t.eraId === liveAuthored[liveAuthored.length - 1]));
 }
@@ -454,7 +467,7 @@ for (const eraId of liveAuthored) {
   const sizes = [...endStates.map(e => JSON.stringify(e.t).length), ...cardEvents.map(e => JSON.stringify(e.thread).length)];
   const widest = Math.max(...sizes);
   check('every end-of-era thread fits well under the 64 KB save cap', !!PACK.limits && PACK.limits.maxBytes === 65536 && widest < 32768, String(widest));
-  check('the declared facts fit the server fact cap of 320', Object.keys(PACK.facts || {}).length <= 320, String(Object.keys(PACK.facts || {}).length));
+  check('the declared facts fit the server fact cap of 360', Object.keys(PACK.facts || {}).length <= 360, String(Object.keys(PACK.facts || {}).length));
 }
 
 /* ---------------- Era IV to Era V: the carried leads open Era V ---------------- */
@@ -503,13 +516,13 @@ for (const eraId of liveAuthored) {
   /* Era V and Era VI name no real country: they are invented futures. */
   const countryRe = /\b(Egypt|Britain|England|France|Germany|Italy|Spain|Portugal|Russia|Turkey|Greece|Iran|Iraq|India|China|Japan|America|United States|Canada|Australia|Brazil|Mexico|Algeria|Libya|Sudan|Syria|Lebanon|Israel|Palestine|Jordan|Saudi|Yemen|Ethiopia|Ghana|Kenya|Nigeria|Netherlands|Belgium|Sweden|Norway|Poland|Austria|Hungary|Switzerland|Argentina|Chile|Peru)\b/;
   const eraText = (id) => JSON.stringify(PACK.scenes.filter(s => s.eraId === id).map(s => [s.title, s.place, s.realm, s.beats, s.note, s.deeper, (s.choices || []).map(c => [c.label, c.hint, c.outcome, c.echo]), (s.effects && s.effects.leads ? s.effects.leads.open : []), s.card || '']));
-  const e56Text = eraText('era-5') + eraText('era-6') + JSON.stringify(PACK.eras[5].blurb) + JSON.stringify(PACK.rules.filter(r => /^e6-/.test(r.id || '')));
-  check('Eras V and VI name no real country (invented future, owner rule)', !countryRe.test(e56Text));
+  const e56Text = eraText('era-5') + eraText('era-6') + eraText('finale') + JSON.stringify(PACK.eras[5].blurb) + JSON.stringify(PACK.finale) + JSON.stringify(PACK.rules.filter(r => /^e6-/.test(r.id || '')));
+  check('Eras V, VI and the finale name no real country (invented future, owner rule)', !countryRe.test(e56Text));
   /* Five eras fit the caps. */
   const sizes = [...endStates.map(e => JSON.stringify(e.t).length), ...cardEvents.map(e => JSON.stringify(e.thread).length)];
   const widest = Math.max(...sizes);
   check('every end-of-era thread fits well under the 64 KB save cap with six eras', !!PACK.limits && PACK.limits.maxBytes === 65536 && widest < 49152, String(widest));
-  check('the declared facts fit the server fact cap of 320', Object.keys(PACK.facts || {}).length <= 320, String(Object.keys(PACK.facts || {}).length));
+  check('the declared facts fit the server fact cap of 360', Object.keys(PACK.facts || {}).length <= 360, String(Object.keys(PACK.facts || {}).length));
 }
 
 /* ---------------- Era V to Era VI: the carried leads open Era VI ---------------- */
@@ -561,19 +574,155 @@ for (const eraId of liveAuthored) {
   /* The last card of the run: open leads, last choice, three endings named plainly, not built. */
   check('only the last end card has a final line', authored.filter(s => s.kind === 'chapter-end').every(s => (s.id === 'e6-ledger') === (!!(s.card && s.card.final))));
   const fin = byId['e6-ledger'].card || {};
-  check('the last card ends at the last choice and names the three endings as not built', /last choice/i.test(fin.final || '') && /good outcome/i.test(fin.final || '') && /middle outcome/i.test(fin.final || '') && /bad outcome/i.test(fin.final || '') && /humanity ends/i.test(fin.final || '') && /not built/i.test(fin.final || ''), fin.final);
-  check('the last card offers no Continue that leads nowhere', TL.nextStep(PACK, Object.assign(TL.clone(nxt || {}), { status: 'ended', endingId: null })) === null && Object.values(byId['e6-ledger'].card || {}).every(v => typeof v === 'string'));
+  check('the last card names the three endings and the finale, and no longer says they are not built', /last choice/i.test(fin.final || '') && /good outcome/i.test(fin.final || '') && /middle outcome/i.test(fin.final || '') && /bad outcome/i.test(fin.final || '') && /humanity ends/i.test(fin.final || '') && /finale/i.test(fin.final || '') && !/not built/i.test(fin.final || ''), fin.final);
+  const endedAt6 = nxt ? Object.assign(TL.clone(nxt), { status: 'ended', endingId: null }) : null;
+  const finNext = endedAt6 ? TL.nextStep(PACK, endedAt6) : null;
+  check('the last card now offers Continue into the finale, named plainly: The Last Choice', !!finNext && finNext.finale === true && finNext.id === 'finale' && finNext.title === 'The Last Choice' && /^Continue into the finale/.test('Continue into the finale: ' + finNext.title), JSON.stringify(finNext));
   const lastEnds = endStates.filter(e => e.t && e.t.eraId === 'era-6');
   check('every run ends Era VI with exactly three open leads: last-choice, human-thread, machine-limit', lastEnds.length > 0 && lastEnds.every(e => { const ids = TL.openLeads(e.t).map(l => l.id).sort().join(','); return ids === 'human-thread,last-choice,machine-limit'; }), lastEnds.length + ' runs');
   check('all three final leads are opened at The Last Reading', ['last-choice', 'human-thread', 'machine-limit'].every(id => (byId['e6-threshold'].effects.leads.open || []).some(o => o.id === id)));
   check('the last card ties its next line to the human-thread lead', /^Next, you will see/.test(fin.next || '') && fin.lead === 'human-thread' && /keep the thread/i.test(fin.next || ''), fin.next);
-  check('the five Alexandria endings are unchanged and no saga ending exists yet', Array.isArray(PACK.endings) && PACK.endings.length === 5 && PACK.scenes.every(s => s.eraId !== 'era-6' || !/saga/i.test(s.id)));
+  check('the five Alexandria endings are unchanged and the finale has exactly three routes: good, middle, bad', Array.isArray(PACK.endings) && PACK.endings.length === 5 && !!PACK.finale && PACK.finale.routes.length === 3 && PACK.finale.routes.map(r => r.outcome).sort().join(',') === 'bad,good,middle', PACK.finale && PACK.finale.routes.map(r => r.id).join(','));
   /* Six eras fit the caps: measured, no cap raised. */
   const sizes = [...endStates.map(e => JSON.stringify(e.t).length), ...cardEvents.map(e => JSON.stringify(e.thread).length)];
   const widest = Math.max(...sizes);
-  console.log(`--- widest thread with six eras: ${widest} bytes of the 65536 save cap; declared facts: ${Object.keys(PACK.facts).length} of 320 ---`);
+  console.log(`--- widest thread with six eras: ${widest} bytes of the 65536 save cap; declared facts: ${Object.keys(PACK.facts).length} of 360 ---`);
   check('every end-of-era thread fits well under the 64 KB save cap with six eras', !!PACK.limits && PACK.limits.maxBytes === 65536 && widest < 49152, String(widest));
-  check('the declared facts fit the server fact cap of 320 with six eras', Object.keys(PACK.facts || {}).length <= 320, String(Object.keys(PACK.facts || {}).length));
+  check('the declared facts fit the server fact cap with six eras', Object.keys(PACK.facts || {}).length <= 360, String(Object.keys(PACK.facts || {}).length));
+}
+
+/* ---------------- The finale: three saga endings ---------------- */
+{
+  const FIN = PACK.finale;
+  const finScenes = PACK.scenes.filter(s => s.eraId === FIN.id);
+  const finAuthored = authored.filter(s => s.eraId === FIN.id);
+  check('the finale has three routes, one per ending', FIN.routes.length === 3 && FIN.routes.every(r => r.id && r.title && r.label && r.summary && r.tagline && r.when && r.facts && Object.keys(r.facts).length === 1));
+  check('the three routes are the good, the middle and the bad outcome', FIN.routes.map(r => r.outcome).join(',') === 'good,bad,middle' && FIN.routes.map(r => r.title).join(',') === 'The Open Thread,The Closed Record,The Kept Thread');
+  for (const r of FIN.routes) {
+    const list = finScenes.filter(s => s.condition && s.condition.fact && r.facts[s.condition.fact]);
+    check('route ' + r.id + ' has 4 authored scenes: 3 playable and its own end card', list.length === 4 && list.filter(s => s.kind !== 'chapter-end').length === 3 && list.filter(s => s.kind === 'chapter-end').length === 1, list.map(s => s.id).join(','));
+    check('route ' + r.id + ' has 3 choices in every playable scene', list.filter(s => s.kind !== 'chapter-end').every(s => s.choices.length === 3), list.map(s => (s.choices || []).length).join(','));
+    check('route ' + r.id + ' ends on its own card with a closing line', list.slice(-1)[0].card && list.slice(-1)[0].card.closing.length > 20);
+  }
+  /* The rule reads the thread: facts from Eras IV, V and VI, variables, and the leads. */
+  const gw = JSON.stringify(FIN.routes[0].when), bw = JSON.stringify(FIN.routes[1].when), mw = JSON.stringify(FIN.routes[2].when);
+  check('the good rule reads Era IV, Era V and Era VI facts, variables and the last-choice lead', /e4\./.test(gw) && /e5\./.test(gw) && /e6\./.test(gw) && /"var":"technology"/.test(gw) && /"var":"stability"/.test(gw) && /"lead":"last-choice"/.test(gw));
+  check('the bad rule reads Era VI facts, the trade variable and the human-thread lead', /e6\./.test(bw) && /"var":"trade"/.test(bw) && /"lead":"human-thread"/.test(bw));
+  check('the middle rule is its own rule: neither the good nor the bad rule, with machine-limit still open', /"lead":"machine-limit"/.test(mw) && /"not"/.test(mw) && new Set([gw, bw, mw]).size === 3);
+  const th = (facts, vars, leads) => ({ facts: facts || {}, vars: vars || {}, leads: leads || {}, decisions: {} });
+  const OPEN = { 'last-choice': { status: 'open' }, 'human-thread': { status: 'open' }, 'machine-limit': { status: 'open' } };
+  const goodFacts = { 'e6.keeper_open': true, 'e6.open_witness': true, 'e6.memory_open': true, 'e6.water_household': true, 'e6.charter_code': true, 'e5.records_open': true, 'e4.press_texts': true };
+  const badFacts = { 'e6.memory_oath': true, 'e6.readers_school': true, 'e6.charter_keep': true };
+  const routeOf = (facts, vars, leads) => { const r = TL.finaleRoute(PACK, th(facts, vars, leads)); return r && r.id; };
+  check('a thread that cared through Eras IV, V and VI takes the good route', routeOf(goodFacts, { technology: 50, stability: 50, trade: 50 }, OPEN) === 'finale-good');
+  check('a thread that kept the record in a few hands takes the bad route', routeOf(badFacts, { trade: 30 }, OPEN) === 'finale-bad');
+  check('a thread that matches neither rule takes the middle route', routeOf({ 'e6.keeper_school': true, 'e6.light_plant': true }, { technology: 40, stability: 40, trade: 50 }, OPEN) === 'finale-middle');
+  check('a middle thread does not silently get the good route: good facts without the care variables stay middle', routeOf(goodFacts, { technology: 10, stability: 10, trade: 50 }, OPEN) === 'finale-middle' && routeOf(goodFacts, { technology: 50, stability: 10, trade: 50 }, OPEN) === 'finale-middle' && routeOf(Object.assign({}, goodFacts, { 'e5.records_open': false, 'e4.press_texts': false }), { technology: 50, stability: 50 }, OPEN) === 'finale-middle');
+  check('the routes exclude each other away from the tie: good fails bad and middle, bad fails good and middle, middle fails both', TL.testWhen(FIN.routes[1].when, th(goodFacts, { technology: 50, stability: 50, trade: 50 }, OPEN)) === false && TL.testWhen(FIN.routes[2].when, th(goodFacts, { technology: 50, stability: 50, trade: 50 }, OPEN)) === false && TL.testWhen(FIN.routes[0].when, th(badFacts, { trade: 30 }, OPEN)) === false && TL.testWhen(FIN.routes[2].when, th(badFacts, { trade: 30 }, OPEN)) === false && TL.testWhen(FIN.routes[0].when, th({}, {}, OPEN)) === false && TL.testWhen(FIN.routes[1].when, th({}, {}, OPEN)) === false);
+  /* Tie-break: both rules match; the thread with fewer answered leads takes the bad route, the one with more answered leads takes the good route. */
+  const tieFacts = Object.assign({}, goodFacts, badFacts);
+  const withAnswered = (n) => { const l = Object.assign({}, OPEN); for (let i = 0; i < n; i++) l['lead-' + i] = { status: 'resolved' }; return l; };
+  check('when the good and bad rules are both close, the thread with fewer answered leads takes the bad route', routeOf(tieFacts, { technology: 50, stability: 50, trade: 30 }, withAnswered(10)) === 'finale-bad', routeOf(tieFacts, { technology: 50, stability: 50, trade: 30 }, withAnswered(10)));
+  check('when both rules are close, the thread with 44 or more answered leads takes the good route (care is rewarded)', routeOf(tieFacts, { technology: 50, stability: 50, trade: 30 }, withAnswered(FIN.tieBreak.answered)) === 'finale-good', routeOf(tieFacts, { technology: 50, stability: 50, trade: 30 }, withAnswered(FIN.tieBreak.answered)));
+  check('the tie-break threshold matches the content: 44 is the number of leads every full thread has answered by the last card', FIN.tieBreak.answered === 44 && FIN.tieBreak.preferMore === 'finale-good' && FIN.tieBreak.preferFewer === 'finale-bad');
+  /* Gated options in the finale read earlier facts. */
+  const fo = TL.choicesFor(PACK, th({ 'e6.keeper_open': true }, {}, {}), byId['fn-good-cost']).map(c => c.id);
+  const fx = TL.choicesFor(PACK, th({}, {}, {}), byId['fn-good-cost']).map(c => c.id);
+  check('finale options appear only on some threads (fn-good-cost.slow, fn-good-thread.ship, fn-mid-thread.open)', fo.includes('fn-good-cost.slow') && !fx.includes('fn-good-cost.slow') && TL.choicesFor(PACK, th({ 'e6.stars_compact': true }, {}, {}), byId['fn-good-thread']).map(c => c.id).includes('fn-good-thread.ship') && !TL.choicesFor(PACK, th({}, {}, {}), byId['fn-good-thread']).map(c => c.id).includes('fn-good-thread.ship') && TL.choicesFor(PACK, th({ 'e6.memory_open': true }, {}, {}), byId['fn-mid-thread']).map(c => c.id).includes('fn-mid-thread.open') && !TL.choicesFor(PACK, th({}, {}, {}), byId['fn-mid-thread']).map(c => c.id).includes('fn-mid-thread.open'));
+  /* Play full runs (deterministic pseudo-random walk, fixed seed) from Chapter I
+     to the last card, then enter and play the finale from each one. The era
+     search above proves every era scene is reachable; this proves that every
+     ending is reachable by its own rule, that the middle ending is the most
+     likely one, and that no finale route is dead. */
+  let seed = 20261226;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+  const toEra6End = (t) => {
+    for (let n = 0; n < 400; n++) {
+      if (t.eraId === 'era-6' && t.status === 'ended') return t;
+      if (t.status === 'ended') { t = TL.continueEra(PACK, t, 15); if (!t) return null; continue; }
+      const sc = TL.scene(PACK, t);
+      if (!sc) return null;
+      const opts = TL.choicesFor(PACK, t, sc);
+      if (!opts.length) {
+        if (sc.kind === 'chapter-end') { t = TL.acknowledge(PACK, t, 15); continue; }
+        if (sc.kind === 'discovery') { t = TL.skip(PACK, t, 15); continue; }
+        return null;
+      }
+      t = TL.choose(PACK, t, opts[Math.floor(rnd() * opts.length)].id, 15);
+    }
+    return null;
+  };
+  const finReach = new Set(), finDead = [], finSeenEndings = {}, finBad = []; let finWidest = { bytes: 0, id: '' };
+  const finLeadOutcomes = { 'last-choice': new Set(), 'human-thread': new Set(), 'machine-limit': new Set() };
+  let finRuns = 0;
+  const playFinale = (start) => {
+    const sc = TL.scene(PACK, start);
+    if (!sc) { finBad.push('no scene at ' + start.sceneId); return; }
+    finReach.add(sc.id);
+    if (sc.kind === 'chapter-end') {
+      const tEnd = TL.acknowledge(PACK, start, 16);
+      finRuns++;
+      const route = TL.finaleEnding(PACK, start);
+      const open = TL.openLeads(tEnd);
+      if (!route || tEnd.status !== 'ended' || tEnd.endingId !== route.id) finBad.push('end mismatch ' + start.sceneId + ' ' + (route && route.id) + ' ' + tEnd.endingId);
+      else finSeenEndings[route.id] = (finSeenEndings[route.id] || 0) + 1;
+      if (TL.nextStep(PACK, tEnd) !== null) finBad.push('Continue after finale ' + start.sceneId);
+      if (open.length !== 0) finBad.push('open leads at finale end: ' + open.map(l => l.id).join(','));
+      for (const id of ['last-choice', 'human-thread', 'machine-limit']) {
+        const l = tEnd.leads[id];
+        if (!l || l.status !== 'resolved' || l.resolvedEra !== FIN.id || (l.outcome || '').length < 20) finBad.push('lead not paid off ' + id + ' at ' + start.sceneId);
+        else finLeadOutcomes[id].add(l.outcome);
+      }
+      const tSerial = TL.serialize(tEnd);
+      if (tSerial.length > finWidest.bytes) { finWidest = { bytes: tSerial.length, id: start.sceneId }; }
+      const back = TL.parse(PACK, tSerial);
+      if (!back || !TL.validate(PACK, back)) finBad.push('save round trip failed at ' + start.sceneId);
+      return;
+    }
+    const opts = TL.choicesFor(PACK, start, sc);
+    if (!opts.length) { finDead.push(sc.id); return; }
+    for (const c of opts) { const t2 = TL.choose(PACK, start, c.id, 16); if (t2) playFinale(t2); }
+    if (sc.kind === 'discovery') { const t2 = TL.skip(PACK, start, 16); if (t2) playFinale(t2); }
+  };
+  const SAMPLES = 240;
+  const routeCount = {}, enteredScene = {};
+  const oneEndPerRoute = {};
+  let sampleEnds = 0, answeredMin = 99, answeredMax = 0;
+  for (let i = 0; i < SAMPLES; i++) {
+    let t = TL.create(PACK, { id: 't-fin-sample' + String(i).padStart(3, '0'), now: 1 });
+    while (t.status === 'playing') { const sc = TL.scene(PACK, t); const opts = TL.choicesFor(PACK, t, sc); t = TL.choose(PACK, t, opts[Math.floor(rnd() * opts.length)].id, 15); }
+    t = toEra6End(t);
+    if (!t || t.eraId !== 'era-6' || t.status !== 'ended' || t.endingId !== null) { finBad.push('sample run did not reach the last card'); continue; }
+    sampleEnds++;
+    const ans = TL.resolvedLeads(t).length;
+    answeredMin = Math.min(answeredMin, ans); answeredMax = Math.max(answeredMax, ans);
+    const r = TL.finaleRoute(PACK, t);
+    const rid = r ? r.id : 'none';
+    routeCount[rid] = (routeCount[rid] || 0) + 1;
+    const tIn = TL.continueEra(PACK, t, 16);
+    if (!tIn || tIn.eraId !== FIN.id || tIn.status !== 'playing' || !/^fn-/.test(tIn.sceneId)) { finBad.push('enter failed from sample ' + i); continue; }
+    const rr = TL.finaleEnding(PACK, tIn);
+    if (!rr || rr.id !== rid) finBad.push('route fact mismatch ' + (rr && rr.id) + ' ' + rid);
+    enteredScene[rid] = tIn.sceneId;
+    if (!oneEndPerRoute[rid]) oneEndPerRoute[rid] = tIn;
+  }
+  for (const rid of Object.keys(oneEndPerRoute)) playFinale(oneEndPerRoute[rid]);
+  console.log(`--- finale: ${sampleEnds} full sampled runs reached the last card; routes by rule: ${JSON.stringify(routeCount)}; finale runs played: ${finRuns}; endings reached: ${JSON.stringify(finSeenEndings)}; answered leads per end: ${answeredMin}..${answeredMax}; widest save with finale: ${finWidest.bytes} bytes ---`);
+  check('every sampled run from Chapter I reaches the last card and enters the finale the rule picked', finBad.filter(x => /sample run|enter failed|route fact mismatch/.test(x)).length === 0 && sampleEnds === SAMPLES, finBad.slice(0, 3).join(' | '));
+  check('every full run has answered 44 leads by the last card (the tie-break threshold)', answeredMin === 44 && answeredMax === 44, answeredMin + '..' + answeredMax);
+  check('each ending is reachable by its own rule', ['finale-good', 'finale-middle', 'finale-bad'].every(id => (routeCount[id] || 0) > 0), JSON.stringify(routeCount));
+  check('the middle ending is the most likely one', (routeCount['finale-middle'] || 0) > (routeCount['finale-good'] || 0) && (routeCount['finale-middle'] || 0) > (routeCount['finale-bad'] || 0) && (routeCount['finale-middle'] || 0) > SAMPLES / 2, JSON.stringify(routeCount));
+  check('the good and bad endings are possible, not the common case', (routeCount['finale-good'] || 0) < SAMPLES / 2 && (routeCount['finale-bad'] || 0) < SAMPLES / 2, JSON.stringify(routeCount));
+  check('every finale scene is reachable from the Era VI ends', finAuthored.every(s => finReach.has(s.id)), finAuthored.filter(s => !finReach.has(s.id)).map(s => s.id).join(','));
+  check('the finale has no dead ends and no bad endings', finDead.length === 0 && finBad.length === 0, finDead.concat(finBad).slice(0, 4).join(' | '));
+  check('the ending reached always matches the route the rule picked', finRuns > 0 && finBad.filter(x => /mismatch/.test(x)).length === 0, String(finRuns) + ' runs');
+  check('the three final leads pay off in the finale with different outcomes on different routes', ['last-choice', 'human-thread', 'machine-limit'].every(id => finLeadOutcomes[id].size >= 3), JSON.stringify({ a: finLeadOutcomes['last-choice'].size, b: finLeadOutcomes['human-thread'].size, c: finLeadOutcomes['machine-limit'].size }));
+  check('a full six-era run plus its finale fits well under the 64 KB save cap', finWidest.bytes > 0 && finWidest.bytes < 49152, finWidest.bytes + ' bytes at ' + finWidest.id);
+  check('returning from the finale: Continue into the finale works and the last card no longer dead-ends', sampleEnds > 0 && TL.nextStep(PACK, Object.assign(TL.clone(endStates[0].t), { status: 'ended', endingId: null })).finale === true && TL.continueEra(PACK, endStates[0].t, 15).eraId === FIN.id);
+  check('the finale opens no new lead and adds its own facts only', FIN.routes.every(r => Object.keys(r.facts).every(f => !!PACK.facts[f])) && finAuthored.every(s => !((s.effects || {}).leads && ((s.effects || {}).leads.open || []).length)));
+  const widestAll = Math.max(...[...endStates.map(e => JSON.stringify(e.t).length), finWidest.bytes]);
+  console.log(`--- widest thread with six eras and the finale: ${widestAll} bytes of the 65536 save cap; declared facts: ${Object.keys(PACK.facts).length} of 360 ---`);
+  check('the declared facts fit the server fact cap with the finale added', Object.keys(PACK.facts || {}).length <= 360, String(Object.keys(PACK.facts || {}).length));
 }
 
 console.log(`Phase 7 content checks: ${pass} passed, ${fail} failed.`);

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-labelledby="foT foD">
+  <title id="foT">The open thread</title>
+  <desc id="foD">Diagram for the good outcome: an open ledger at the left sends many thin threads out to small district doors and reading desks across the page.</desc>
+  <rect width="960" height="600" fill="#f2ead9"/>
+  <g fill="none" stroke="#1f1a15" stroke-width="2">
+    <rect x="40" y="70" width="880" height="460"/>
+    <path d="M90 210h190v190H90z"/>
+    <path d="M90 250h190M90 290h190M90 330h190M90 370h190" stroke-width="1.2"/>
+    <path d="M120 210v190" stroke-width="1.2"/>
+  </g>
+  <g fill="none" stroke="#8e2f1d" stroke-width="1.8">
+    <path d="M280 236C420 200 500 160 640 150M280 264C430 270 520 260 660 250M280 300C430 330 520 350 660 350M280 336C430 390 520 430 660 450M280 372C420 440 500 490 620 520"/>
+    <rect x="640" y="132" width="52" height="36" fill="none"/>
+    <rect x="660" y="232" width="52" height="36" fill="none"/>
+    <rect x="660" y="332" width="52" height="36" fill="none"/>
+    <rect x="660" y="432" width="52" height="36" fill="none"/>
+    <rect x="620" y="502" width="52" height="36" fill="none"/>
+    <path d="M666 150v0M686 268v0" stroke-width="3"/>
+  </g>
+  <g fill="none" stroke="#1f1a15" stroke-width="1.4">
+    <path d="M724 150h150M724 250h150M724 350h150M724 450h150M704 520h170"/>
+    <path d="M790 110v50M820 150v50M790 210v40M830 250v50M800 300v50M840 350v50M810 400v50M850 450v50M780 480v40"/>
+  </g>
+  <g font-family="Georgia, 'Times New Roman', serif" fill="#1f1a15">
+    <text x="80" y="44" font-size="24" font-style="italic">The open thread</text>
+    <text x="90" y="545" font-size="13" fill="#5b5247">one record, many hands</text>
+    <text x="890" y="545" font-size="13" text-anchor="end" fill="#5b5247">a good outcome, paid for</text>
+    <text x="60" y="566" font-size="12" fill="#5b5247" letter-spacing="1">WHAT IF? DIAGRAM · FICTION</text>
+  </g>
+</svg>

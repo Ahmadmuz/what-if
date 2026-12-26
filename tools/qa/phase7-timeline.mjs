@@ -202,5 +202,49 @@ check('real pack has Era VI scenes now', TL.scenesOfEra(PACK, 'era-6').length >=
 check('the last live era is era-6 and nextEra after it is null', PACK.eras.filter(e => e.status === 'live').slice(-1)[0].id === 'era-6' && TL.nextEra(PACK, { eraId: 'era-6' }) === null);
 check('nextEra from a fresh Chapter I thread names era-2 and does not enter it', TL.nextEra(PACK, t0) && TL.nextEra(PACK, t0).id === 'era-2' && t0.eraId === 'era-1');
 
+/* ---------- The finale: three saga endings chosen by a rule ---------- */
+{
+  check('the pack carries the finale: three routes, one per ending', !!PACK.finale && PACK.finale.routes.length === 3 && PACK.finale.routes.map(r => r.outcome).sort().join(',') === 'bad,good,middle');
+  check('the finale has 12 scenes, none of them a chapter of the six eras', PACK.scenes.filter(s => s.eraId === 'finale').length === 12 && PACK.eras.every(e => e.id !== 'finale') && PACK.eras.length === 6);
+  const openLead = (id) => ({ id: id, question: 'A question.', status: 'open', openedIn: 'e6-ledger', openedEra: 'era-6', outcome: '' });
+  const open = { 'last-choice': openLead('last-choice'), 'human-thread': openLead('human-thread'), 'machine-limit': openLead('machine-limit') };
+  const mk = (facts, vars, leads) => ({ facts: facts || {}, vars: vars || {}, leads: leads || {}, decisions: {} });
+  const good = mk({ 'e6.keeper_open': true, 'e6.open_witness': true, 'e6.memory_open': true, 'e6.water_household': true, 'e6.charter_code': true, 'e5.records_open': true, 'e4.press_texts': true }, { technology: 50, stability: 50, trade: 50 }, open);
+  const mid = mk({ 'e6.keeper_school': true }, { technology: 30, stability: 30, trade: 50 }, open);
+  const bad = mk({ 'e6.memory_oath': true, 'e6.readers_school': true, 'e6.charter_keep': true }, { technology: 30, stability: 30, trade: 30 }, open);
+  check('the finale rule picks the good route for a caring thread', TL.finaleRoute(PACK, good).id === 'finale-good' && TL.finaleRoute(PACK, good).outcome === 'good');
+  check('the finale rule picks the middle route for an ordinary thread', TL.finaleRoute(PACK, mid).id === 'finale-middle' && TL.finaleRoute(PACK, mid).outcome === 'middle');
+  check('the finale rule picks the bad route for a closed thread', TL.finaleRoute(PACK, bad).id === 'finale-bad' && TL.finaleRoute(PACK, bad).outcome === 'bad');
+  const tieFacts = { 'e6.keeper_open': true, 'e6.open_witness': true, 'e6.memory_open': true, 'e6.water_household': true, 'e6.charter_code': true, 'e5.records_open': true, 'e4.press_texts': true, 'e6.memory_oath': true, 'e6.readers_school': true, 'e6.charter_keep': true };
+  const leadsWith = (n) => { const l = Object.assign({}, open); for (let i = 0; i < n; i++) l['lead-' + i] = { status: 'resolved' }; return l; };
+  check('when two routes are close, fewer answered leads take the bad route and more answered leads take the good route', TL.finaleRoute(PACK, mk(tieFacts, { technology: 50, stability: 50, trade: 30 }, leadsWith(10))).id === 'finale-bad' && TL.finaleRoute(PACK, mk(tieFacts, { technology: 50, stability: 50, trade: 30 }, leadsWith(44))).id === 'finale-good');
+  /* A thread at the last card of Era VI. */
+  const allVars = (v) => { const o = {}; (PACK.vars || []).forEach(n => { o[n] = v; }); return o; };
+  const atLast = mk({ 'e6.keeper_school': true, 'e6.light_plant': true }, allVars(40), open);
+  atLast.vars.trade = 50;
+  atLast.v = 2; atLast.id = 't-finale-test1'; atLast.slug = PACK.slug; atLast.name = 'Test'; atLast.eraId = 'era-6'; atLast.sceneId = 'e6-ledger'; atLast.status = 'ended'; atLast.endingId = null; atLast.ack = {}; atLast.milestones = []; atLast.world = { institutions: [], dynasties: [], cities: [] }; atLast.createdAt = 1; atLast.updatedAt = 1;
+  const step = TL.nextStep(PACK, atLast);
+  check('nextStep at the last card of Era VI offers the finale and names it', step && step.finale === true && step.id === 'finale' && step.title === 'The Last Choice');
+  check('nextEra after Era VI is still null (no seventh era), and after the finale too', TL.nextEra(PACK, atLast) === null && TL.nextEra(PACK, { eraId: 'finale' }) === null);
+  const inFin = TL.continueEra(PACK, atLast, 7);
+  check('continueEra from the last card enters the finale on the route the rule picked', !!inFin && inFin.eraId === 'finale' && inFin.status === 'playing' && inFin.sceneId === 'fn-mid-kept' && inFin.facts['fn.route_middle'] === true && inFin.endingId === null, inFin && inFin.sceneId);
+  check('the finale opens on its first scene and the middle outcome is the one this thread earned', TL.currentEra(PACK, inFin).id === 'finale' && TL.finaleEnding(PACK, inFin).id === 'finale-middle' && inFin.sceneId === byIdOf(PACK, 'fn-mid-kept').id);
+  check('a thread at the last card with a caring record enters the good route', TL.continueEra(PACK, Object.assign(TL.clone(atLast), { facts: good.facts, vars: good.vars }), 7).sceneId === 'fn-good-morning');
+  check('a thread at the last card with a closed record enters the bad route', TL.continueEra(PACK, Object.assign(TL.clone(atLast), { facts: bad.facts, vars: bad.vars }), 7).sceneId === 'fn-bad-quiet');
+  let t = inFin;
+  for (let n = 0; n < 20 && t.status === 'playing'; n++) {
+    const sc = TL.scene(PACK, t);
+    const opts = TL.choicesFor(PACK, t, sc);
+    if (!opts.length) { t = TL.acknowledge(PACK, t, 8); continue; }
+    t = TL.choose(PACK, t, opts[0].id, 8);
+  }
+  check('playing the finale to its last card ends the thread with its ending recorded', t.status === 'ended' && t.endingId === 'finale-middle' && t.eraId === 'finale' && t.sceneId === 'fn-mid-end', t.status + ' ' + t.endingId + ' ' + t.sceneId);
+  check('after the finale there is no next step and no open lead', TL.nextStep(PACK, t) === null && TL.openLeads(t).length === 0 && TL.resolvedLeads(t).length === 3);
+  const saved = TL.serialize(t);
+  check('a finale thread saves and resumes under the 64 KB cap', saved.length < TL.MAX_BYTES && !!TL.parse(PACK, saved) && TL.validate(PACK, TL.parse(PACK, saved)) && TL.finaleEnding(PACK, TL.parse(PACK, saved)).id === 'finale-middle', String(saved.length));
+  check('the finale thread keeps the earlier record: era-6 facts and the finale choices are both in the saved thread', t.facts['e6.keeper_school'] === true && t.decisions['fn-mid-kept'] && t.decisions['fn-mid-lost'] && t.decisions['fn-mid-thread']);
+}
+function byIdOf(pack, id) { return (pack.scenes || []).filter(s => s.id === id)[0] || { id: '' }; }
+
 console.log(`Phase 7 timeline engine: ${pass} passed, ${fail} failed.`);
 process.exit(fail ? 1 : 0);

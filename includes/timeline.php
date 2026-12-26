@@ -182,6 +182,44 @@ function whatif_timeline_pack(): array
         }
     }
 
+    /* The finale (the three saga endings): three routes chosen by a rule at
+       the last card of Era VI, and their scenes, played after Era VI. The
+       finale is not one of the six eras: it has its own id, 'finale'. */
+    $finale = null;
+    $finaleFile = WHATIF_ROOT . '/data/timeline/' . $slug . '/finale.php';
+    if (is_file($finaleFile)) {
+        $content = require $finaleFile;
+        foreach ((array) ($content['rules'] ?? []) as $rule) {
+            $rules[] = $rule;
+        }
+        foreach ((array) ($content['scenes'] ?? []) as $scene) {
+            $scenes[] = $scene;
+        }
+        $routes = [];
+        foreach ((array) ($content['routes'] ?? []) as $route) {
+            $routes[] = [
+                'id'      => (string) $route['id'],
+                'outcome' => (string) $route['outcome'],
+                'label'   => (string) $route['label'],
+                'title'   => (string) $route['title'],
+                'tagline' => (string) ($route['tagline'] ?? ''),
+                'summary' => (string) ($route['summary'] ?? ''),
+                'when'    => $route['when'] ?? [],
+                'facts'   => $route['facts'] ?? [],
+            ];
+        }
+        $finale = [
+            'id'       => (string) ($content['id'] ?? 'finale'),
+            'numeral'  => (string) ($content['numeral'] ?? 'Finale'),
+            'title'    => (string) ($content['title'] ?? 'The Last Choice'),
+            'span'     => (string) ($content['span'] ?? ''),
+            'blurb'    => (string) ($content['blurb'] ?? ''),
+            'tieBreak' => (array) ($content['tieBreak'] ?? []),
+            'routes'   => $routes,
+            'next'     => null,
+        ];
+    }
+
     /* The five Chapter I endings: old rule keys plus the Era II seed. */
     $endings = [];
     if (is_array($chapter) && isset($chapter['endings'])) {
@@ -212,6 +250,7 @@ function whatif_timeline_pack(): array
         'scenes'   => $scenes,
         'rules'    => $rules,
         'endings'  => $endings,
+        'finale'   => $finale,
     ];
 }
 
@@ -250,6 +289,9 @@ function whatif_thread_clean(mixed $raw): ?array
     }
 
     $eraIds = array_column($pack['eras'], 'id');
+    if (!empty($pack['finale']['id'])) {
+        $eraIds[] = (string) $pack['finale']['id'];
+    }
     $eraId  = $raw['eraId'] ?? null;
     if (!is_string($eraId) || !in_array($eraId, $eraIds, true)) {
         return null;
@@ -288,7 +330,8 @@ function whatif_thread_clean(mixed $raw): ?array
 
     $facts = [];
     $rawFacts = $raw['facts'] ?? [];
-    if (!is_array($rawFacts) || count($rawFacts) > 320) {
+    /* Fact cap: 360 for six eras and the finale (measured: 346 declared facts). */
+    if (!is_array($rawFacts) || count($rawFacts) > 360) {
         return null;
     }
     foreach ($rawFacts as $k => $v) {
@@ -349,6 +392,9 @@ function whatif_thread_clean(mixed $raw): ?array
 
     $endingId = $raw['endingId'] ?? null;
     $endingIds = array_column($pack['endings'], 'id');
+    foreach ((array) ($pack['finale']['routes'] ?? []) as $route) {
+        $endingIds[] = (string) $route['id'];
+    }
     if ($endingId !== null && (!is_string($endingId) || !in_array($endingId, $endingIds, true))) {
         return null;
     }

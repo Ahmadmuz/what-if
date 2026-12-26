@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-labelledby="fcT fcD">
+  <title id="fcT">The closed record</title>
+  <desc id="fcD">Diagram for the bad outcome: a closed ledger on a reading desk beside one lit lamp, with two empty chairs drawn in outline and a single line left unfinished on the page edge.</desc>
+  <rect width="960" height="600" fill="#f2ead9"/>
+  <g fill="none" stroke="#1f1a15" stroke-width="2">
+    <rect x="40" y="70" width="880" height="460"/>
+    <path d="M140 470h440M170 470v-26M550 470v-26M170 444h380"/>
+    <path d="M260 444V260h200v184M260 260l100-22l100 22"/>
+    <path d="M300 260v184M360 282v162M420 260v184" stroke-width="1.2"/>
+    <path d="M690 470V330M690 330c0-40 60-40 60 0v40h-60zM700 370v60M740 370v60" stroke-width="1.6"/>
+  </g>
+  <g fill="none" stroke="#8e2f1d" stroke-width="2">
+    <path d="M706 316c0-12 28-12 28 0c0 10-14 14-14 26"/>
+    <path d="M300 402h160" stroke-width="1.4"/>
+    <path d="M300 430h60" stroke-width="1.4" stroke-dasharray="5 6"/>
+  </g>
+  <g fill="none" stroke="#1f1a15" stroke-width="1.4">
+    <path d="M620 470v-60h70v60M630 470v90M680 470v90M620 440h70" transform="translate(200 0)"/>
+    <path d="M100 470v-40h56v40M112 430v70M144 430v70" transform="translate(0 -10)"/>
+  </g>
+  <g font-family="Georgia, 'Times New Roman', serif" fill="#1f1a15">
+    <text x="80" y="44" font-size="24" font-style="italic">The closed record</text>
+    <text x="168" y="548" font-size="13" fill="#5b5247">a ledger, a lamp, empty chairs</text>
+    <text x="890" y="545" font-size="13" text-anchor="end" fill="#5b5247">a bad outcome: humanity ends</text>
+    <text x="60" y="566" font-size="12" fill="#5b5247" letter-spacing="1">WHAT IF? DIAGRAM · FICTION</text>
+  </g>
+</svg>

@@ -478,21 +478,100 @@ try {
   await e.page.locator('[data-era-ack]').click(); await idle(e.page);
   const over = await e.page.evaluate(() => ({
     t: window.WhatifGame.thread(), contHidden: document.getElementById('threadContinue').hidden,
+    contText: document.getElementById('threadContinue').textContent.trim(),
     note: document.getElementById('threadsNote').textContent, stillCard: !!document.querySelector('.era-end'),
     soon: document.querySelector('.era-end__soon')?.textContent || '', next: document.querySelector('.era-end__next')?.textContent || '',
     open: [...document.querySelectorAll('.era-end__leads .era-end__list li b')].map(b => b.textContent),
-    nextBtn: !!document.querySelector('[data-era-next]')
+    nextBtn: !!document.querySelector('[data-era-next]'), nextText: document.querySelector('[data-era-next]')?.textContent.trim() || ''
   }));
-  check('closing Era VI ends the thread without a chapter ending', over.t.status === 'ended' && over.t.endingId === null && over.t.eraId === 'era-6');
+  check('closing Era VI ends the era without a chapter ending and stops at the last card', over.t.status === 'ended' && over.t.endingId === null && over.t.eraId === 'era-6');
   check('the Era VI end card stays on screen after closing, with all three open leads', over.stillCard && /^Next, you will see/.test(over.next) && over.open.length === 3);
-  check('the last card says the story now stands at its last choice, names the three endings plainly, and marks them not built', /stands at its last choice/i.test(over.soon) && /good outcome/i.test(over.soon) && /middle outcome/i.test(over.soon) && /bad outcome where humanity ends/i.test(over.soon) && /not built yet/i.test(over.soon) && !/Eras .*outline/i.test(over.soon), over.soon);
-  check('the last card offers no Continue that leads nowhere', over.contHidden === true && over.nextBtn === false, over.contHidden + ' / ' + over.nextBtn);
-  check('thread note says the story stands at its last choice', /last choice/i.test(over.note) && /complete and saved/i.test(over.note), over.note);
+  check('the last card says the story stands at its last choice and names the finale plainly, with no claim that endings are not built', /stands at its last choice/i.test(over.soon) && /Continue into the finale/i.test(over.soon) && /good outcome/i.test(over.soon) && /middle outcome/i.test(over.soon) && /bad outcome where humanity ends/i.test(over.soon) && !/not built/i.test(over.soon) && !/Eras .*outline/i.test(over.soon), over.soon);
+  check('the last card offers a Continue button that names the finale: The Last Choice', over.nextBtn === true && /^Continue into the finale: The Last Choice$/.test(over.nextText), over.nextText);
+  check('the thread Continue button shows the same finale label', over.contHidden === false && /^Continue into the finale: The Last Choice$/.test(over.contText), over.contText);
+  check('thread note says the thread is saved and invites the finale', /This thread is saved\. Continue into the finale: The Last Choice\./.test(over.note), over.note);
   await e.page.reload({ waitUntil: 'load' });
   await e.page.waitForFunction(() => window.WhatifGame && window.WhatifTimeline);
   await e.page.waitForTimeout(250);
-  const back = await e.page.evaluate(() => ({ title: document.getElementById('storyTitle').textContent, card: !!document.querySelector('.era-end'), open: document.querySelectorAll('.era-end__leads .era-end__list li').length, t: window.WhatifGame.thread() }));
-  check('reload keeps the thread on the Era VI end card', back.card && back.title === 'The Ledger of the Distant Future' && back.t.status === 'ended' && back.t.endingId === null && back.open === 3, back.title);
+  const back = await e.page.evaluate(() => ({ title: document.getElementById('storyTitle').textContent, card: !!document.querySelector('.era-end'), open: document.querySelectorAll('.era-end__leads .era-end__list li').length, t: window.WhatifGame.thread(), nextBtn: !!document.querySelector('[data-era-next]') }));
+  check('reload keeps the thread on the Era VI end card, with the finale Continue button still there', back.card && back.title === 'The Ledger of the Distant Future' && back.t.status === 'ended' && back.t.endingId === null && back.open === 3 && back.nextBtn === true, back.title);
+  await e.page.locator('#threadContinue').click(); await idle(e.page);
+  const fin = await e.page.evaluate(() => ({
+    t: window.WhatifGame.thread(), title: document.getElementById('storyTitle').textContent,
+    chapter: document.getElementById('storyChapter').textContent,
+    choices: [...document.querySelectorAll('.choice')].map(c => c.textContent.trim()),
+    nextBtn: !!document.querySelector('[data-era-next]')
+  }));
+  const ROUTES = {
+    good: { label: 'The good outcome', ending: 'finale-good', title: 'The Open Thread', first: 'The Morning After the Reading', end: 'fn-good-end' },
+    middle: { label: 'The middle outcome', ending: 'finale-middle', title: 'The Kept Thread', first: 'What Was Kept', end: 'fn-mid-end' },
+    bad: { label: 'The bad outcome', ending: 'finale-bad', title: 'The Closed Record', first: 'The Quiet Hall', end: 'fn-bad-end' }
+  };
+  const routeKey = ['good', 'middle', 'bad'].filter(k => fin.t.facts && fin.t.facts['fn.route_' + k])[0];
+  const route = ROUTES[routeKey];
+  check('Continue into the finale enters the finale on the route the rule picked', !!route && fin.t.eraId === 'finale' && fin.t.status === 'playing' && /^fn-/.test(fin.t.sceneId) && fin.title === route.first && /Finale/.test(fin.chapter) && fin.choices.length >= 2, (routeKey || 'none') + ' / ' + fin.t.sceneId + ' / ' + fin.title + ' / ' + fin.chapter);
+  check('the finale offers real choices, not a wall of text', fin.choices.length >= 2 && fin.nextBtn === false);
+  /* Play the finale to its end card, first option each time. */
+  guard = 0;
+  while (guard++ < 30) {
+    if (await e.page.locator('.finale-card').count()) break;
+    const skipBtn = e.page.locator('.era-skip');
+    if (await skipBtn.count()) await skipBtn.click();
+    else await e.page.locator('.choice[data-era-pos="0"]').click();
+    await idle(e.page);
+  }
+  const fcard = await e.page.evaluate(() => ({
+    card: !!document.querySelector('.finale-card'), t: window.WhatifGame.thread(),
+    stamp: document.querySelector('.finale-card .ending__stamp')?.textContent.trim() || '',
+    kicker: document.querySelector('.finale-card .ending__kicker')?.textContent.trim() || '',
+    closing: document.querySelector('.finale-card .ending__epilogue')?.textContent.trim() || '',
+    tagline: document.querySelector('.finale-card .finale-card__tagline')?.textContent.trim() || '',
+    routeLine: document.querySelector('.finale-card .finale-summary__route')?.textContent.trim() || '',
+    picks: [...document.querySelectorAll('.finale-card .era-end__list')][0]?.querySelectorAll('li').length || 0,
+    answers: [...document.querySelectorAll('.finale-card .era-end__list')].slice(-1)[0]?.querySelectorAll('li b').length || 0,
+    outcomes: [...document.querySelectorAll('.finale-card .era-end__list')].slice(-1)[0]?.querySelectorAll('li span').length || 0,
+    count: document.querySelector('.finale-card .era-end__count')?.textContent.trim() || '',
+    text: document.querySelector('.finale-card')?.textContent || '',
+    ack: document.querySelector('.finale-card [data-era-ack]')?.textContent.trim() || '',
+    replay: !!document.querySelector('.finale-card [data-action="replay"]'),
+    timeline: !!document.querySelector('.finale-card a[href="#eraPanel"]'),
+    nextBtn: !!document.querySelector('.finale-card [data-era-next]'),
+    contHidden: document.getElementById('threadContinue').hidden,
+    note: document.getElementById('threadsNote').textContent
+  }));
+  check('the finale ends on its own card, not a chapter card', fcard.card && fcard.t.sceneId === route.end && fcard.t.status === 'playing' && fcard.t.endingId === null, fcard.t.sceneId + ' / ' + fcard.t.status);
+  check('the finale card carries the stamp, title and closing line of its ending', /^The (good|middle|bad) outcome$/.test(fcard.stamp) && fcard.kicker === route.title && fcard.closing.length > 30 && fcard.tagline.length > 10, fcard.stamp + ' / ' + fcard.kicker + ' / ' + fcard.closing.slice(0, 40));
+  check('the finale card shows the thread summary: the route line, the choices made and the three last questions with outcomes', fcard.routeLine.length > 30 && fcard.picks >= 2 && fcard.answers === 3 && fcard.outcomes === 3 && /\d+ leads answered on this thread\. 1 left open\./.test(fcard.count), fcard.picks + ' / ' + fcard.answers + ' / ' + fcard.count);
+  check('the finale card never asks the player to continue', !fcard.replay && !fcard.timeline && !/Continue into|Continue to the next|Read the next/i.test(fcard.text) && fcard.ack === 'Close the finale and read the record');
+  await e.page.locator('.finale-card [data-era-ack]').click(); await idle(e.page);
+  const fdone = await e.page.evaluate(() => ({
+    t: window.WhatifGame.thread(), card: !!document.querySelector('.finale-card'),
+    replayText: document.querySelector('.finale-card [data-action="replay"]')?.textContent.trim() || '',
+    timelineText: document.querySelector('.finale-card a[href="#eraPanel"]')?.textContent.trim() || '',
+    timelineVisible: !!document.querySelector('.finale-card a[href="#eraPanel"]')?.offsetParent,
+    nextBtn: !!document.querySelector('[data-era-next]'), contHidden: document.getElementById('threadContinue').hidden,
+    note: document.getElementById('threadsNote').textContent
+  }));
+  check('closing the finale ends the thread with its ending recorded and all three last leads answered', fdone.t.status === 'ended' && fdone.t.endingId === route.ending && fdone.t.eraId === 'finale' && ['last-choice', 'human-thread', 'machine-limit'].every(id => fdone.t.leads[id].status === 'resolved' && fdone.t.leads[id].resolvedEra === 'finale' && fdone.t.leads[id].outcome.length > 20), fdone.t.endingId + ' ' + JSON.stringify(['last-choice', 'human-thread', 'machine-limit'].map(id => fdone.t.leads[id].status)));
+  check('the finished finale card gives a way back to the start and to the timeline, and no Continue', fdone.card && fdone.replayText === 'Begin a new thread at Chapter I' && fdone.timelineText === 'Back to the timeline' && fdone.timelineVisible && fdone.nextBtn === false && fdone.contHidden === true, fdone.replayText + ' / ' + fdone.timelineText);
+  check('thread note names the finale that was reached', /This thread is complete and saved\. Its finale: The (good|middle|bad) outcome, /.test(fdone.note), fdone.note);
+  await e.page.reload({ waitUntil: 'load' });
+  await e.page.waitForFunction(() => window.WhatifGame && window.WhatifTimeline);
+  await e.page.waitForTimeout(250);
+  const fload = await e.page.evaluate(() => ({
+    t: window.WhatifGame.thread(), card: !!document.querySelector('.finale-card'),
+    replay: !!document.querySelector('.finale-card [data-action="replay"]'),
+    timeline: !!document.querySelector('.finale-card a[href="#eraPanel"]'),
+    nextBtn: !!document.querySelector('[data-era-next]'), contHidden: document.getElementById('threadContinue').hidden,
+    kicker: document.querySelector('.finale-card .ending__kicker')?.textContent.trim() || ''
+  }));
+  check('reload keeps the finished finale card with its ending and both ways out', fload.card && fload.t.endingId === route.ending && fload.kicker === route.title && fload.replay && fload.timeline && fload.nextBtn === false && fload.contHidden === true, fload.kicker);
+  await e.page.locator('.finale-card [data-action="replay"]').click(); await idle(e.page);
+  const again = await e.page.evaluate(() => ({ t: window.WhatifGame.thread(), title: document.getElementById('storyTitle').textContent }));
+  check('Begin a new thread at Chapter I starts a fresh playing thread', again.t && again.t.status === 'playing' && again.t.endingId === null && again.t.eraId === 'era-1' && Object.keys(again.t.decisions || {}).length === 0 && again.title.length > 0, again.title + ' / ' + (again.t && again.t.eraId));
+  const afterCard = await e.page.evaluate(() => window.WhatifGame.thread());
+  check('the finished finale leaves no open lead once its card is closed', ['last-choice', 'human-thread', 'machine-limit'].every(id => fdone.t.leads[id].status === 'resolved'));
+  void afterCard;
   check('era flow: no console or page errors', e.errors.length === 0, e.errors.slice(0, 3).join(' | '));
   await e.ctx.close();
 

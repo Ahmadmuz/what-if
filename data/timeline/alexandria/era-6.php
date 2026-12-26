@@ -1158,10 +1158,10 @@ return [
                 'The school has kept a record through every age: clay and papyrus, paper and print, wire and screen, and then the long memory of a machine that outlived every hand that made it.',
                 'The reading is over. The last page of the ledger is open, and the story now stands at its last choice.',
             ],
-            'note' => 'Fiction: the city, the school, the keepers and the machine are fiction set in an invented far future with no real named countries. Documented history: none; the sources below are general reading on digital preservation, artificial intelligence and institutional memory. This card closes the last playable era. The three saga endings come next and are not built yet.',
+            'note' => 'Fiction: the city, the school, the keepers and the machine are fiction set in an invented far future with no real named countries. Documented history: none; the sources below are general reading on digital preservation, artificial intelligence and institutional memory. This is the last card of Era VI. Continue into the finale, where the story stands at its last choice: a good outcome, a middle outcome, and a bad outcome where humanity ends.',
             'deeper' => [
-                'Era VI ends here. The three questions left open on this card are the ones the three saga endings will answer: one good outcome, one middle outcome, and one bad outcome where humanity ends. Those endings are not built yet.',
-                'Save your thread: the next stage adds the last choice itself.',
+                'Three endings come next, in the finale: The Open Thread (the good outcome), The Kept Thread (the middle outcome) and The Closed Record (the bad outcome, where humanity ends). The ending your thread reaches is chosen by a rule that reads what you did across the eras.',
+                'Save your thread: the finale reads your thread from its first era to its last.',
             ],
             'sources' => [
                 ['t' => 'Wikipedia: Digital preservation', 'u' => 'https://en.wikipedia.org/wiki/Digital_preservation'],
@@ -1171,7 +1171,7 @@ return [
             'card' => [
                 'next' => 'Next, you will see: will humanity keep the thread, change it, or end it, and what the living will still decide for themselves.',
                 'lead' => 'human-thread',
-                'final' => 'The story now stands at its last choice. Three endings come next: a good outcome, a middle outcome, and a bad outcome where humanity ends. They are not built yet.',
+                'final' => 'The story now stands at its last choice. Continue into the finale: three endings wait there, a good outcome, a middle outcome, and a bad outcome where humanity ends.',
             ],
             'choices' => [],
         ],
