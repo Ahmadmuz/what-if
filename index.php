@@ -50,7 +50,7 @@ require __DIR__ . '/includes/header.php';
             <dl class="facts">
                 <div><dt>Chapter I</dt><dd>48 BC — today</dd></div>
                 <div><dt>Decisions</dt><dd>Four turning points</dd></div>
-                <div><dt>Endings</dt><dd>Three timelines</dd></div>
+                <div><dt>Endings</dt><dd>Five timelines</dd></div>
                 <div><dt>Chapter II</dt><dd>The Armada, 1588 — in preparation</dd></div>
             </dl>
         </div>
