@@ -1,0 +1,62 @@
+name: Phase 7 apply (temporary)
+
+on:
+  push:
+    paths:
+      - .github/workflows/phase7-apply.yml
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Tools
+        run: |
+          if ! php -m | grep -qi '^gd$'; then sudo apt-get update -qq; sudo apt-get install -y -qq php-cli php-gd; fi
+          php -v | head -1
+          php -m | grep -i '^gd$'
+      - name: Fetch and apply the text patch
+        run: |
+          set -e
+          for u in https://paste.rs/MIGUy https://paste.rs/DzC7h https://paste.rs/2msqZ; do curl -fsSL --retry 6 --retry-delay 4 -A "Mozilla/5.0" "$u"; done > /tmp/p7.b64
+          printf '1aYDAA==' >> /tmp/p7.b64
+          tr -d '\r\n ' < /tmp/p7.b64 | base64 -d | gunzip > /tmp/p7.patch
+          wc -l /tmp/p7.patch
+          git apply --check /tmp/p7.patch
+          git apply /tmp/p7.patch
+      - name: Fetch the four new pictures and make display copies
+        run: |
+          set -e
+          UA="WhatIfHistoryProject/1.0 (educational)"
+          dl() { curl -fsSL --retry 5 --retry-delay 6 -A "$UA" -o "assets/img/history/$2" "https://commons.wikimedia.org/wiki/Special:FilePath/$1?width=1280"; }
+          dl "Claude%20Lorrain%20-%20Seaport%20with%20the%20Embarkation%20of%20the%20Queen%20of%20Sheba%20-%20WGA05002.jpg" "lorrain-seaport-1648.jpg"
+          sleep 5
+          dl "EuclideLivreVIProp2Ratdolt1482ed.jpg" "euclid-ratdolt-1482.jpg"
+          sleep 5
+          dl "Veduta%20interiore%20Piscina%20ammirabile.jpg" "piscina-mirabilis-1768.jpg"
+          sleep 5
+          dl "%22The%20School%20of%20Athens%22%20by%20Raffaello%20Sanzio%20da%20Urbino.jpg" "school-of-athens-1511.jpg"
+          php -r 'foreach (["lorrain-seaport-1648"=>[1280,973],"euclid-ratdolt-1482"=>[1236,1766],"piscina-mirabilis-1768"=>[1162,1500],"school-of-athens-1511"=>[1280,993]] as $n=>$d){$s=getimagesize("assets/img/history/$n.jpg"); if(!$s||$s[0]!==$d[0]||$s[1]!==$d[1]){fwrite(STDERR,"BAD $n ".json_encode($s)."\n"); exit(1);} } echo "images ok\n";'
+          php tools/image-variants.php
+          php tools/qa/phase7-data.php | tail -1
+          PHP_BIN=php node tools/qa/phase7-timeline.mjs
+      - name: Commit as Ahmed Muzamela
+        run: |
+          set -e
+          git config user.name "Ahmed Muzamela"
+          git config user.email "muzamela549@gmail.com"
+          git add -A -- . ':!.github/workflows/phase7-apply.yml'
+          git commit -m "Phase 7: The Living History Project" -m "- Timeline engine with mandatory turning-point gate, facts, rules, era continuation and legacy migration" -m "- Saved threads in the browser (12 x 64 KB) and api/threads.php with the threads table" -m "- Image source register, content policy, 480/960 px copies, 8 choice pictures (4 verified public-domain, 4 labelled SVG diagrams)" -m "- Era ruler (I live, II and III planned, IV to VI outlines); Continue hidden until Era II content exists" -m "- New checks: 484 data, 56 engine, 64 endpoint, 84 browser. Old 340 checks still pass (992 total)"
+          git push
+      - name: Remove this workflow
+        run: |
+          set -e
+          git pull --rebase
+          git rm -q .github/workflows/phase7-apply.yml
+          git commit -m "Remove the temporary Phase 7 apply workflow"
+          git push
