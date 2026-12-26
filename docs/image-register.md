@@ -33,6 +33,12 @@ Age ratings follow `docs/content-policy.md`: **G** for a general audience, **PG*
 | `diagram-list` | `assets/img/diagrams/list.svg` | 960×600 | Diagram · project drawing | WHAT IF? project (original SVG) | 2026 | Original work made for this project; no restriction | G | 2026-12-26 | Project file |
 | `diagram-machine` | `assets/img/diagrams/machine.svg` | 960×600 | Diagram · project drawing | WHAT IF? project (original SVG) | 2026 | Original work made for this project; no restriction | G | 2026-12-26 | Project file |
 | `diagram-network` | `assets/img/diagrams/network.svg` | 960×600 | Diagram · project drawing | WHAT IF? project (original SVG) | 2026 | Original work made for this project; no restriction | G | 2026-12-26 | Project file |
+| `diagram-keeper` | `assets/img/diagrams/keeper.svg` | 960×600 | Diagram · project drawing | WHAT IF? project (original SVG) | 2026 | Original work made for this project; no restriction | G | 2026-12-26 | Project file |
+| `diagram-open-ledger` | `assets/img/diagrams/open-ledger.svg` | 960×600 | Diagram · project drawing | WHAT IF? project (original SVG) | 2026 | Original work made for this project; no restriction | G | 2026-12-26 | Project file |
+| `diagram-light` | `assets/img/diagrams/light.svg` | 960×600 | Diagram · project drawing | WHAT IF? project (original SVG) | 2026 | Original work made for this project; no restriction | G | 2026-12-26 | Project file |
+| `diagram-water` | `assets/img/diagrams/water.svg` | 960×600 | Diagram · project drawing | WHAT IF? project (original SVG) | 2026 | Original work made for this project; no restriction | G | 2026-12-26 | Project file |
+| `diagram-stars` | `assets/img/diagrams/stars.svg` | 960×600 | Diagram · project drawing | WHAT IF? project (original SVG) | 2026 | Original work made for this project; no restriction | G | 2026-12-26 | Project file |
+| `diagram-memory` | `assets/img/diagrams/memory.svg` | 960×600 | Diagram · project drawing | WHAT IF? project (original SVG) | 2026 | Original work made for this project; no restriction | G | 2026-12-26 | Project file |
 
 ## Notes shown beside each picture
 
@@ -59,3 +65,9 @@ Age ratings follow `docs/content-policy.md`: **G** for a general audience, **PG*
 - **The list of names** (`diagram-list`): A labelled diagram of the scene, fiction.
 - **The thinking machine** (`diagram-machine`): A labelled diagram of the scene, fiction.
 - **The open network** (`diagram-network`): A labelled diagram of the scene, fiction.
+- **The keeper of the machine** (`diagram-keeper`): A labelled diagram of the scene, fiction set in an invented far future.
+- **The open ledger** (`diagram-open-ledger`): A labelled diagram of the scene, fiction.
+- **The light that never burns out** (`diagram-light`): A labelled diagram of the scene, fiction.
+- **The long dry years** (`diagram-water`): A labelled diagram of the scene, fiction.
+- **The first settlement off the planet** (`diagram-stars`): A labelled diagram of the scene, fiction.
+- **The long memory** (`diagram-memory`): A labelled diagram of the scene, fiction.

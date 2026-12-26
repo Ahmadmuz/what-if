@@ -252,7 +252,7 @@ const maxSeen = Math.max(...runSpans.map(r => r.max));
 const expectedAuthored = liveAuthored.reduce((n, id) => n + authored.filter(s => s.eraId === id).length, 0);
 console.log(`--- ${runSpans.length} chapter endings searched; one run sees ${minSeen} to ${maxSeen} of ${expectedAuthored} authored scenes across the live eras ---`);
 check('no single run sees every authored scene', maxSeen < expectedAuthored, `${maxSeen}/${expectedAuthored}`);
-check('a full run through the live eras is deep', minSeen >= 76 && maxSeen >= 80, `${minSeen}..${maxSeen}`);
+check('a full run through the live eras is deep', minSeen >= 93 && maxSeen >= 97, `${minSeen}..${maxSeen}`);
 {
   const cond = (id, facts) => TL.testWhen(byId[id].condition, { facts, vars: {}, leads: {} });
   check('a reading-room thread sees the copy market and never the scholar’s heir',
@@ -303,7 +303,7 @@ for (const { t } of endStates) {
   const open = TL.openLeads(t);
   carryMax = Math.max(carryMax, open.length); carryMin = Math.min(carryMin, open.length);
 }
-check('one or two leads stay open deliberately at the end of the last live era', carryMin >= 1 && carryMax <= 2, `${carryMin}..${carryMax}`);
+check('two or three leads stay open deliberately at the end of the last live era', carryMin >= 2 && carryMax <= 3, `${carryMin}..${carryMax}`);
 
 /* Per era: how many leads opened there are answered there, and which ones move on. */
 const resolvedViaRun = {};
@@ -317,8 +317,10 @@ for (const eraId of liveAuthored) {
   carriedByEra[eraId] = carried;
   console.log(`--- ${eraId} leads: ${opened.size} opened, ${answered.size} answered in a run, carried forward: ${carried.join(', ') || 'none'} ---`);
   if (opened.size) {
-    check(eraId + ' resolves most of the leads opened in it', answered.size >= opened.size - 2, answered.size + '/' + opened.size);
-    check(eraId + ' carries at most two leads forward', carried.length <= 2, carried.join(','));
+    const left = eraId === 'era-6' ? 3 : 2;
+    check(eraId + ' resolves most of the leads opened in it', answered.size >= opened.size - left, answered.size + '/' + opened.size);
+    check(eraId + ' carries at most ' + left + ' leads forward', carried.length <= left, carried.join(','));
+    if (eraId === 'era-6') check('era-6 leaves 2 or 3 leads open on purpose for the saga endings', carried.length >= 2 && carried.length <= 3, carried.join(','));
   }
 }
 
@@ -341,8 +343,8 @@ for (const eraId of liveAuthored) {
     /* Answering the carried leads opens later options and routes. */
     check('answering teachers-students sets a fact that a later Era II option reads', byId['e2-medicine'].condition.any.some(c => c.fact === 'e2.students_east') && byId['e2-medicine'].choices.some(c => c.id === 'e2-medicine.east' && c.when));
   }
-  check('an era ended in Era V offers no Continue while Era VI is an outline', endStates.length > 0 && endStates.every(e => e.t && e.t.eraId === 'era-5' && TL.nextStep(PACK, e.t) === null));
-  check('Era VI stays an outline and stays empty', PACK.eras.slice(5).every(e => e.status === 'outline' && !!e.outline) && PACK.scenes.every(s => s.eraId !== 'era-6'));
+  check('an era ended in Era VI stands at its last choice with no Continue', endStates.length > 0 && endStates.every(e => e.t && e.t.eraId === 'era-6' && TL.nextStep(PACK, e.t) === null));
+  check('every era is live and has scenes; none stays an outline', PACK.eras.every(e => e.status === 'live' && !e.outline) && PACK.eras.every(e => PACK.scenes.some(s => s.eraId === e.id)));
   check('the last live era ends the thread cleanly', endStates.every(e => e.t && e.t.status === 'ended' && e.t.endingId === null && e.t.eraId === liveAuthored[liveAuthored.length - 1]));
 }
 
@@ -402,7 +404,7 @@ for (const eraId of liveAuthored) {
   const p1 = TL.choicesFor(PACK, threadWith({ 'e3.ward_open': true }), byId['e3-plague']).map(c => c.id);
   const p2 = TL.choicesFor(PACK, threadWith({}), byId['e3-plague']).map(c => c.id);
   check('a hospital tradition changes the options in The Plague at the Harbour', p1.includes('e3-plague.cairo') && !p2.includes('e3-plague.cairo'), p1 + ' / ' + p2);
-  check('Era VI has no scenes and no era rule fires for it', PACK.rules.every(r => !/^e6-/.test(r.id || '')) && PACK.rules.some(r => r.id === 'e4-enter-engines') && PACK.rules.some(r => r.id === 'e4-enter-hospital') && PACK.rules.some(r => r.id === 'e4-end-print'));
+  check('Era VI has its own era rules and they read the later eras', PACK.rules.some(r => r.id === 'e6-enter-open' && JSON.stringify(r.when).includes('e5.records_open')) && PACK.rules.some(r => r.id === 'e6-enter-machine' && JSON.stringify(r.when).includes('e5.net_lab')) && PACK.rules.some(r => r.id === 'e6-end-school' && JSON.stringify(r.when).includes('e6.keeper_open')) && PACK.rules.filter(r => /^e6-/.test(r.id || '')).length === 3);
 }
 
 /* ---------------- Era III to Era IV: the carried leads open Era IV ---------------- */
@@ -498,14 +500,80 @@ for (const eraId of liveAuthored) {
   const n1 = TL.choicesFor(PACK, threadWith({ 'e5.machine_lab': true }), byId['e5-net']).map(c => c.id);
   const n2 = TL.choicesFor(PACK, threadWith({ 'e5.machine_registry': true }), byId['e5-net']).map(c => c.id);
   check('the research lab changes the options in The Open Network', n1.includes('e5-net.lab') && !n2.includes('e5-net.lab'), n1 + ' / ' + n2);
-  /* Era V names no real country: it is an invented modern world. */
-  const e5Text = JSON.stringify(PACK.scenes.filter(s => s.eraId === 'era-5').map(s => [s.title, s.place, s.realm, s.beats, s.note, s.deeper, (s.choices || []).map(c => [c.label, c.hint, c.outcome, c.echo]), (s.effects && s.effects.leads ? s.effects.leads.open : [])]));
-  check('Era V names no real country (invented future, owner rule)', !/\b(Egypt|Britain|England|France|Germany|Italy|Spain|Portugal|Russia|Turkey|Greece|Iran|Iraq|India|China|Japan|America|United States|Canada|Australia|Brazil|Mexico|Algeria|Libya|Sudan|Syria|Lebanon|Israel|Palestine|Jordan|Saudi|Yemen|Ethiopia|Ghana|Kenya|Nigeria|Netherlands|Belgium|Sweden|Norway|Poland|Austria|Hungary|Switzerland|Argentina|Chile|Peru)\b/.test(e5Text));
+  /* Era V and Era VI name no real country: they are invented futures. */
+  const countryRe = /\b(Egypt|Britain|England|France|Germany|Italy|Spain|Portugal|Russia|Turkey|Greece|Iran|Iraq|India|China|Japan|America|United States|Canada|Australia|Brazil|Mexico|Algeria|Libya|Sudan|Syria|Lebanon|Israel|Palestine|Jordan|Saudi|Yemen|Ethiopia|Ghana|Kenya|Nigeria|Netherlands|Belgium|Sweden|Norway|Poland|Austria|Hungary|Switzerland|Argentina|Chile|Peru)\b/;
+  const eraText = (id) => JSON.stringify(PACK.scenes.filter(s => s.eraId === id).map(s => [s.title, s.place, s.realm, s.beats, s.note, s.deeper, (s.choices || []).map(c => [c.label, c.hint, c.outcome, c.echo]), (s.effects && s.effects.leads ? s.effects.leads.open : []), s.card || '']));
+  const e56Text = eraText('era-5') + eraText('era-6') + JSON.stringify(PACK.eras[5].blurb) + JSON.stringify(PACK.rules.filter(r => /^e6-/.test(r.id || '')));
+  check('Eras V and VI name no real country (invented future, owner rule)', !countryRe.test(e56Text));
   /* Five eras fit the caps. */
   const sizes = [...endStates.map(e => JSON.stringify(e.t).length), ...cardEvents.map(e => JSON.stringify(e.thread).length)];
   const widest = Math.max(...sizes);
-  check('every end-of-era thread fits well under the 64 KB save cap with five eras', !!PACK.limits && PACK.limits.maxBytes === 65536 && widest < 49152, String(widest));
+  check('every end-of-era thread fits well under the 64 KB save cap with six eras', !!PACK.limits && PACK.limits.maxBytes === 65536 && widest < 49152, String(widest));
   check('the declared facts fit the server fact cap of 320', Object.keys(PACK.facts || {}).length <= 320, String(Object.keys(PACK.facts || {}).length));
+}
+
+/* ---------------- Era V to Era VI: the carried leads open Era VI ---------------- */
+{
+  const ev5 = cardEvents.find(e => e.sceneId === 'e5-ledger');
+  const before = ev5 && ev5.thread;
+  const nxt = before ? TL.acknowledge(PACK, before, 14) : null;
+  check('Era VI can be entered from the end of Era V', !!nxt && nxt.eraId === 'era-6' && nxt.status === 'playing', nxt && nxt.sceneId);
+  check('Continue names Era VI after the Era V end card', !!nxt && TL.nextEra(PACK, before) && TL.nextEra(PACK, before).id === 'era-6' && TL.nextEra(PACK, before).numeral === 'VI', TL.nextEra(PACK, before) && TL.nextEra(PACK, before).numeral);
+  check('open leads are kept across the Era V to Era VI boundary', !!nxt && !!nxt.leads && nxt.leads['machine-keeper'] && nxt.leads['machine-keeper'].status === 'open' && nxt.leads['machine-keeper'].openedEra === 'era-5' && nxt.leads['open-ledger'] && nxt.leads['open-ledger'].status === 'open' && nxt.leads['open-ledger'].openedEra === 'era-5');
+  check('Era VI opens on the carried lead machine-keeper', !!nxt && nxt.sceneId === 'e6-keeper', nxt && nxt.sceneId);
+  check('resolved leads stay resolved across the Era V to Era VI boundary', !!nxt && TL.resolvedLeads(nxt).every(l => l.status === 'resolved'));
+  if (nxt) {
+    const tA = TL.clone(nxt); tA.leads['machine-keeper'].status = 'resolved';
+    check('with machine-keeper answered, Era VI opens on open-ledger', TL.firstAuthored(PACK, 'era-6', tA).id === 'e6-open', TL.firstAuthored(PACK, 'era-6', tA).id);
+    const tB = TL.clone(tA); tB.leads['open-ledger'].status = 'resolved';
+    check('with both carried leads answered, Era VI goes on to its first new scene', TL.firstAuthored(PACK, 'era-6', tB).id === 'e6-light', TL.firstAuthored(PACK, 'era-6', tB).id);
+  }
+  /* Both answers to the carried leads are paid off in Era VI and change later options. */
+  check('every answer to machine-keeper and open-ledger is set by a choice', ['e6-keeper.school', 'e6-keeper.office', 'e6-keeper.open', 'e6-open.witness', 'e6-open.stamp', 'e6-open.copy'].every(id => Object.values(byId).some(s => (s.choices || []).some(c => c.id === id))));
+  check('each carried lead is resolved with a different outcome per choice', ['machine-keeper', 'open-ledger'].every(l => leadOutcomes[l] && leadOutcomes[l].size >= 3), JSON.stringify({ mk: leadOutcomes['machine-keeper'] && leadOutcomes['machine-keeper'].size, ol: leadOutcomes['open-ledger'] && leadOutcomes['open-ledger'].size }));
+  /* Era VI branch scenes exclude each other. */
+  const cond = (id, facts) => TL.testWhen(byId[id].condition, { facts, vars: {}, leads: {} });
+  check('the three Era VI archive scenes exclude each other',
+    cond('e6-readers', { 'e6.memory_oath': true }) && !cond('e6-trustees', { 'e6.memory_oath': true }) && !cond('e6-openhall', { 'e6.memory_oath': true })
+    && cond('e6-trustees', { 'e6.memory_trust': true }) && !cond('e6-readers', { 'e6.memory_trust': true }) && !cond('e6-openhall', { 'e6.memory_trust': true })
+    && cond('e6-openhall', { 'e6.memory_open': true }) && !cond('e6-readers', { 'e6.memory_open': true }) && !cond('e6-trustees', { 'e6.memory_open': true })
+    && !cond('e6-readers', {}) && !cond('e6-trustees', {}) && !cond('e6-openhall', {}));
+  /* Each answer to a carried lead changes the options offered later. */
+  const threadWith = (facts, leads) => ({ facts: Object.assign({}, facts), vars: {}, leads: Object.assign({}, leads), decisions: {} });
+  const l1 = TL.choicesFor(PACK, threadWith({ 'e6.open_witness': true }), byId['e6-light']).map(c => c.id);
+  const l2 = TL.choicesFor(PACK, threadWith({ 'e6.keeper_school': true }), byId['e6-light']).map(c => c.id);
+  check('the answer to open-ledger changes the options in The Light That Never Burns Out', l1.includes('e6-light.school') && !l2.includes('e6-light.school'), l1 + ' / ' + l2);
+  const m1 = TL.choicesFor(PACK, threadWith({ 'e6.keeper_open': true }), byId['e6-mind']).map(c => c.id);
+  const m2 = TL.choicesFor(PACK, threadWith({ 'e6.open_witness': true }), byId['e6-mind']).map(c => c.id);
+  check('the answer to machine-keeper changes the options in The Machine That Writes Back', m1.includes('e6-mind.readers') && !m2.includes('e6-mind.readers'), m1 + ' / ' + m2);
+  const d1 = TL.choicesFor(PACK, threadWith({ 'e6.cure_open': true }), byId['e6-drought']).map(c => c.id);
+  const d2 = TL.choicesFor(PACK, threadWith({ 'e6.cure_market': true }), byId['e6-drought']).map(c => c.id);
+  check('the cure choice changes the options in The Long Dry Years', d1.includes('e6-drought.desalt') && !d2.includes('e6-drought.desalt'), d1 + ' / ' + d2);
+  const s1 = TL.choicesFor(PACK, threadWith({ 'e6.open_copy': true }), byId['e6-stars']).map(c => c.id);
+  const s2 = TL.choicesFor(PACK, threadWith({ 'e6.open_stamp': true }), byId['e6-stars']).map(c => c.id);
+  check('an open ledger opens the lottery in The First Settlement Off the Planet', s1.includes('e6-stars.lottery') && !s2.includes('e6-stars.lottery'), s1 + ' / ' + s2);
+  const r1 = TL.choicesFor(PACK, threadWith({ 'e6.mind_readers': true }), byId['e6-memory']).map(c => c.id);
+  const r2 = TL.choicesFor(PACK, threadWith({ 'e6.mind_charter': true }), byId['e6-memory']).map(c => c.id);
+  check('machine readers open the public trust in The Long Memory', r1.includes('e6-memory.trust') && !r2.includes('e6-memory.trust'), r1 + ' / ' + r2);
+  const e1 = TL.choicesFor(PACK, threadWith({ 'e6.edit_school': true }), byId['e6-threshold']).map(c => c.id);
+  const e2 = TL.choicesFor(PACK, threadWith({}), byId['e6-threshold']).map(c => c.id);
+  check('the book of edits opens the all-night school at The Last Reading', e1.includes('e6-threshold.school') && !e2.includes('e6-threshold.school'), e1 + ' / ' + e2);
+  /* The last card of the run: open leads, last choice, three endings named plainly, not built. */
+  check('only the last end card has a final line', authored.filter(s => s.kind === 'chapter-end').every(s => (s.id === 'e6-ledger') === (!!(s.card && s.card.final))));
+  const fin = byId['e6-ledger'].card || {};
+  check('the last card ends at the last choice and names the three endings as not built', /last choice/i.test(fin.final || '') && /good outcome/i.test(fin.final || '') && /middle outcome/i.test(fin.final || '') && /bad outcome/i.test(fin.final || '') && /humanity ends/i.test(fin.final || '') && /not built/i.test(fin.final || ''), fin.final);
+  check('the last card offers no Continue that leads nowhere', TL.nextStep(PACK, Object.assign(TL.clone(nxt || {}), { status: 'ended', endingId: null })) === null && Object.values(byId['e6-ledger'].card || {}).every(v => typeof v === 'string'));
+  const lastEnds = endStates.filter(e => e.t && e.t.eraId === 'era-6');
+  check('every run ends Era VI with exactly three open leads: last-choice, human-thread, machine-limit', lastEnds.length > 0 && lastEnds.every(e => { const ids = TL.openLeads(e.t).map(l => l.id).sort().join(','); return ids === 'human-thread,last-choice,machine-limit'; }), lastEnds.length + ' runs');
+  check('all three final leads are opened at The Last Reading', ['last-choice', 'human-thread', 'machine-limit'].every(id => (byId['e6-threshold'].effects.leads.open || []).some(o => o.id === id)));
+  check('the last card ties its next line to the human-thread lead', /^Next, you will see/.test(fin.next || '') && fin.lead === 'human-thread' && /keep the thread/i.test(fin.next || ''), fin.next);
+  check('the five Alexandria endings are unchanged and no saga ending exists yet', Array.isArray(PACK.endings) && PACK.endings.length === 5 && PACK.scenes.every(s => s.eraId !== 'era-6' || !/saga/i.test(s.id)));
+  /* Six eras fit the caps: measured, no cap raised. */
+  const sizes = [...endStates.map(e => JSON.stringify(e.t).length), ...cardEvents.map(e => JSON.stringify(e.thread).length)];
+  const widest = Math.max(...sizes);
+  console.log(`--- widest thread with six eras: ${widest} bytes of the 65536 save cap; declared facts: ${Object.keys(PACK.facts).length} of 320 ---`);
+  check('every end-of-era thread fits well under the 64 KB save cap with six eras', !!PACK.limits && PACK.limits.maxBytes === 65536 && widest < 49152, String(widest));
+  check('the declared facts fit the server fact cap of 320 with six eras', Object.keys(PACK.facts || {}).length <= 320, String(Object.keys(PACK.facts || {}).length));
 }
 
 console.log(`Phase 7 content checks: ${pass} passed, ${fail} failed.`);

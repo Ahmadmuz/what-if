@@ -3,10 +3,10 @@
  * WHAT IF? — The Living History Project: era registry and shared vocabulary.
  *
  * One record per historical era. Era I is live: its opening is Chapter I, the
- * four existing decisions in data/scenarios.php (see legacy.php). Eras II to V
- * are live and authored as era-2.php to era-5.php inside
- * data/timeline/alexandria/ (Stage 5). Era VI is a designed outline only,
- * not playable yet.
+ * four existing decisions in data/scenarios.php (see legacy.php). Eras II to VI
+ * are live and authored as era-2.php to era-6.php inside
+ * data/timeline/alexandria/ (Stage 5). Era VI is the last playable era; the
+ * three saga endings come next and are not built yet.
  *
  * A new era needs a new data file and one row here. The engine, the API and
  * the templates read this file; they do not hard-code era names or years.
@@ -306,10 +306,66 @@ return [
         'e5.market_buy'           => 'Era V: the city bought the scanned books back and opened them to all.',
         'e5.market_rent'          => 'Era V: readers paid a small subscription for the scanned books.',
         'e5.market_close'         => 'Era V: the scans stayed in the company’s hands.',
+
+        /* Era VI authored scenes (era-6.php, an invented far future). Each fact is set or read later. */
+        'e6.keeper_school'        => 'Era VI: keepers were trained to a public oath and a roll of names.',
+        'e6.keeper_office'        => 'Era VI: a city office of keepers had warrants and a court.',
+        'e6.keeper_open'          => 'Era VI: the machine’s answers were opened to anyone who asks.',
+        'e6.open_witness'         => 'Era VI: volunteer witnesses checked the city ledger each year.',
+        'e6.open_stamp'           => 'Era VI: every ledger entry was sealed with keys held by the school and the city.',
+        'e6.open_copy'            => 'Era VI: every copy carried a public chain of every change.',
+        'e6.light_plant'          => 'Era VI: the city ran the ring plant with one flat charge for every home.',
+        'e6.light_coop'           => 'Era VI: district coops shared the ring plant and its surplus.',
+        'e6.light_school'         => 'Era VI: the school ran the ring plant with its accounts on the open ledger.',
+        'e6.power_coast'          => 'Era VI: the extra power went down the shore to the coast districts.',
+        'e6.power_free'           => 'Era VI: every household got a first free share of power.',
+        'e6.power_ledger'         => 'Era VI: every district’s share and the plant’s accounts were on the open ledger.',
+        'e6.cure_open'            => 'Era VI: the cure recipe was open to every clinic in the city.',
+        'e6.cure_lab'             => 'Era VI: the school kept the cure and taught it free to every student.',
+        'e6.cure_market'          => 'Era VI: the cure recipe was traded for funds to build a second laboratory.',
+        'e6.mind_charter'         => 'Era VI: a written charter named the tasks the machine may not do alone.',
+        'e6.mind_logs'            => 'Era VI: every machine answer was printed on the open ledger.',
+        'e6.mind_readers'         => 'Era VI: a school of machine readers was opened to check its reasons.',
+        'e6.mindkeep_bench'       => 'Era VI: a bench of readers and keepers could overrule the machine in public.',
+        'e6.mindkeep_school'      => 'Era VI: the school wrote the charter’s rules and reviewed them every ten years.',
+        'e6.mindkeep_open'        => 'Era VI: every machine answer and every overruling was printed on the open ledger.',
+        'e6.drought_commons'      => 'Era VI: water was made a commons, with a free share for every household.',
+        'e6.drought_move'         => 'Era VI: new streets moved inland to the river; the old ones were given back.',
+        'e6.drought_desalt'       => 'Era VI: desalination works on the shore were built by the school’s labs.',
+        'e6.water_household'      => 'Era VI: a free daily share of water went to every household first.',
+        'e6.water_farm'           => 'Era VI: the farms’ shares were fixed by the school’s measures.',
+        'e6.water_public'         => 'Era VI: every pipe’s flow was written on the open ledger.',
+        'e6.charter_rewrite'      => 'Era VI: an assembly of the districts wrote a new charter.',
+        'e6.charter_keep'         => 'Era VI: the old charter was kept and read aloud in every school.',
+        'e6.charter_code'         => 'Era VI: the charter went into the open ledger, each promise with a number.',
+        'e6.stars_college'        => 'Era VI: a school college and a copy of the ledger went with the settlers.',
+        'e6.stars_compact'        => 'Era VI: a compact of every district went with the settlers, signed by all.',
+        'e6.stars_lottery'        => 'Era VI: anyone who asked to go could enter the draw for a place.',
+        'e6.starlaw_school'       => 'Era VI: the settlement’s school kept its record and its law.',
+        'e6.starlaw_open'         => 'Era VI: every settler read the record and could speak at its meetings.',
+        'e6.starlaw_home'         => 'Era VI: the settlement writes its own law after one hundred years.',
+        'e6.memory_oath'          => 'Era VI: the keeper’s oath was renewed by every generation in the charter.',
+        'e6.memory_open'          => 'Era VI: every record was opened to every hand on the open ledger.',
+        'e6.memory_trust'         => 'Era VI: a public trust of readers could inspect the machine’s memory.',
+        'e6.readers_public'       => 'Era VI: readers were chosen by lot from every district.',
+        'e6.readers_school'       => 'Era VI: readers were trained by the school under the oath.',
+        'e6.readers_everyone'     => 'Era VI: no bench was chosen; every person could ask to inspect.',
+        'e6.trustees_public'      => 'Era VI: trustees were chosen by lot from every district.',
+        'e6.trustees_school'      => 'Era VI: trustees were trained by the school and the keepers.',
+        'e6.trustees_city'        => 'Era VI: trustees were named by the city and confirmed in public.',
+        'e6.openhall_lot'         => 'Era VI: a hall of readers chosen by lot answered questions about the archive.',
+        'e6.openhall_school'      => 'Era VI: the school kept a desk in the hall for any reader who asks for help.',
+        'e6.openhall_none'        => 'Era VI: no bench was set up; anyone could read and ask.',
+        'e6.edit_clinic'          => 'Era VI: free edits in every city clinic, each written on the ledger.',
+        'e6.edit_school'          => 'Era VI: the school kept the book of edits and reviewed each one.',
+        'e6.edit_slow'            => 'Era VI: only edits for disease, tested for one generation.',
+        'e6.threshold_reading'    => 'Era VI: the whole ledger was read aloud, district by district.',
+        'e6.threshold_vote'       => 'Era VI: every district voted on the school’s future, and the count was public.',
+        'e6.threshold_school'     => 'Era VI: the school stayed open through the last night.',
     ],
 
-    /* Eras I to V are live (Chapter I opens Era I). Era VI is an outline:
-       name, span and themes only, as agreed with the lead. */
+    /* Eras I to VI are live (Chapter I opens Era I). Era VI is the last
+       playable era: the three saga endings come next and are not built yet. */
     'eras' => [
         [
             'id' => 'era-1', 'numeral' => 'I', 'title' => 'The Ancient World',
@@ -343,9 +399,9 @@ return [
         ],
         [
             'id' => 'era-6', 'numeral' => 'VI', 'title' => 'The Distant Future',
-            'from' => 2026, 'to' => 4026, 'span' => 'the next two thousand years', 'status' => 'outline',
-            'blurb' => 'Institutions, knowledge and technology after thousands of years of accumulated decisions. No predictions about real named countries.',
-            'scenes' => [], 'next' => null, 'outline' => 'Designed outline. Not playable yet. Institutions, knowledge and technology only.',
+            'from' => 2026, 'to' => 4026, 'span' => 'the next two thousand years', 'status' => 'live',
+            'blurb' => 'An invented far future of institutions, knowledge and technology, with no real named countries: the keeper of the machine, the open ledger, the light that never burns out, the long dry years, the first settlement off the planet, the long memory and the last reading.',
+            'scenes' => [], 'next' => null,
         ],
     ],
 ];

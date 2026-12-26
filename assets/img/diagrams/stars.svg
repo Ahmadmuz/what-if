@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-labelledby="stT stD">
+  <title id="stT">The first settlement off the planet</title>
+  <desc id="stD">Diagram of a small settlement under a field of stars: three domes on bare ground, a landing mast, and a book and lantern beside the largest dome.</desc>
+  <rect width="960" height="600" fill="#f2ead9"/>
+  <g fill="none" stroke="#1f1a15" stroke-width="2">
+    <rect x="40" y="70" width="880" height="460"/>
+    <path d="M40 380q220-50 440-20t440-10" stroke-width="1.4"/>
+    <path d="M120 380a70 70 0 0 1 140 0M290 370a55 55 0 0 1 110 0M470 350a90 90 0 0 1 180 0"/>
+    <path d="M170 380v40M170 420h-18M170 420h18M345 370v40M345 410h-16M345 410h16M560 350v70M560 420h-24M560 420h24"/>
+    <path d="M740 380V170M740 200l40 20M740 240l-40 16M740 280l30 16" stroke-width="1.4"/>
+    <path d="M640 410h160v30H640zM660 410v-20h30v20M720 410v-20h60v20" stroke-width="1.4"/>
+    <path d="M96 150a10 10 0 0 0 16 0M250 120a8 8 0 0 0 14 0M420 140a9 9 0 0 0 15 0M610 130a10 10 0 0 0 16 0M820 160a8 8 0 0 0 14 0M520 210a6 6 0 0 0 10 0" stroke-width="1.4"/>
+  </g>
+  <g fill="none" stroke="#8e2f1d" stroke-width="2.2">
+    <path d="M700 500h120v-40H700zM720 500v-20h80v20M760 460v-18" stroke-width="1.8"/>
+    <path d="M660 470c0 16 22 16 22 0M690 470c0 16 22 16 22 0" stroke-width="1.4"/>
+  </g>
+  <g font-family="Georgia, 'Times New Roman', serif" fill="#1f1a15">
+    <text x="80" y="44" font-size="24" font-style="italic">The first settlement off the planet</text>
+    <text x="560" y="500" font-size="13" text-anchor="middle" fill="#5b5247">domes, a mast, and the first book</text>
+    <text x="760" y="540" font-size="13" text-anchor="middle" fill="#5b5247">who writes its law?</text>
+    <text x="60" y="566" font-size="12" fill="#5b5247" letter-spacing="1">WHAT IF? DIAGRAM · FICTION</text>
+  </g>
+</svg>

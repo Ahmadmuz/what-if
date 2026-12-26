@@ -58,8 +58,8 @@ try {
   })));
   check('era ruler shows 6 eras', era.length === 6, era.map(e => e.num).join(','));
   check('era I is current and live', era[0].current && era[0].state === 'Live');
-  check('eras I to V are live', era.slice(0, 5).every(e => e.state === 'Live'), era.map(e => e.num + ':' + e.state).join(' | '));
-  check('era VI is outlined for a later phase', era.slice(5).every(e => e.state === 'Outlined for a later phase'));
+  check('all six eras are live', era.every(e => e.state === 'Live'), era.map(e => e.num + ':' + e.state).join(' | '));
+  check('no era is outlined for a later phase', era.every(e => !/Outlined/i.test(e.state)));
   const eraIText = await page.locator('#eraRuler .era').first().innerText();
   check('era I shows its span 48 BC to 400 AD', /48 BC\s*–\s*400 AD/.test(eraIText), eraIText.replace(/\n/g, ' | '));
 
@@ -436,6 +436,45 @@ try {
   check('the Era V end card lists the open leads from the thread', card5.open.length === 2 && card5.open.some(x => /machine .*remembers|machine now writes/i.test(x)) && card5.open.some(x => /open ledger/i.test(x) || /keep it true/i.test(x)), card5.open.join(' | '));
   check('the Era V end card ends with a next, you will see line tied to a carried lead', /^Next, you will see/.test(card5.next) && /Open lead/.test(card5.pull) && /what it keeps/i.test(card5.pull), card5.next);
   check('the thread carries two new leads out of Era V', Object.values(card5.t.leads).filter(l => l.status === 'open' && l.openedEra === 'era-5').length === 2, JSON.stringify(Object.values(card5.t.leads).filter(l => l.status === 'open').map(l => l.id)));
+  /* Closing the Era V card moves straight into Era VI, led by the carried leads. */
+  await e.page.locator('[data-era-ack]').click(); await idle(e.page);
+  const into6 = await e.page.evaluate(() => ({
+    title: document.getElementById('storyTitle').textContent,
+    t: window.WhatifGame.thread(),
+    leads: Object.values(window.WhatifGame.thread().leads || {}).map(l => l.id + ':' + l.status + ':' + l.openedEra)
+  }));
+  check('closing Era V moves into Era VI on the carried lead machine-keeper', into6.t.status === 'playing' && into6.t.eraId === 'era-6' && into6.t.sceneId === 'e6-keeper' && /Keeper/.test(into6.title), into6.title + ' / ' + into6.t.sceneId);
+  check('both Era V leads arrive open at the Era VI opening', into6.leads.includes('machine-keeper:open:era-5') && into6.leads.includes('open-ledger:open:era-5'), into6.leads.join(' | '));
+  await e.page.locator('.choice[data-era-pos="0"]').click(); await idle(e.page);
+  const afterKeeper = await e.page.evaluate(() => ({ title: document.getElementById('storyTitle').textContent, t: window.WhatifGame.thread() }));
+  check('answering machine-keeper opens the next carried lead: The Open Ledger', afterKeeper.title === 'The Open Ledger' && afterKeeper.t.sceneId === 'e6-open', afterKeeper.title);
+  check('machine-keeper is resolved in Era VI with an outcome', afterKeeper.t.leads['machine-keeper'].status === 'resolved' && afterKeeper.t.leads['machine-keeper'].resolvedEra === 'era-6' && afterKeeper.t.leads['machine-keeper'].outcome.length > 20);
+  await e.page.locator('.choice[data-era-pos="0"]').click(); await idle(e.page);
+  const afterOpen = await e.page.evaluate(() => ({ title: document.getElementById('storyTitle').textContent, t: window.WhatifGame.thread() }));
+  check('open-ledger is resolved in Era VI and the story goes on to The Light That Never Burns Out', afterOpen.t.leads['open-ledger'].status === 'resolved' && afterOpen.t.sceneId === 'e6-light' && /Light That Never Burns Out/.test(afterOpen.title), afterOpen.t.sceneId);
+  /* Play the rest of Era VI, first option each time. */
+  guard = 0;
+  while (guard++ < 50) {
+    const title = await e.page.evaluate(() => document.getElementById('storyTitle').textContent);
+    if (title === 'The Ledger of the Distant Future') break;
+    const skipBtn = e.page.locator('.era-skip');
+    if (await skipBtn.count()) await skipBtn.click();
+    else await e.page.locator('.choice[data-era-pos="0"]').click();
+    await idle(e.page);
+  }
+  const card6 = await e.page.evaluate(() => ({
+    title: document.getElementById('storyTitle').textContent,
+    open: [...document.querySelectorAll('.era-end__leads .era-end__list li b')].map(b => b.textContent),
+    next: document.querySelector('.era-end__next')?.textContent || '',
+    pull: document.querySelector('.era-end__pull')?.textContent || '',
+    ack: !!document.querySelector('[data-era-ack]'),
+    chapter: document.getElementById('storyChapter').textContent,
+    t: window.WhatifGame.thread()
+  }));
+  check('a full Era VI run reaches its end card', card6.title === 'The Ledger of the Distant Future' && card6.ack && /Era VI/.test(card6.chapter), card6.title + ' / ' + card6.chapter);
+  check('the Era VI end card lists the three open leads left for the saga endings', card6.open.length === 3 && card6.open.some(x => /what will the city do with what it knows/i.test(x)) && card6.open.some(x => /keep the thread, change it, or end it/i.test(x)) && card6.open.some(x => /what will the living still decide/i.test(x)), card6.open.join(' | '));
+  check('the Era VI end card ends with a next, you will see line tied to a carried lead', /^Next, you will see/.test(card6.next) && /Open lead/.test(card6.pull) && /keep the thread/i.test(card6.pull), card6.next);
+  check('the thread carries three leads out of Era VI on purpose', Object.values(card6.t.leads).filter(l => l.status === 'open' && l.openedEra === 'era-6').length === 3, JSON.stringify(Object.values(card6.t.leads).filter(l => l.status === 'open').map(l => l.id)));
   await e.page.locator('[data-era-ack]').click(); await idle(e.page);
   const over = await e.page.evaluate(() => ({
     t: window.WhatifGame.thread(), contHidden: document.getElementById('threadContinue').hidden,
@@ -444,15 +483,16 @@ try {
     open: [...document.querySelectorAll('.era-end__leads .era-end__list li b')].map(b => b.textContent),
     nextBtn: !!document.querySelector('[data-era-next]')
   }));
-  check('closing Era V ends the thread without a chapter ending', over.t.status === 'ended' && over.t.endingId === null && over.t.eraId === 'era-5');
-  check('the Era V end card stays on screen after closing, with both open leads', over.stillCard && /^Next, you will see/.test(over.next) && over.open.length === 2);
-  check('the end card names Era VI as an outline, not playable, and offers no Continue', /Era VI is an outline/.test(over.soon) && /outline/i.test(over.soon) && /not playable yet/i.test(over.soon) && /Distant Future/.test(over.soon) && !/Eras /.test(over.soon) && over.contHidden === true && over.nextBtn === false, over.soon + ' / ' + over.contHidden);
-  check('thread note points to Era VI as an outline', /Era VI is an outline/.test(over.note), over.note);
+  check('closing Era VI ends the thread without a chapter ending', over.t.status === 'ended' && over.t.endingId === null && over.t.eraId === 'era-6');
+  check('the Era VI end card stays on screen after closing, with all three open leads', over.stillCard && /^Next, you will see/.test(over.next) && over.open.length === 3);
+  check('the last card says the story now stands at its last choice, names the three endings plainly, and marks them not built', /stands at its last choice/i.test(over.soon) && /good outcome/i.test(over.soon) && /middle outcome/i.test(over.soon) && /bad outcome where humanity ends/i.test(over.soon) && /not built yet/i.test(over.soon) && !/Eras .*outline/i.test(over.soon), over.soon);
+  check('the last card offers no Continue that leads nowhere', over.contHidden === true && over.nextBtn === false, over.contHidden + ' / ' + over.nextBtn);
+  check('thread note says the story stands at its last choice', /last choice/i.test(over.note) && /complete and saved/i.test(over.note), over.note);
   await e.page.reload({ waitUntil: 'load' });
   await e.page.waitForFunction(() => window.WhatifGame && window.WhatifTimeline);
   await e.page.waitForTimeout(250);
   const back = await e.page.evaluate(() => ({ title: document.getElementById('storyTitle').textContent, card: !!document.querySelector('.era-end'), open: document.querySelectorAll('.era-end__leads .era-end__list li').length, t: window.WhatifGame.thread() }));
-  check('reload keeps the thread on the Era V end card', back.card && back.title === 'The Ledger of Wires and Networks' && back.t.status === 'ended' && back.t.endingId === null && back.open === 2, back.title);
+  check('reload keeps the thread on the Era VI end card', back.card && back.title === 'The Ledger of the Distant Future' && back.t.status === 'ended' && back.t.endingId === null && back.open === 3, back.title);
   check('era flow: no console or page errors', e.errors.length === 0, e.errors.slice(0, 3).join(' | '));
   await e.ctx.close();
 

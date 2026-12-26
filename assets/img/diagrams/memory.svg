@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-labelledby="mtT mtD">
+  <title id="mtT">The long memory</title>
+  <desc id="mtD">Diagram of a long archive hall with receding shelves: clay tablet, paper, tape and light-storage cells on the same shelf, and a thousand-year rule drawn along the floor.</desc>
+  <rect width="960" height="600" fill="#f2ead9"/>
+  <g fill="none" stroke="#1f1a15" stroke-width="2">
+    <rect x="40" y="70" width="880" height="460"/>
+    <path d="M90 160h560v300H90z" />
+    <path d="M90 235h560M90 310h560M90 385h560" stroke-width="1.4"/>
+    <path d="M90 160v300M370 160v300M650 160v300" stroke-width="1.4"/>
+    <path d="M650 160l200-60v300l-200 60M650 235l200-60M650 310l200-60M650 385l200-60" stroke-width="1.2"/>
+    <path d="M430 460v-70h90v70M455 460v-44h40v44" stroke-width="1.4"/>
+    <path d="M70 505h820M70 505l18-10M70 505l18 10M890 505l-18-10M890 505l-18 10" stroke-width="1.4"/>
+  </g>
+  <g fill="none" stroke="#8e2f1d" stroke-width="2.2">
+    <path d="M120 190h60v30h-60zM250 190h50v30h-50zM120 265h70v28h-70zM500 265h70v28h-70zM520 190h50v30h-50zM120 340h60v30h-60zM260 340h60v30h-60zM520 340h60v30h-60zM140 415h50v28h-50zM480 415h70v28h-70z"/>
+    <path d="M120 195h60M122 270h66M522 346h56"/>
+  </g>
+  <g font-family="Georgia, 'Times New Roman', serif" fill="#1f1a15">
+    <text x="80" y="44" font-size="24" font-style="italic">The long memory</text>
+    <text x="120" y="545" font-size="13" fill="#5b5247">one thousand years of records</text>
+    <text x="890" y="545" font-size="13" text-anchor="end" fill="#5b5247">kept, corrected, or opened?</text>
+    <text x="60" y="566" font-size="12" fill="#5b5247" letter-spacing="1">WHAT IF? DIAGRAM · FICTION</text>
+  </g>
+</svg>
