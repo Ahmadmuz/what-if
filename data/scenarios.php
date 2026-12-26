@@ -244,6 +244,7 @@ return [
                 'choices'   => [
                     [
                         'id'        => 'open',
+                        'image'     => 'lorrain-seaport-1648',
                         'label'     => 'Open the gates',
                         'hint'      => 'Wake the scribes. Carry the scrolls to the ships.',
                         'tag'       => 'Rescue',
@@ -256,6 +257,7 @@ return [
                     ],
                     [
                         'id'        => 'seal',
+                        'image'     => 'diagram-stone-door',
                         'label'     => 'Seal the doors',
                         'hint'      => 'Trust the stone. Let the fire burn itself out.',
                         'tag'       => 'Stone',
@@ -329,6 +331,7 @@ return [
                 'choices'   => [
                     [
                         'id'        => 'guard',
+                        'image'     => 'school-of-athens-1511',
                         'label'     => 'Send the students to guard her',
                         'hint'      => 'Stand between the mob and the teacher.',
                         'tag'       => 'Shield',
@@ -341,6 +344,7 @@ return [
                     ],
                     [
                         'id'        => 'harbour',
+                        'image'     => 'diagram-quiet-harbour',
                         'label'     => 'Move her to the harbour in secret',
                         'hint'      => 'Let the crowd find an empty chair. Keep her work alive in a quieter place.',
                         'tag'       => 'Exile',
@@ -417,6 +421,7 @@ return [
                 'choices'   => [
                     [
                         'id'        => 'trade',
+                        'image'     => 'diagram-copies-treaty',
                         'label'     => 'Offer a trade: copies for the keys',
                         'hint'      => 'Let the scribes copy every scroll in exchange for safe passage.',
                         'tag'       => 'Dialogue',
@@ -429,6 +434,7 @@ return [
                     ],
                     [
                         'id'        => 'hide',
+                        'image'     => 'piscina-mirabilis-1768',
                         'label'     => 'Hide the archive beneath the city',
                         'hint'      => 'Seal the scrolls in the cisterns. Tell the messenger there is nothing here.',
                         'tag'       => 'Hide',
@@ -510,6 +516,7 @@ return [
                 'choices'   => [
                     [
                         'id'        => 'spread',
+                        'image'     => 'euclid-ratdolt-1482',
                         'label'     => 'Send the diagrams to the press',
                         'hint'      => 'Share the machines with the world. Knowledge grows when it moves.',
                         'tag'       => 'Spread',
@@ -522,6 +529,7 @@ return [
                     ],
                     [
                         'id'        => 'keep',
+                        'image'     => 'diagram-hero-aeolipile',
                         'label'     => 'Keep them for the city',
                         'hint'      => 'Build in secret. Let Alexandria hold the advantage.',
                         'tag'       => 'Guard',

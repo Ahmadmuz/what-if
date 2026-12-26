@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-labelledby="haT haD">
+  <title id="haT">Hero's aeolipile, redrawn from his description</title>
+  <desc id="haD">Line drawing of a cauldron on a tripod with a sphere above it, two bent nozzles letting out steam, and curved arrows showing the sphere turning.</desc>
+  <rect width="960" height="600" fill="#f2ead9"/>
+  <g fill="none" stroke="#1f1a15" stroke-width="2.4" stroke-linejoin="round">
+    <path d="M330 250h300v90a150 150 0 0 1-300 0z"/>
+    <path d="M360 250h240" stroke-width="1.4"/>
+    <path d="M390 340l-60 150M570 340l60 150M480 340v150M350 490h260"/>
+    <path d="M480 250V132"/>
+    <circle cx="480" cy="132" r="66"/>
+    <path d="M480 66v132" stroke-width="1" opacity=".35"/>
+    <path d="M444 88l-26 30 14 18M516 88l26 30-14 18"/>
+    <path d="M300 182h74M300 182l-14-8M300 182l-14 8" stroke="#8e2f1d"/>
+    <path d="M660 156h-74M660 156l14-8M660 156l14 8" stroke="#8e2f1d"/>
+  </g>
+  <g fill="none" stroke="#8e2f1d" stroke-width="2.2">
+    <path d="M560 84c40-30 86 8 62 50"/>
+    <path d="M622 134l2-22M622 134l-20-6"/>
+    <path d="M418 40c30-16 62-8 78 10-26 2-34 12-40 28-10-14-22-24-38-38z" fill="#f2ead9"/>
+    <path d="M356 452c-8 14-8 26 0 38M400 456c-8 14-8 26 0 38M444 460c-8 14-8 26 0 38"/>
+  </g>
+  <g font-family="Georgia, 'Times New Roman', serif" fill="#1f1a15">
+    <text x="80" y="44" font-size="24" font-style="italic">Hero’s aeolipile, redrawn from his description</text>
+    <text x="328" y="326" font-size="15" text-anchor="end">cauldron of water</text>
+    <text x="632" y="326" font-size="15">fire below</text>
+    <text x="632" y="350" font-size="13" fill="#5b5247">steam rises through the pipe</text>
+    <text x="632" y="128" font-size="15">sphere turns</text>
+    <text x="632" y="152" font-size="13" fill="#5b5247">steam leaves by two bent nozzles</text>
+    <text x="150" y="558" font-size="12" fill="#5b5247" letter-spacing="1">WHAT IF? DIAGRAM · REDRAWING</text>
+  </g>
+</svg>

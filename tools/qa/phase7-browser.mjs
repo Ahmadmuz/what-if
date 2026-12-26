@@ -1,0 +1,258 @@
+/* WHAT IF? — Phase 7 browser checks: visuals, turning-point marker, threads,
+   save and resume, legacy migration, mobile layout, static mode.
+ *
+ *   BASE=http://127.0.0.1:8095 node tools/qa/phase7-browser.mjs        (PHP, no DB)
+ *   STATIC=1 BASE=http://127.0.0.1:8098 node tools/qa/phase7-browser.mjs (_site export)
+ *
+ * Run from a folder that has Playwright installed. Not loaded by the site.
+ */
+import { chromium } from 'playwright';
+
+const BASE = process.env.BASE || 'http://127.0.0.1:8095';
+const STATIC = process.env.STATIC === '1';
+const URL = STATIC ? BASE + '/scenario.html' : BASE + '/scenario.php?slug=alexandria';
+const results = [];
+function check(name, ok, detail) { results.push({ name, ok: !!ok, detail: detail === undefined ? '' : String(detail) }); }
+
+const browser = await chromium.launch({ args: ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage'] });
+
+async function open(vp, opts = {}) {
+  const ctx = await browser.newContext({ viewport: vp, reducedMotion: opts.reduced ? 'reduce' : 'no-preference', isMobile: !!opts.isMobile, hasTouch: !!opts.hasTouch });
+  const page = await ctx.newPage();
+  const errors = [];
+  const phpCalls = [];
+  page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+  page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  page.on('request', r => { if (/\.php(\?|$)/.test(r.url())) phpCalls.push(r.url().replace(BASE, '')); });
+  page.on('response', r => { if (r.status() >= 400) errors.push('http ' + r.status() + ' ' + r.url().replace(BASE, '')); });
+  return { ctx, page, errors, phpCalls };
+}
+async function idle(page) {
+  await page.waitForFunction(() => window.WhatifCine && !window.WhatifCine.isBusy(), null, { timeout: 9000 });
+  await page.waitForTimeout(150);
+}
+async function pick(page, pos) {
+  await page.locator('.choice').nth(pos).click();
+  await idle(page);
+}
+async function fresh(page) {
+  await page.goto(URL, { waitUntil: 'load' });
+  await page.waitForFunction(() => window.WhatifGame && window.WhatifTimeline);
+  await page.evaluate(() => { try { localStorage.clear(); } catch (e) {} });
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(() => window.WhatifGame && window.WhatifTimeline);
+  await page.waitForTimeout(200);
+}
+
+try {
+  /* ---------------- Desktop: visuals and mandatory marker ---------------- */
+  const d = await open({ width: 1280, height: 900 });
+  const page = d.page;
+  await fresh(page);
+
+  const era = await page.evaluate(() => [...document.querySelectorAll('#eraRuler .era')].map(li => ({
+    num: li.querySelector('.era__num').textContent.trim(),
+    title: li.querySelector('.era__title').textContent.trim(),
+    state: li.querySelector('.era__state').textContent.trim(),
+    current: li.classList.contains('is-current')
+  })));
+  check('era ruler shows 6 eras', era.length === 6, era.map(e => e.num).join(','));
+  check('era I is current and live', era[0].current && era[0].state === 'Live');
+  check('eras II and III are marked In preparation', era[1].state === 'In preparation' && era[2].state === 'In preparation');
+  check('eras IV to VI are outlined for a later phase', era.slice(3).every(e => e.state === 'Outlined for a later phase'));
+  const eraIText = await page.locator('#eraRuler .era').first().innerText();
+  check('era I shows its span 48 BC to 400 AD', /48 BC\s*–\s*400 AD/.test(eraIText), eraIText.replace(/\n/g, ' | '));
+
+  check('turning point badge is shown on a chapter decision', await page.locator('#storyTurning').isVisible() && (await page.locator('#storyTurning').textContent()).trim() === 'Turning point');
+  check('turning point note is shown', await page.locator('#turningNote').isVisible() && /cannot be skipped|Make a choice to continue/i.test(await page.locator('#turningNote').textContent()));
+
+  /* Every one of the 8 decisions has its own picture, loaded and sized. */
+  const seen = new Set();
+  const choiceInfo = [];
+  for (let i = 0; i < 4; i++) {
+    const info = await page.evaluate(async () => {
+      const out = [];
+      for (const b of document.querySelectorAll('.choice')) {
+        const im = b.querySelector('.choice__img');
+        if (!im) { out.push({ ok: false }); continue; }
+        if (!im.complete) await new Promise(r => { im.onload = r; im.onerror = r; setTimeout(r, 3000); });
+        const r = im.getBoundingClientRect();
+        out.push({
+          ok: im.naturalWidth > 0, src: im.getAttribute('src'), srcset: im.getAttribute('srcset') || '',
+          alt: im.getAttribute('alt') || '', w: im.getAttribute('width'), h: im.getAttribute('height'),
+          shownW: Math.round(r.width), shownH: Math.round(r.height),
+          cap: (b.querySelector('.choice__cap')?.textContent || '').trim(),
+          visualClass: b.classList.contains('choice--visual'),
+          label: b.querySelector('.choice__label')?.textContent.trim() || ''
+        });
+      }
+      return out;
+    });
+    choiceInfo.push(...info);
+    await pick(page, i === 3 ? 0 : (i % 2));
+  }
+  check('each decision shows two choice pictures', choiceInfo.length === 8 && choiceInfo.every(c => c.ok), JSON.stringify(choiceInfo.map(c => [c.ok, c.src])));
+  check('all 8 choice pictures are different', new Set(choiceInfo.map(c => c.src)).size === 8, choiceInfo.map(c => c.src).join(' | '));
+  check('choice pictures carry srcset, alt, width and height', choiceInfo.every(c => c.ok && c.srcset.length > 10 && (/480w/.test(c.srcset) || /\.svg$/.test(c.src)) && c.alt.length > 10 && Number(c.w) > 0 && Number(c.h) > 0), JSON.stringify(choiceInfo.map(c => [c.src, c.srcset.slice(0, 40)])));
+  check('choice pictures are visible on desktop', choiceInfo.every(c => c.shownW >= 100 && c.shownH >= 70), JSON.stringify(choiceInfo.map(c => [c.shownW, c.shownH])));
+  check('custom diagrams are captioned as diagrams', choiceInfo.filter(c => /Diagram/.test(c.cap) && !/Byzantine|Roman cistern|printed|Venice|Ratdolt/i.test(c.cap)).length >= 4, choiceInfo.map(c => c.cap).join(' | '));
+  check('real paintings state their date or maker', choiceInfo.some(c => /1648/.test(c.cap)) && choiceInfo.some(c => /1509/.test(c.cap)) && choiceInfo.some(c => /1768/.test(c.cap)) && choiceInfo.some(c => /1482/.test(c.cap)));
+
+  /* ---------------- Threads, endings, replay, resume ---------------- */
+  const st = await page.evaluate(() => ({
+    state: window.WhatifGame.state(), thread: window.WhatifGame.thread(), threads: window.WhatifGame.threads().length,
+    turningHidden: document.getElementById('storyTurning').hidden,
+    contHidden: document.getElementById('threadContinue').hidden,
+    note: document.getElementById('threadsNote').textContent,
+    panelHidden: document.getElementById('threadsPanel').hidden,
+    listCount: document.querySelectorAll('#threadsList .thread').length,
+    eraNow: document.querySelector('#eraRuler .era.is-current .era__num')?.textContent.trim()
+  }));
+  check('finishing Chapter I ends the thread on the same ending as the old flow', st.thread && st.thread.status === 'ended' && st.thread.endingId === st.state.endingId, JSON.stringify([st.thread && st.thread.endingId, st.state.endingId]));
+  check('ending seeds Era II facts in the thread', st.thread && Object.keys(st.thread.facts).some(k => k.startsWith('library.')));
+  check('turning marker is hidden on the ending screen', st.turningHidden === true);
+  check('saved threads panel appears with one thread', st.panelHidden === false && st.listCount === 1 && st.threads === 1);
+  check('Continue button is hidden until Era II content exists', st.contHidden === true);
+  check('thread note explains the next era is in preparation', /in preparation/i.test(st.note), st.note);
+
+  /* Replay starts a new thread and keeps the finished one. */
+  await page.locator('[data-action="replay"]').click();
+  await idle(page);
+  const afterReplay = await page.evaluate(() => ({ threads: window.WhatifGame.threads(), state: window.WhatifGame.state(), list: document.querySelectorAll('#threadsList .thread').length }));
+  check('Replay keeps the old thread and starts a second one', afterReplay.threads.length === 2 && afterReplay.list === 2 && afterReplay.state.choices.length === 0);
+  const endedId = st.thread.id;
+  check('the finished thread still holds its ending', afterReplay.threads.some(t => t.id === endedId && t.status === 'ended'));
+
+  await pick(page, 0);
+  await pick(page, 1);
+  check('the new thread saves after two decisions', await page.evaluate(() => window.WhatifGame.thread().decisions['alex-48'] && window.WhatifGame.thread().decisions['alex-415']));
+
+  /* Reload: the active thread resumes. */
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForFunction(() => window.WhatifGame && window.WhatifTimeline);
+  await page.waitForTimeout(250);
+  const resumed = await page.evaluate(() => ({
+    st: window.WhatifGame.state(), t: window.WhatifGame.thread(), v1: JSON.parse(localStorage.getItem('whatif.timeline.alexandria.v1') || 'null'),
+    threads: window.WhatifGame.threads().length
+  }));
+  check('reload resumes the active thread at the same scene', resumed.st.choices.length === 2 && resumed.t && resumed.t.sceneId === 'alex-642' && resumed.st.endingId === null);
+  check('the old v1 key is still written', resumed.v1 && resumed.v1.v === 2 && Array.isArray(resumed.v1.ids) && resumed.v1.ids.length === 2);
+  check('both threads are still listed after reload', resumed.threads === 2);
+
+  /* Resume the finished thread from the list. */
+  await page.locator('#threadsList .thread').filter({ hasText: 'The City of the Mind' }).first().click();
+  await idle(page);
+  const backToOld = await page.evaluate(() => ({ st: window.WhatifGame.state(), t: window.WhatifGame.thread() }));
+  check('selecting a saved thread restores its ending and choices', backToOld.t.id === endedId && backToOld.st.choices.length === 4 && backToOld.st.endingId === 'city-of-mind');
+
+  /* Delete the other (non-active) thread. */
+  const beforeDel = await page.evaluate(() => ({ n: window.WhatifGame.threads().length, active: window.WhatifGame.thread().id }));
+  await page.locator('#threadsList .thread__del').first().click();
+  await page.waitForTimeout(150);
+  const afterDel = await page.evaluate(() => ({ n: window.WhatifGame.threads().length, active: window.WhatifGame.thread().id }));
+  check('a non-active thread can be deleted without touching the active one', afterDel.n === beforeDel.n - 1 && afterDel.active === beforeDel.active, JSON.stringify([beforeDel, afterDel]));
+  check('no console or page errors on the main flow', d.errors.length === 0, d.errors.slice(0, 3).join(' | '));
+  const apiCalls = d.phpCalls.filter(u => u.startsWith('/api/'));
+  check('no thread API request went out while signed out', apiCalls.every(u => u.startsWith('/api/timeline.php') || u.startsWith('/api/auth.php')), apiCalls.join(','));
+  await d.ctx.close();
+
+  /* ---------------- Old save migrated on load ---------------- */
+  const m = await open({ width: 1280, height: 900 }, { reduced: true });
+  await m.page.goto(URL, { waitUntil: 'load' });
+  await m.page.waitForFunction(() => window.WhatifGame && window.WhatifTimeline);
+  await m.page.evaluate(() => {
+    localStorage.clear();
+    localStorage.setItem('whatif.timeline.alexandria.v1', JSON.stringify({ v: 2, ids: ['open', 'guard', 'trade', 'spread'] }));
+  });
+  await m.page.reload({ waitUntil: 'load' });
+  await m.page.waitForFunction(() => window.WhatifGame && window.WhatifTimeline);
+  await m.page.waitForTimeout(250);
+  const mig = await m.page.evaluate(() => ({ st: window.WhatifGame.state(), t: window.WhatifGame.thread(), threads: window.WhatifGame.threads().length }));
+  check('an old v1 save loads with no loss', mig.st.choices.length === 4 && mig.st.endingId === 'city-of-mind' && mig.st.knowledge === 7, JSON.stringify(mig.st));
+  check('an old v1 save creates one migrated thread with the same ending', mig.threads === 1 && mig.t && mig.t.status === 'ended' && mig.t.endingId === 'city-of-mind');
+  await m.ctx.close();
+
+  /* ---------------- Corrupt save and the 12-thread cap ---------------- */
+  const c = await open({ width: 1280, height: 900 }, { reduced: true });
+  await c.page.goto(URL, { waitUntil: 'load' });
+  await c.page.waitForFunction(() => window.WhatifGame && window.WhatifTimeline);
+  await c.page.evaluate(() => {
+    localStorage.clear();
+    localStorage.setItem('whatif.threads.v1', JSON.stringify({ v: 1, active: 't-broken-0001', ids: ['t-broken-0001'] }));
+    localStorage.setItem('whatif.thread.t-broken-0001', '{"v":2,"id":"t-broken-0001","facts":{"made.up":true}}');
+  });
+  await c.page.reload({ waitUntil: 'load' });
+  await c.page.waitForFunction(() => window.WhatifGame && window.WhatifTimeline);
+  await c.page.waitForTimeout(200);
+  check('a corrupt saved thread is ignored and the page still works', await c.page.locator('.choice').count() === 2 && c.errors.length === 0, c.errors.join(' | '));
+  await c.page.evaluate(() => {
+    const TL = window.WhatifTimeline, P = window.WHATIF_TIMELINE;
+    localStorage.clear();
+    const ids = [];
+    for (let i = 0; i < 12; i++) {
+      const t = TL.create(P, { name: 'Cap ' + i, id: 't-cap-' + String(100000 + i) });
+      localStorage.setItem('whatif.thread.' + t.id, TL.serialize(t));
+      ids.push(t.id);
+    }
+    localStorage.setItem('whatif.threads.v1', JSON.stringify({ v: 1, active: ids[0], ids }));
+  });
+  await c.page.reload({ waitUntil: 'load' });
+  await c.page.waitForFunction(() => window.WhatifGame && window.WhatifTimeline);
+  await c.page.waitForTimeout(200);
+  check('12 saved threads are listed', await c.page.locator('#threadsList .thread').count() === 12);
+  await c.page.locator('#threadNew').click();
+  await c.page.waitForTimeout(600);
+  check('a 13th thread is refused in the browser with a clear note', await c.page.evaluate(() => window.WhatifGame.threads().length === 12) && /You have 12 saved threads/.test(await c.page.locator('#threadsNote').innerText()), await c.page.locator('#threadsNote').innerText());
+  await c.ctx.close();
+
+  /* ---------------- Mobile: visuals fit and nothing overflows ---------------- */
+  const mob = await open({ width: 390, height: 844, isMobile: true, hasTouch: true }, { reduced: true });
+  await fresh(mob.page);
+  const mInfo = await mob.page.evaluate(async () => {
+    const imgs = [...document.querySelectorAll('.choice__img')];
+    for (const im of imgs) if (!im.complete) await new Promise(r => { im.onload = r; im.onerror = r; setTimeout(r, 3000); });
+    return {
+      overflow: document.documentElement.scrollWidth - window.innerWidth,
+      imgs: imgs.map(im => { const r = im.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), im.naturalWidth]; }),
+      eraOverflow: document.getElementById('eraRuler').scrollWidth - document.getElementById('eraRuler').clientWidth,
+      labelSize: parseFloat(getComputedStyle(document.querySelector('.choice__label')).fontSize),
+      srcs: imgs.map(im => im.currentSrc || im.src)
+    };
+  });
+  check('phone: no horizontal overflow with choice pictures', mInfo.overflow <= 1, mInfo.overflow);
+  check('phone: the era ruler fits', mInfo.eraOverflow <= 1, mInfo.eraOverflow);
+  check('phone: choice pictures are full width and loaded', mInfo.imgs.length === 2 && mInfo.imgs.every(i => i[0] >= 240 && i[1] >= 120 && i[2] > 0), JSON.stringify(mInfo.imgs));
+  check('phone: choice text stays readable', mInfo.labelSize >= 20, mInfo.labelSize);
+  check('phone: the 480 px copy is used for bitmap choice cards', mInfo.srcs.some(s => /-480\.jpg/.test(s)) && mInfo.srcs.filter(s => !/\.svg/.test(s)).every(s => /-480\.jpg/.test(s)), mInfo.srcs.join(' | '));
+  check('phone: no console or page errors', mob.errors.length === 0, mob.errors.slice(0, 2).join(' | '));
+  await mob.ctx.close();
+
+  /* ---------------- Static export ---------------- */
+  if (STATIC) {
+    const s = await open({ width: 1280, height: 900 }, { reduced: true });
+    await fresh(s.page);
+    const api = await s.page.evaluate(() => ({ api: window.WHATIF_API, threads: window.WHATIF_API_THREADS, signed: window.WHATIF_SIGNED_IN, csrf: typeof window.WHATIF_CSRF }));
+    check('static: WHATIF_API is null and threads API is null', api.api === null && api.threads === null && api.signed === false);
+    await pick(s.page, 0);
+    await pick(s.page, 1);
+    const midNote = await s.page.locator('#threadsNote').innerText();
+    check('static: note says browser only while the thread is in progress', /browser only/i.test(midNote), midNote);
+    await pick(s.page, 0);
+    await pick(s.page, 1);
+    const end = await s.page.evaluate(() => ({ t: window.WhatifGame.thread() }));
+    check('static: threads are saved in the browser and reach an ending', end.t && end.t.status === 'ended' && end.t.milestones.length === 1, JSON.stringify(end.t));
+    check('static: zero PHP requests', s.phpCalls.length === 0, s.phpCalls.join(',') + ' ' + s.errors.join(' | '));
+    await s.ctx.close();
+  }
+} catch (err) {
+  check('script completed', false, err && err.message ? err.message : String(err));
+}
+
+await browser.close();
+let failed = 0;
+for (const r of results) {
+  if (!r.ok) { failed++; console.log('FAIL ' + r.name + (r.detail ? ' :: ' + r.detail : '')); }
+  else console.log('ok   ' + r.name);
+}
+console.log(`\nPhase 7 browser (${STATIC ? 'static' : 'PHP'}): ${results.length - failed}/${results.length} passed`);
+process.exit(failed ? 1 : 0);

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-labelledby="qhT qhD">
+  <title id="qhT">A quiet house by the harbour</title>
+  <desc id="qhD">Plan drawing of a harbour at night: the sea, a quay, the lighthouse, city blocks and one marked house reached by a dashed path.</desc>
+  <rect width="960" height="600" fill="#f2ead9"/>
+  <g fill="none" stroke="#1f1a15" stroke-width="2">
+    <rect x="40" y="70" width="880" height="460"/>
+    <path d="M40 470c140-40 260 20 400-10s260-60 480-10" />
+    <path d="M70 420h300l40-60h100l60 60h180"/>
+  </g>
+  <g stroke="#1f1a15" stroke-width="1.4" fill="#e6dcc6">
+    <rect x="86" y="120" width="76" height="46"/><rect x="180" y="120" width="100" height="46"/>
+    <rect x="300" y="140" width="60" height="70"/><rect x="90" y="190" width="76" height="60"/>
+    <rect x="184" y="190" width="60" height="60"/>
+  </g>
+  <g fill="none" stroke="#1f1a15" stroke-width="2">
+    <path d="M640 420l26-96h24l26 96M653 324h30"/>
+    <path d="M420 120h96v64h-96z" fill="#f2ead9"/>
+    <path d="M420 120l48-28 48 28"/>
+  </g>
+  <path d="M690 424c-20 12-42 0-64 8s-40 6-58 0-38 4-50-2" fill="none" stroke="#8e2f1d" stroke-width="2" stroke-dasharray="7 6"/>
+  <path d="M468 184c-10 40 14 70-8 110s-22 60 10 84" fill="none" stroke="#8e2f1d" stroke-width="2" stroke-dasharray="4 6" opacity=".55"/>
+  <circle cx="616" cy="470" r="3.5" fill="#1f1a15"/><circle cx="560" cy="492" r="3.5" fill="#1f1a15"/><circle cx="720" cy="484" r="3.5" fill="#1f1a15"/>
+  <g font-family="Georgia, 'Times New Roman', serif" fill="#1f1a15">
+    <text x="80" y="44" font-size="24" font-style="italic">A quiet house by the harbour</text>
+    <text x="86" y="106" font-size="13" fill="#5b5247" letter-spacing="1">THE CITY</text>
+    <text x="468" y="110" font-size="14" text-anchor="middle">quiet house</text>
+    <text x="676" y="306" font-size="14" text-anchor="middle">Pharos</text>
+    <text x="742" y="500" font-size="15" fill="#5b5247">Great Harbour</text>
+    <text x="150" y="510" font-size="12" fill="#5b5247" letter-spacing="1">WHAT IF? DIAGRAM · FICTION</text>
+  </g>
+</svg>

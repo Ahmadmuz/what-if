@@ -89,3 +89,20 @@ New modules in Phase 4:
 - Local server: `http://127.0.0.1:8099/` is already running. If it is not, start your own on another port (`php -S 127.0.0.1:80XX -t "/Users/muzamel/Desktop/website test 3"`).
 - No Node, no Python. Use headless Chrome with the DevTools protocol or plain `curl` + `php -l`. Put scratch files under `/tmp/<your-agent>/`, not in the repo.
 - Do not touch `data/scenarios.php`, `scenario.php`, `credits.php`, `README.md`. Report any change you need in those files in your final report so the lead can apply it.
+
+---
+
+## Phase 7 additions (The Living History Project)
+
+Read `docs/phase7-plan.md` for the full data contract. Short version:
+
+- **Timeline engine**: `assets/js/timeline.js` exposes `window.WhatifTimeline`. It is pure: no DOM, no storage, no network. Every function takes the content pack (`window.WHATIF_TIMELINE`) and a thread document and returns a new thread document (or null when refused).
+- **Scene kinds**: `turning` (mandatory; `canSkip()` is false, `skip()` and `acknowledge()` refuse it), `discovery` (optional; may be skipped), `chapter-end` (acknowledged, ends the era).
+- **Thread document** (v2): `{v:2, id, slug, name, eraId, sceneId, status, endingId, decisions, facts, vars, world, ack, milestones, createdAt, updatedAt}`. Limits: 12 threads, 64 KB each.
+- **Storage keys**: `whatif.threads.v1` (index `{v:1, active, ids}`), `whatif.thread.<id>` (one thread document). Old keys `whatif.timeline.<slug>.v1` and `whatif.history.<slug>.v1` are unchanged and still written.
+- **Globals from `scenario.php`**: `WHATIF_IMAGES` (register subset), `WHATIF_TIMELINE` (content pack), `WHATIF_API_THREADS` and `WHATIF_SIGNED_IN` (PHP only; both null/false in the static export).
+- **`WhatifGame` additions**: `thread()`, `threads()`, `resume(id)`, `newThread()`, `continueEra()`. Existing `version`, `preview`, `state`, `history` are unchanged.
+- **Choice ids** are scene-scoped: `<sceneId>.<short>` (for example `alex-48.open`). Never key a choice by its bare old id.
+- **Images**: every picture is registered in `data/image-register.php`; `choice.image` and plate `src` must exist there. Bitmap variants live in `assets/img/history/v/` and are made with `tools/image-variants.php`.
+- **CSS**: `assets/css/timeline.css` owns the era ruler, saved threads, turning-point marker and choice pictures. Tokens are not redefined. Square corners, hairlines, no shadows, no glow, no gradients, no new motion.
+- **Backend**: `api/threads.php` (CSRF first on POST, signed-in only, ownership by `user_id`, table `threads`). It validates names through `whatif_thread_clean()` and never runs the rules.

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-labelledby="sdT sdD">
+  <title id="sdT">Sealing the doors: a section through the Library wall</title>
+  <desc id="sdD">A thick stone wall divides scroll shelves on the left from a doorway and a fire on the right. Labelled diagram made for this project.</desc>
+  <rect width="960" height="600" fill="#f2ead9"/>
+  <g fill="none" stroke="#1f1a15" stroke-width="2">
+    <rect x="40" y="70" width="880" height="460"/>
+    <rect x="470" y="70" width="150" height="460" fill="#e6dcc6"/>
+    <rect x="500" y="80" width="100" height="440" fill="#f2ead9"/>
+    <path d="M500 150h100M500 230h100M500 310h100M500 390h100M500 470h100"/>
+    <path d="M520 120h60M520 200h60M520 280h60M520 360h60M520 440h60" stroke-width="3"/>
+    <path d="M500 520v-440"/>
+  </g>
+  <g fill="none" stroke="#8e2f1d" stroke-width="2.4">
+    <path d="M612 170l-18 24 14 18-20 22 16 20-12 24"/>
+    <path d="M650 220l22 26-14 22 20 26-12 22"/>
+    <path d="M690 300l14 70M700 330l18 12M690 350l20 10"/>
+  </g>
+  <g fill="#8e2f1d">
+    <circle cx="640" cy="280" r="3"/><circle cx="670" cy="250" r="3"/><circle cx="700" cy="390" r="3"/><circle cx="660" cy="420" r="3"/>
+  </g>
+  <g font-family="Georgia, 'Times New Roman', serif" fill="#1f1a15">
+    <text x="80" y="44" font-size="24" font-style="italic">A section through the Library wall</text>
+    <text x="150" y="150" font-size="17">Scroll shelves</text>
+    <text x="150" y="174" font-size="13" fill="#5b5247">kept behind the stone</text>
+    <text x="455" y="560" font-size="14" text-anchor="middle">stone wall</text>
+    <text x="700" y="150" font-size="17">Fire in the harbour</text>
+    <text x="700" y="174" font-size="13" fill="#5b5247">embers on the wind</text>
+    <text x="150" y="500" font-size="12" fill="#5b5247" letter-spacing="1">WHAT IF? DIAGRAM · FICTION</text>
+  </g>
+</svg>

@@ -36,7 +36,7 @@ require __DIR__ . '/includes/header.php';
 
             <figure class="masthead__plate" data-reveal style="--rd:120ms">
                 <div class="frame">
-                    <img src="assets/img/history/library-alexandria-corven.jpg" width="1072" height="1090" alt="Engraving of a columned reading room in the ancient Library of Alexandria, with scholars and scrolls.">
+                    <img src="assets/img/history/library-alexandria-corven.jpg" srcset="assets/img/history/v/library-alexandria-corven-480.jpg 480w, assets/img/history/v/library-alexandria-corven-960.jpg 960w, assets/img/history/library-alexandria-corven.jpg 1278w" sizes="(max-width: 900px) 92vw, 440px" width="1278" height="1300" alt="Engraving of a columned reading room in the ancient Library of Alexandria, with scholars and scrolls.">
                 </div>
                 <figcaption>
                     <span class="cap-kind">Reconstruction · 19th century</span>
@@ -157,7 +157,7 @@ require __DIR__ . '/includes/header.php';
 
             <figure class="band__plate" data-reveal style="--rd:140ms">
                 <div class="band__frame">
-                    <img src="assets/img/history/galle-pharos-1572.jpg" width="1920" height="1594" loading="lazy" decoding="async" alt="Engraving of the Lighthouse of Alexandria: a tall tiered tower on a small island, with ships on the water in front.">
+                    <img src="assets/img/history/galle-pharos-1572.jpg" srcset="assets/img/history/v/galle-pharos-1572-480.jpg 480w, assets/img/history/v/galle-pharos-1572-960.jpg 960w, assets/img/history/galle-pharos-1572.jpg 1300w" sizes="(max-width: 900px) 92vw, 520px" width="1300" height="1079" loading="lazy" decoding="async" alt="Engraving of the Lighthouse of Alexandria: a tall tiered tower on a small island, with ships on the water in front.">
                 </div>
                 <figcaption>
                     <span class="cap-kind">Reconstruction · 1572</span>

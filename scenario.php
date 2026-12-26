@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/includes/bootstrap.php';
 require_once __DIR__ . '/includes/art.php';
+require_once __DIR__ . '/includes/timeline.php';
 
 $slug     = (string) ($_GET['slug'] ?? 'alexandria');
 $scenario = whatif_scenario($slug);
@@ -29,14 +30,20 @@ if (!$isPlay) {
 $pageTitle = $scenario['title'] . ' — WHAT IF?';
 $active    = 'scenarios';
 $bodyClass = 'page-scenario';
-$extraCss  = ['css/scenario.css', 'css/map.css', 'css/cine.css'];
-$extraJs   = ['js/core.js', 'js/narration.js', 'js/map.js', 'js/cine.js', 'js/scenario.js'];
+$extraCss  = ['css/scenario.css', 'css/map.css', 'css/cine.css', 'css/timeline.css'];
+$extraJs   = ['js/core.js', 'js/narration.js', 'js/map.js', 'js/cine.js', 'js/timeline.js', 'js/scenario.js'];
 $inlineJs  = 'window.WHATIF_SCENARIO = ' . whatif_json($scenario) . ';'
-           . 'window.WHATIF_API = ' . (whatif_is_static() ? 'null' : whatif_json('api/timeline.php?scenario=' . rawurlencode($slug))) . ';';
+           . 'window.WHATIF_API = ' . (whatif_is_static() ? 'null' : whatif_json('api/timeline.php?scenario=' . rawurlencode($slug))) . ';'
+           . 'window.WHATIF_IMAGES = ' . whatif_json(whatif_images_public()) . ';'
+           . 'window.WHATIF_TIMELINE = ' . whatif_json(whatif_timeline_pack()) . ';';
 /* CSRF token for the timeline sync (never emitted in the static export). */
 if (!whatif_is_static()) {
     require_once __DIR__ . '/includes/auth.php';
     $inlineJs .= 'window.WHATIF_CSRF = ' . whatif_json(whatif_csrf_token()) . ';';
+    $inlineJs .= 'window.WHATIF_API_THREADS = ' . whatif_json('api/threads.php') . ';';
+    $inlineJs .= 'window.WHATIF_SIGNED_IN = ' . (whatif_current_user() !== null ? 'true' : 'false') . ';';
+} else {
+    $inlineJs .= 'window.WHATIF_API_THREADS = null; window.WHATIF_SIGNED_IN = false;';
 }
 
 /** Format a period range for the "who held Alexandria" strip. */
@@ -89,6 +96,7 @@ $pSpan = max(1, (int) $pEnd - (int) $pStart);
                     <span class="story__sep" aria-hidden="true">/</span>
                     <span class="story__place" id="storyPlace">Alexandria, Egypt</span>
                     <span class="story__chapter" id="storyChapter">Decision 1 of 4</span>
+                    <span class="story__turning" id="storyTurning" hidden>Turning point</span>
                 </p>
                 <h1 class="story__title" id="storyTitle" tabindex="-1">Fire in the Harbour</h1>
                 <p class="story__realm" id="storyRealm"><span class="story__realm-ic" aria-hidden="true"><?= icon('crown') ?></span><span id="storyRealmText"></span></p>
@@ -134,6 +142,8 @@ $pSpan = max(1, (int) $pEnd - (int) $pStart);
                 <span class="meter__bar" id="meterBar" aria-hidden="true"></span>
                 <span class="meter__val" id="meterVal">0</span>
             </div>
+
+            <p class="turning-note" id="turningNote" hidden><span class="turning-note__k">Turning point</span> This decision moves your thread forward. Make a choice to continue.</p>
 
             <div class="choices" id="choices" aria-label="Your decision"></div>
 
@@ -191,6 +201,26 @@ $pSpan = max(1, (int) $pEnd - (int) $pStart);
             <?php endforeach; ?>
         </ol>
         <p class="realm-strip__info" id="realmInfo" aria-live="polite">Standard chronology: Britannica; UCL Digital Egypt; The Met. After 642 the capital moved to Fustat, then Cairo — Alexandria stayed a port.</p>
+    </section>
+
+    <!-- ============ THE LIVING TIMELINE: ERAS AND SAVED THREADS ============ -->
+    <section class="era-panel wrap" id="eraPanel" aria-labelledby="eraTitle">
+        <div class="era-panel__head">
+            <div>
+                <p class="kicker" id="eraTitle">The living timeline</p>
+                <p class="era-panel__sub">One thread can cross six eras, from 48 BC to the distant future. Your choices set the facts that later eras read.</p>
+            </div>
+        </div>
+        <ol class="era-ruler" id="eraRuler" aria-label="Historical eras"></ol>
+        <div class="threads" id="threadsPanel" hidden>
+            <p class="threads__label">Your threads</p>
+            <ul class="threads__list" id="threadsList"></ul>
+            <div class="threads__actions">
+                <button type="button" class="btn btn--ghost btn--sm" id="threadNew"><span>Begin a new thread</span></button>
+                <button type="button" class="btn btn--ink btn--sm" id="threadContinue" hidden><span>Continue into the next era</span><?= icon('arrow') ?></button>
+            </div>
+            <p class="threads__note" id="threadsNote"></p>
+        </div>
     </section>
 
     <!-- ============ BRANCHING TREE ============ -->

@@ -34,6 +34,12 @@
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   var narrator = window.WhatifNarrator || null;
   var snd = window.WhatifSound || null;
+  var IMG = window.WHATIF_IMAGES || {};
+  var PACK = window.WHATIF_TIMELINE || null;
+  var TL = window.WhatifTimeline || null;
+  var THREADS_KEY = 'whatif.threads.v1';
+  var THREAD_PREFIX = 'whatif.thread.';
+  var MAX_THREADS = (PACK && PACK.limits && PACK.limits.maxThreads) || 12;
 
   function sound(name) {
     if (snd && typeof snd[name] === 'function') {
@@ -100,7 +106,15 @@
     narrReplay: $('#narrReplay'),
     narrVoice: $('#narrVoice'),
     narrRate: $('#narrRate'),
-    narrNote: $('#narrNote')
+    narrNote: $('#narrNote'),
+    turning: $('#storyTurning'),
+    turningNote: $('#turningNote'),
+    eraRuler: $('#eraRuler'),
+    threadsPanel: $('#threadsPanel'),
+    threadsList: $('#threadsList'),
+    threadNew: $('#threadNew'),
+    threadContinue: $('#threadContinue'),
+    threadsNote: $('#threadsNote')
   };
 
   var mapHintDefault = el.mapHint ? el.mapHint.textContent : '';
@@ -464,10 +478,29 @@
     el.meterVal.textContent = signed(k);
   }
 
+  /* The image register entry for a plate (matched by file path). */
+  function imgFor(src) {
+    for (var k in IMG) {
+      if (Object.prototype.hasOwnProperty.call(IMG, k) && (IMG[k].file === src || IMG[k].src === src)) return IMG[k];
+    }
+    return null;
+  }
+
+  /* One responsive <img> from the register. Returns '' when the image is unknown. */
+  function imgTag(id, cls, sizes) {
+    var m = IMG[id];
+    if (!m) return '';
+    return '<img class="' + esc(cls) + '" src="' + esc(m.src) + '" srcset="' + esc(m.srcset) + '" sizes="' + esc(sizes || '100vw') + '" width="' + m.w + '" height="' + m.h + '" alt="' + esc(m.alt) + '" loading="lazy" decoding="async" style="object-position:' + esc(m.crop || '50% 50%') + '">';
+  }
+
   function renderPlate(p) {
     if (!p || !p.src) return '';
+    var m = imgFor(p.src);
+    var attrs = m
+      ? ' srcset="' + esc(m.srcset) + '" sizes="(max-width: 900px) 92vw, 560px" width="' + m.w + '" height="' + m.h + '"'
+      : '';
     return '<figure class="plate">'
-      + '<div class="plate__frame"><img src="' + esc(p.src) + '" alt="' + esc(p.alt || '') + '" loading="eager" decoding="async"></div>'
+      + '<div class="plate__frame"><img src="' + esc(p.src) + '"' + attrs + ' alt="' + esc(p.alt || '') + '" loading="eager" decoding="async"></div>'
       + '<figcaption class="plate__cap">'
       + '<span class="plate__kind">' + esc(p.kind || '') + '</span>'
       + '<span class="plate__title">' + (p.title || '') + '</span>'
@@ -629,14 +662,31 @@
     if (el.facts) el.facts.innerHTML = renderFacts(d);
     el.note.innerHTML = renderNote(d);
 
+    /* Turning-point marker: data only. Every Chapter I decision is a turning point. */
+    var isTurning = false;
+    if (cur.kind === 'node' && PACK && PACK.scenes) {
+      for (var pi = 0; pi < PACK.scenes.length; pi++) {
+        var ps = PACK.scenes[pi];
+        if (ps.chapter && ps.node === cur.index) { isTurning = ps.kind === 'turning'; break; }
+      }
+    }
+    if (el.turning) el.turning.hidden = !isTurning;
+    if (el.turningNote) el.turningNote.hidden = !isTurning;
+
     if (cur.kind === 'node') {
       var html = '<p class="choices__label">What do you do?</p>';
       d.choices.forEach(function (c, idx) {
         var delta = typeof c.knowledge === 'number' ? c.knowledge : 0;
-        html += '<button type="button" class="choice" data-pos="' + idx + '" data-delta="' + delta + '">'
-          + '<span class="choice__key" aria-hidden="true">' + (idx === 0 ? 'A' : 'B') + '</span>'
-          + '<span class="choice__glyph" aria-hidden="true">' + ic(c.icon || 'arrow') + '</span>'
-          + '<span class="choice__body">'
+        var im = c.image && IMG[c.image] ? IMG[c.image] : null;
+        html += '<button type="button" class="choice' + (im ? ' choice--visual' : '') + '" data-pos="' + idx + '" data-delta="' + delta + '">'
+          + '<span class="choice__key" aria-hidden="true">' + (idx === 0 ? 'A' : 'B') + '</span>';
+        if (im) {
+          html += '<span class="choice__media">' + imgTag(c.image, 'choice__img', '(max-width: 720px) 86vw, 150px')
+            + '<span class="choice__cap">' + esc(im.kind) + (im.sketch ? '' : ' · ' + esc(im.by)) + '</span></span>';
+        } else {
+          html += '<span class="choice__glyph" aria-hidden="true">' + ic(c.icon || 'arrow') + '</span>';
+        }
+        html += '<span class="choice__body">'
           + '<span class="choice__label">' + esc(c.label) + '</span>'
           + '<span class="choice__hint">' + esc(c.hint) + '</span>'
           + '</span>'
@@ -1274,6 +1324,7 @@
     renderRealmStrip();
     renderTree(entering);
     renderLog();
+    renderThreads();
     saveState();
     syncRemote();
   }
@@ -1431,6 +1482,7 @@
       swap: function () {
         state.choices.push(makeRecord(cur.index, pos));
         pendingRunRecord = willEnd;
+        threadMirror();
         renderAll(true);
       },
       done: function () {
@@ -1457,6 +1509,7 @@
       swap: function () {
         pendingRunRecord = false;
         state.choices = state.choices.slice(0, index);
+        threadMirror();
         renderAll(true);
       },
       done: afterSwap
@@ -1476,6 +1529,7 @@
       swap: function () {
         pendingRunRecord = false;
         state.choices = [];
+        threadStart();
         renderAll(true);
       },
       done: afterSwap
@@ -1483,9 +1537,287 @@
   }
 
   /* ---------------------------------------------------------------------
+     Living timeline: saved threads (Phase 7)
+     - The engine (assets/js/timeline.js) is pure. This block only stores
+       threads in localStorage (and, when signed in on PHP, api/threads.php).
+     - Chapter I keeps its old state and old keys. After every state change
+       the active thread is rebuilt from the four Chapter I decisions, so the
+       thread, the save and the ending can never disagree.
+     --------------------------------------------------------------------- */
+  var tIndex = { active: null, ids: [] };
+  var tPulled = false;
+  var tNotice = '';
+
+  function tEnabled() { return !!(TL && PACK && TL.create && PACK.scenes && PACK.scenes.length); }
+
+  function tReadIndex() {
+    try {
+      var raw = window.localStorage.getItem(THREADS_KEY);
+      var d = raw ? JSON.parse(raw) : null;
+      var ids = d && Array.isArray(d.ids) ? d.ids.filter(function (x) { return TL.validId(x); }) : [];
+      tIndex = { active: d && TL.validId(d.active) ? d.active : (ids[0] || null), ids: ids.slice(0, MAX_THREADS) };
+    } catch (err) { tIndex = { active: null, ids: [] }; }
+  }
+  function tWriteIndex() {
+    try { window.localStorage.setItem(THREADS_KEY, JSON.stringify({ v: 1, active: tIndex.active, ids: tIndex.ids })); } catch (err) { /* storage blocked */ }
+  }
+  function tLoad(id) {
+    try {
+      var raw = window.localStorage.getItem(THREAD_PREFIX + id);
+      return raw ? TL.parse(PACK, raw) : null;
+    } catch (err) { return null; }
+  }
+  function tStore(t) {
+    if (!t || !TL.validate(PACK, t)) return false;
+    try { window.localStorage.setItem(THREAD_PREFIX + t.id, TL.serialize(t)); return true; } catch (err) { return false; }
+  }
+  function tAll() {
+    var out = [];
+    tIndex.ids.forEach(function (id) { var t = tLoad(id); if (t) out.push(t); });
+    out.sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
+    return out;
+  }
+  function tActive() { return tIndex.active ? tLoad(tIndex.active) : null; }
+
+  /* Rebuild a thread from Chapter I decision records (never mutates `base`). */
+  function tBuild(base, records) {
+    if (!base && tIndex.ids.length >= MAX_THREADS) return null;
+    var t = TL.create(PACK, {
+      id: base ? base.id : undefined,
+      name: base ? base.name : 'Thread ' + (tIndex.ids.length + 1),
+      now: Date.now()
+    });
+    if (base) t.createdAt = base.createdAt;
+    for (var i = 0; i < records.length; i++) {
+      var r = records[i], sc = null;
+      for (var j = 0; j < PACK.scenes.length; j++) {
+        if (PACK.scenes[j].chapter && PACK.scenes[j].node === r.node) { sc = PACK.scenes[j]; break; }
+      }
+      if (!sc) { t = null; break; }
+      var cid = null;
+      sc.choices.forEach(function (c) { if (c.oldId === r.id) cid = c.id; });
+      if (!cid) { t = null; break; }
+      t = TL.choose(PACK, t, cid, Date.now() - (records.length - i));
+      if (!t) break;
+    }
+    if (!t) return null;
+    if (t.status === 'ended' && t.endingId) {
+      for (var e = 0; e < (PACK.endings || []).length; e++) {
+        if (PACK.endings[e].id === t.endingId) t.name = String(PACK.endings[e].title).slice(0, 60);
+      }
+    }
+    t.updatedAt = Date.now();
+    return t;
+  }
+
+  function threadMirror() {
+    if (!tEnabled()) return;
+    var cur = tActive();
+    var t = tBuild(cur, state.choices);
+    if (!t) return;
+    if (tIndex.ids.indexOf(t.id) < 0) tIndex.ids.push(t.id);
+    tIndex.active = t.id;
+    tStore(t);
+    tWriteIndex();
+    tRemoteSave(t);
+  }
+
+  function threadStart() {
+    if (!tEnabled()) return;
+    if (tIndex.ids.length >= MAX_THREADS) {
+      tNotice = 'You have ' + MAX_THREADS + ' saved threads. Delete one to begin another.';
+      renderThreads();
+      return;
+    }
+    tNotice = '';
+    var t = TL.create(PACK, { name: 'Thread ' + (tIndex.ids.length + 1), now: Date.now() });
+    tIndex.ids.push(t.id);
+    tIndex.active = t.id;
+    tStore(t);
+    tWriteIndex();
+    tRemoteSave(t);
+  }
+
+  function threadSelect(id) {
+    if (!TL.validId(id) || tIndex.ids.indexOf(id) < 0) return;
+    var doc = tLoad(id);
+    if (!doc) return;
+    stopNarration();
+    tIndex.active = id;
+    tWriteIndex();
+    pendingRunRecord = false;
+    state.choices = normalizeChoices(TL.legacyIds(PACK, doc));
+    renderAll(false);
+    afterSwap();
+  }
+
+  function threadDelete(id) {
+    if (!TL.validId(id) || id === tIndex.active) return;
+    tIndex.ids = tIndex.ids.filter(function (x) { return x !== id; });
+    try { window.localStorage.removeItem(THREAD_PREFIX + id); } catch (err) { /* ignore */ }
+    tWriteIndex();
+    tRemoteDelete(id);
+    renderThreads();
+  }
+
+  function threadContinue() {
+    if (!tEnabled()) return;
+    var doc = tActive();
+    if (!doc) return;
+    var t = TL.continueEra(PACK, doc, Date.now());
+    if (!t) return;
+    tStore(t);
+    tRemoteSave(t);
+    pendingRunRecord = false;
+    state.choices = normalizeChoices(TL.legacyIds(PACK, t));
+    renderAll(false);
+    afterSwap();
+  }
+
+  function tToken() {
+    return (typeof window.WHATIF_CSRF === 'string' && window.WHATIF_CSRF) ? Promise.resolve(window.WHATIF_CSRF) : fetchCsrfToken();
+  }
+  function tRemoteSave(t) {
+    if (!window.WHATIF_SIGNED_IN || !window.WHATIF_API_THREADS || !window.fetch) return;
+    try {
+      tToken().then(function (token) {
+        if (!token) return null;
+        return window.fetch(window.WHATIF_API_THREADS, {
+          method: 'POST', credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token },
+          body: JSON.stringify({ action: 'save', csrf: token, thread: t })
+        }).then(function (r) { return null; });
+      }).catch(function () {});
+    } catch (err) { /* account sync is optional */ }
+  }
+  function tRemoteDelete(id) {
+    if (!window.WHATIF_SIGNED_IN || !window.WHATIF_API_THREADS || !window.fetch) return;
+    try {
+      tToken().then(function (token) {
+        if (!token) return null;
+        return window.fetch(window.WHATIF_API_THREADS, {
+          method: 'POST', credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token },
+          body: JSON.stringify({ action: 'delete', csrf: token, id: id })
+        });
+      }).catch(function () {});
+    } catch (err) { /* optional */ }
+  }
+  function tRemotePull() {
+    if (!window.WHATIF_SIGNED_IN || !window.WHATIF_API_THREADS || !window.fetch) return;
+    try {
+      window.fetch(window.WHATIF_API_THREADS + '?scenario=' + encodeURIComponent(PACK.slug), { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (data) {
+          if (!data || !Array.isArray(data.threads)) return;
+          var changed = false;
+          data.threads.forEach(function (row) {
+            var doc = row && row.doc;
+            if (!TL.validate(PACK, doc)) return;
+            var local = tLoad(doc.id);
+            if (local && (local.updatedAt || 0) >= (doc.updatedAt || 0)) return;
+            if (!local && tIndex.ids.length >= MAX_THREADS) return;
+            if (tStore(doc)) {
+              if (tIndex.ids.indexOf(doc.id) < 0) tIndex.ids.push(doc.id);
+              if (!tIndex.active) tIndex.active = doc.id;
+              changed = true;
+            }
+          });
+          if (changed) {
+            tWriteIndex();
+            if (!state.choices.length && !tPulled) {
+              var cur = tActive();
+              var ids = cur ? TL.legacyIds(PACK, cur) : [];
+              if (ids.length) { tPulled = true; state.choices = normalizeChoices(ids); renderAll(false); }
+            }
+          }
+          renderThreads();
+        }).catch(function () {});
+    } catch (err) { /* optional */ }
+  }
+
+  function threadInit() {
+    if (!tEnabled()) return;
+    tReadIndex();
+    var cur = tActive();
+    if (cur) {
+      var ids = TL.legacyIds(PACK, cur);
+      if (!state.choices.length && ids.length) {
+        state.choices = normalizeChoices(ids);
+      } else if (state.choices.length) {
+        var have = state.choices.map(function (c) { return c.id; }).join(',');
+        if (have !== ids.slice(0, state.choices.length).join(',')) {
+          var t = tBuild(cur, state.choices);
+          if (t) tStore(t);
+        }
+      }
+    } else if (state.choices.length) {
+      threadMirror();   /* old v1 save with no thread yet: migrate it */
+    }
+    if (window.WHATIF_SIGNED_IN) tRemotePull();
+  }
+
+  function tStatusText(era) {
+    return era.status === 'live' ? 'Live' : (era.status === 'planned' ? 'In preparation' : 'Outlined for a later phase');
+  }
+
+  function renderThreads() {
+    if (!tEnabled() || !el.eraRuler) return;
+    var cur = tActive();
+    var curEra = cur ? cur.eraId : 'era-1';
+    var html = '';
+    (PACK.eras || []).forEach(function (era) {
+      var on = era.id === curEra;
+      html += '<li class="era era--' + esc(era.status) + (on ? ' is-current' : '') + '"' + (on ? ' aria-current="true"' : '') + '>'
+        + '<span class="era__num" aria-hidden="true">' + esc(era.numeral) + '</span>'
+        + '<span class="era__body"><span class="era__title">' + esc(era.title) + '</span>'
+        + '<span class="era__span">' + esc(era.span) + '</span>'
+        + '<span class="era__state">' + esc(tStatusText(era)) + '</span></span></li>';
+    });
+    el.eraRuler.innerHTML = html;
+
+    var docs = tAll();
+    if (el.threadsPanel) el.threadsPanel.hidden = !docs.length;
+    if (el.threadsList) {
+      el.threadsList.innerHTML = docs.map(function (t) {
+        var era = TL.currentEra(PACK, t) || {};
+        var meta = (era.numeral ? 'Era ' + era.numeral + ' · ' : '') + (t.status === 'ended' ? 'Ending reached' : 'In progress');
+        var on = t.id === tIndex.active;
+        return '<li class="thread-item' + (on ? ' is-active' : '') + '">'
+          + '<button type="button" class="thread" data-thread="' + esc(t.id) + '"' + (on ? ' aria-current="true"' : '') + '>'
+          + '<span class="thread__name">' + esc(t.name) + '</span>'
+          + '<span class="thread__meta">' + esc(meta) + ' · ' + esc(fmtDate(t.updatedAt)) + '</span></button>'
+          + (on ? '' : '<button type="button" class="thread__del" data-thread-del="' + esc(t.id) + '" aria-label="' + esc('Delete ' + t.name) + '">Delete</button>')
+          + '</li>';
+      }).join('');
+    }
+    var next = cur && cur.status === 'ended' ? TL.nextEra(PACK, cur) : null;
+    if (el.threadContinue) el.threadContinue.hidden = !next;
+    if (el.threadsNote) {
+      var msg = '';
+      if (tNotice) msg = tNotice;
+      else if (cur && cur.status === 'ended' && !next) msg = 'The next era is in preparation. This thread is saved, and its ending is the bridge into it.';
+      else if (docs.length) msg = window.WHATIF_SIGNED_IN ? 'Saved in this browser and to your account.' : 'Saved in this browser only.';
+      el.threadsNote.textContent = msg;
+    }
+  }
+
+  /* ---------------------------------------------------------------------
      Bindings
      --------------------------------------------------------------------- */
   function bindEvents() {
+    if (el.threadsList) {
+      el.threadsList.addEventListener('click', function (e) {
+        var target = e.target;
+        if (!target || !target.closest) return;
+        var del = target.closest('[data-thread-del]');
+        if (del) { threadDelete(del.getAttribute('data-thread-del')); return; }
+        var btn = target.closest('[data-thread]');
+        if (btn) { sound('tick'); threadSelect(btn.getAttribute('data-thread')); }
+      });
+    }
+    if (el.threadNew) el.threadNew.addEventListener('click', function () { if (!busy) replay(); });
+    if (el.threadContinue) el.threadContinue.addEventListener('click', function () { if (!busy) threadContinue(); });
     el.choices.addEventListener('click', function (e) {
       var target = e.target;
       if (!target || !target.closest) return;
@@ -1574,6 +1906,7 @@
     var saved = loadState();
     if (saved) state = saved;
 
+    threadInit();
     initNarration();
     initMapModule();
     ensureLogBox();
@@ -1609,7 +1942,13 @@
         endingId: cur.kind === 'ending' ? (cur.data.id || '') : null
       };
     },
-    history: readHistory
+    history: readHistory,
+    /* Phase 7: the living timeline (pure engine in assets/js/timeline.js). */
+    thread: function () { return tActive(); },
+    threads: function () { return tAll(); },
+    resume: function (id) { threadSelect(id); return tActive(); },
+    newThread: function () { replay(); return true; },
+    continueEra: function () { threadContinue(); return tActive(); }
   };
 
   init();
