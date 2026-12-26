@@ -5,8 +5,8 @@
  * Authored scenes, played in file order after Era II. Era III opens on the two
  * leads carried out of Era II: "cairo-vault" and "lost-book" (both opened at
  * e2-cairo). Its first two scenes answer them, and their answers set facts
- * that later scenes read. Era III is the last playable era for now: its end
- * card opens the two leads carried toward the outlined Eras IV to VI.
+ * that later scenes read. Era III is the third of the six eras: its end
+ * card opens the two leads carried into Eras IV to VI.
  *
  * Scene and choice fields follow era-1.php (see the header there). All people,
  * ships, letters, colleges and clerks named in a scene are fiction unless the
@@ -984,7 +984,7 @@ return [
                 ['t' => 'Wikipedia: Mamluk Sultanate', 'u' => 'https://en.wikipedia.org/wiki/Mamluk_Sultanate'],
             ],
             /* Three leads open here: the roll answered in Era III, and the two
-               questions carried out of Era III toward the outlined eras. */
+               questions carried out of Era III into the later eras. */
             'effects' => ['leads' => ['open' => [
                 ['id' => 'sack-list', 'question' => 'The ransom roll for 1365 lists what the Western knights took from the school. One line names an object that is not a book. What was it?'],
                 ['id' => 'press-letter', 'question' => 'A merchant from Venice has bought the school’s brass instruments and asks for the book of engines beside them. He says a goldsmith in the west can print a hundred copies of a page in a day. What does he want the drawings for?'],

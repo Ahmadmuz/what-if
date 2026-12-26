@@ -335,6 +335,70 @@ foreach ($hh as $u => $ch) {
 curl_multi_close($hm);
 ck('Era II to IV source URLs are all answered in this run', count($histUrls) >= 45, (string) count($histUrls));
 
+/* ---------------- Final sweep: no stale "unfinished" page text ---------------- */
+$pack = whatif_timeline_pack();
+$packStrings = [];
+$walk = static function ($v, string $path) use (&$walk, &$packStrings): void {
+    if (is_array($v)) {
+        foreach ($v as $k => $x) {
+            $walk($x, $path . '.' . $k);
+        }
+    } elseif (is_scalar($v)) {
+        $packStrings[$path] = (string) $v;
+    }
+};
+$walk($pack, 'pack');
+ck('timeline pack carries page text to check', count($packStrings) > 1000, (string) count($packStrings));
+
+/* 1. No page text may say a later era, the finale or an ending is not playable. */
+$badUnfinished = [];
+foreach ($packStrings as $path => $s) {
+    if (preg_match('/(?:not\s+(?:yet\s+)?(?:playable|built|available)|not\s+written\s+yet|coming\s+(?:later|soon)|\boutline[sd]?\b|in\s+preparation|work\s+in\s+progress|\bbeta\b|later\s+(?:stage|phase)|future\s+(?:stage|phase)|will\s+(?:be|come)\s+later)/i', $s, $m)) {
+        $badUnfinished[] = $path . ' [' . $m[0] . ']';
+    }
+}
+ck('no era, finale or ending text says a later part is not playable or not built', $badUnfinished === [], implode(' | ', array_slice($badUnfinished, 0, 6)));
+
+/* 2. The exact stale phrases found in this sweep never come back in the site, data, JS or README. */
+$stalePhrases = [
+    'not playable yet',
+    'not built yet',
+    'outline for a later stage',
+    'outlines for a later stage',
+    'outlined for a later phase',
+    'is an outline',
+    'are outlines',
+    'in preparation. these open leads',
+    'in preparation. this thread is saved',
+    'visual animation prototype',
+    'working prototype',
+    'what is in the prototype',
+    'used in this prototype',
+    'checked for this prototype',
+    'ii and iii planned',
+    'iv to vi outlines',
+    'later chapters will reuse',
+];
+$siteFiles = array_merge(
+    glob($root . '/*.php') ?: [],
+    glob($root . '/includes/*.php') ?: [],
+    glob($root . '/assets/js/*.js') ?: [],
+    glob($root . '/data/*.php') ?: [],
+    glob($root . '/data/timeline/*.php') ?: [],
+    glob($root . '/data/timeline/alexandria/*.php') ?: [],
+    [$root . '/README.md']
+);
+$staleHits = [];
+foreach ($siteFiles as $file) {
+    $text = strtolower((string) file_get_contents($file));
+    foreach ($stalePhrases as $phrase) {
+        if (str_contains($text, $phrase)) {
+            $staleHits[] = str_replace($root . '/', '', $file) . ': ' . $phrase;
+        }
+    }
+}
+ck('no site page, data file, script or README carries a stale phrase from this sweep', $staleHits === [], implode(' | ', array_slice($staleHits, 0, 8)));
+
 /* ---------------- Docs ---------------- */
 $doc = $root . '/docs/image-register.md';
 ck('docs/image-register.md exists', is_file($doc));

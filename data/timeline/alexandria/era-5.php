@@ -1164,9 +1164,9 @@ return [
                 'The ledger is now on every phone in the city, and machines write and remember more than any library. The city asks the school two questions that the school cannot yet answer.',
                 'On the screen lie the questions answered, and the two the school still cannot close.',
             ],
-            'note' => 'Fiction: this invented modern world, its city, its wars and its school are fiction, and no real named country appears in it. Documented history: the technologies named across Era V (railways, the telegraph, electric light, the computer and the network) are real developments of the modern age. This ledger scene closes Era V. The next era is an outline for a later stage and not playable yet.',
+            'note' => 'Fiction: this invented modern world, its city, its wars and its school are fiction, and no real named country appears in it. Documented history: the technologies named across Era V (railways, the telegraph, electric light, the computer and the network) are real developments of the modern age. This ledger scene closes Era V.',
             'deeper' => [
-                'Era V ends here. The two questions left open on this card point toward Era VI, which is an outline for a later stage and not playable yet.',
+                'Era V ends here. The two questions left open on this card open the first scenes of Era VI.',
             ],
             'sources' => [
                 ['t' => 'Wikipedia: Digital preservation', 'u' => 'https://en.wikipedia.org/wiki/Digital_preservation'],

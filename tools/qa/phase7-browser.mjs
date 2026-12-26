@@ -53,13 +53,15 @@ try {
   const era = await page.evaluate(() => [...document.querySelectorAll('#eraRuler .era')].map(li => ({
     num: li.querySelector('.era__num').textContent.trim(),
     title: li.querySelector('.era__title').textContent.trim(),
+    span: li.querySelector('.era__span').textContent.trim(),
     state: li.querySelector('.era__state').textContent.trim(),
     current: li.classList.contains('is-current')
   })));
-  check('era ruler shows 6 eras', era.length === 6, era.map(e => e.num).join(','));
+  check('era ruler shows 6 eras and the finale', era.length === 7 && era[6].num === 'Finale', era.map(e => e.num).join(','));
   check('era I is current and live', era[0].current && era[0].state === 'Live');
-  check('all six eras are live', era.every(e => e.state === 'Live'), era.map(e => e.num + ':' + e.state).join(' | '));
-  check('no era is outlined for a later phase', era.every(e => !/Outlined/i.test(e.state)));
+  check('all six eras are live', era.slice(0, 6).every(e => e.state === 'Live'), era.map(e => e.num + ':' + e.state).join(' | '));
+  check('the finale is live in the ruler and names its three endings', era[6] && era[6].state === 'Live' && /three endings/i.test(era[6].span) && /Last Choice/.test(era[6].title), JSON.stringify(era[6]));
+  check('no era is outlined for a later phase', era.every(e => !/Outlined|preparation/i.test(e.state)));
   const eraIText = await page.locator('#eraRuler .era').first().innerText();
   check('era I shows its span 48 BC to 400 AD', /48 BC\s*–\s*400 AD/.test(eraIText), eraIText.replace(/\n/g, ' | '));
 

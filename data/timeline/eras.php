@@ -5,8 +5,8 @@
  * One record per historical era. Era I is live: its opening is Chapter I, the
  * four existing decisions in data/scenarios.php (see legacy.php). Eras II to VI
  * are live and authored as era-2.php to era-6.php inside
- * data/timeline/alexandria/ (Stage 5). Era VI is the last playable era; the
- * three saga endings are built as data/timeline/alexandria/finale.php: three
+ * data/timeline/alexandria/ (Stage 5). Era VI is the last of the six eras; the
+ * three saga endings are in data/timeline/alexandria/finale.php: three
  * routes, one per ending (good, middle, bad where humanity ends), chosen by a
  * rule that reads the thread at the last card of Era VI.
  *
@@ -398,8 +398,8 @@ return [
         'fn.bad_lamp'             => 'Finale (bad): a lamp was left lit on the reading desk.',
     ],
 
-    /* Eras I to VI are live (Chapter I opens Era I). Era VI is the last
-       playable era: the three saga endings come next and are not built yet. */
+    /* Eras I to VI are live (Chapter I opens Era I). The three saga endings
+       play the finale after Era VI. */
     'eras' => [
         [
             'id' => 'era-1', 'numeral' => 'I', 'title' => 'The Ancient World',

@@ -10,10 +10,11 @@
  * Owner's rule for the late eras: institutions, knowledge and technology
  * only, and no real named countries. Era VI is an invented far future: every
  * person, place, machine, settlement and event in it is fiction, and the
- * scene notes say so. It is the last playable era for now: its end card stands
- * at the last choice and names the three saga endings (one good outcome, one
- * middle outcome, one bad outcome where humanity ends) as not built yet. The
- * endings are not written here and must not be invented in this file.
+ * scene notes say so. It is the last of the six eras: its end card stands at
+ * the last choice and names the three saga endings (one good outcome, one
+ * middle outcome, one bad outcome where humanity ends), which play in the
+ * finale in data/timeline/alexandria/finale.php. The endings are not written
+ * in this file.
  */
 declare(strict_types=1);
 
@@ -1093,10 +1094,10 @@ return [
                 'The keepers, the teachers and the districts meet for one reading of the whole record. When the reading ends, the school will stand at its last choice.',
                 'Three plans are on the table: read the whole ledger aloud, district by district; put the school’s future to a vote of every district; or keep the school open through the last night, as on every other night.',
             ],
-            'note' => 'Fiction: the reading, the keepers and the city are fiction set in an invented far future with no real named countries. Documented history: none; the sources below are general reading on institutional memory and artificial intelligence. This is the last turning point of the playable story: the three questions it opens are left for the three endings.',
+            'note' => 'Fiction: the reading, the keepers and the city are fiction set in an invented far future with no real named countries. Documented history: none; the sources below are general reading on institutional memory and artificial intelligence. This is the last turning point of the playable story: the three questions it opens are answered in the finale.',
             'deeper' => [
                 'A record read aloud for a whole night is a city telling itself who it has been. What it does next is the last choice.',
-                'The three leads opened here stay open at the end of Era VI. They are the questions the three saga endings will answer, and those endings are not built yet.',
+                'The three leads opened here stay open at the end of Era VI. They are the questions the three saga endings answer in the finale.',
             ],
             'sources' => [
                 ['t' => 'Wikipedia: Institutional memory', 'u' => 'https://en.wikipedia.org/wiki/Institutional_memory'],

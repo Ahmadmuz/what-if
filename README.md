@@ -1,6 +1,6 @@
-# WHAT IF? — visual animation prototype
+# WHAT IF? — an interactive history journal
 
-An interactive alternate-history experience. This folder is a working prototype for **Chapter I — The Library That Never Burned**, plus the animation system that later chapters will reuse.
+An interactive alternate-history experience. Step into a real turning point, make a decision and watch the centuries bend around it. **Chapter I — The Library That Never Burned** opens a thread that crosses six eras, from 48 BC to the distant future, and reaches the finale with its three endings: the good outcome, the middle outcome and the bad outcome.
 
 - Repository: <https://github.com/Ahmadmuz/what-if>
 - Live preview: <https://ahmadmuz.github.io/what-if/> — a static export of the site served by GitHub Pages (GitHub Pages cannot run PHP). The PHP source on `main` is the version to upload to cPanel.
@@ -11,7 +11,7 @@ An interactive alternate-history experience. This folder is a working prototype 
 
 ---
 
-## 1. What is in the prototype
+## 1. What is in the site
 
 | File | What it does |
 | --- | --- |
@@ -63,9 +63,9 @@ An interactive alternate-history experience. This folder is a working prototype 
 | `docs/screenshots-web/`, `docs/screenshots/` | Phase 6: final screenshots in the working copy (contact sheet and WebP files, full PNG set); both folders are gitignored |
 | `docs/phase7-plan.md`, `docs/content-policy.md` | Phase 7: The Living History Project. Shared architecture, data contract, legacy mapping, content policy and honest scope |
 | `data/image-register.php`, `docs/image-register.md`, `tools/image-variants.php`, `tools/build-image-docs.php` | Phase 7: source register for every picture (maker, date, licence, verified date, rating, source URL, crop) and the script that makes the 480 px and 960 px copies (`assets/img/history/v/`) |
-| `data/timeline/eras.php`, `data/timeline/alexandria/legacy.php` | Phase 7: the six eras (I live, II and III planned, IV to VI outlines), shared facts and variables, and the bridge from Chapter I into the thread model |
+| `data/timeline/eras.php`, `data/timeline/alexandria/legacy.php` | Phase 7: the six eras (I to VI, all live), shared facts and variables, and the bridge from Chapter I into the thread model |
 | `assets/js/timeline.js` | Phase 7: pure timeline engine `window.WhatifTimeline` (threads, mandatory gate, choice effects, rules, era continuation, legacy migration, validation). No DOM, no storage |
-| `assets/img/diagrams/*.svg`, `assets/css/timeline.css` | Phase 7: four hand-written choice diagrams, and the styles for the era ruler, saved threads, turning-point marker and choice pictures |
+| `assets/img/diagrams/*.svg`, `assets/css/timeline.css` | Phase 7: hand-written choice diagrams, and the styles for the era ruler, saved threads, turning-point marker and choice pictures |
 | `api/threads.php`, `sql/migrations/phase7-threads.sql` | Phase 7: saved threads for signed-in players (CSRF first, 12-thread and 64 KB caps, ownership checks) and the new `threads` table |
 | `tools/qa/phase7-data.php`, `tools/qa/phase7-timeline.mjs`, `tools/qa/phase7-browser.mjs`, `tools/test-threads.php` | Phase 7 checks: data and register, engine, browser flows, and the threads endpoint |
 | `docs/qa-phase7.md` | Phase 7 QA record: what was built, test counts, limits, what is still open |
@@ -199,7 +199,7 @@ php tools/build-map-data.php ne_50m_land.geojson ne_50m_rivers_lake_centerlines.
 
 ## 3. Free assets and libraries
 
-### Used in this prototype
+### Used in this site
 
 | Asset | Source | Licence / credit |
 | --- | --- | --- |
@@ -241,7 +241,7 @@ php -S 127.0.0.1:8000 -t .
 
 Pages: `/index.php`, `/scenario.php?slug=alexandria`, `/credits.php`.
 
-What was checked for this prototype:
+What was checked for this site:
 
 - `php -l` on every PHP file: no syntax errors.
 - All pages return HTTP 200 (unknown scenario returns 404 with a styled page); no PHP warnings or notices in the HTML or server log.

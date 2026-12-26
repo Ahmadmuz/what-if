@@ -208,10 +208,10 @@ $pSpan = max(1, (int) $pEnd - (int) $pStart);
         <div class="era-panel__head">
             <div>
                 <p class="kicker" id="eraTitle">The living timeline</p>
-                <p class="era-panel__sub">One thread can cross six eras, from 48 BC to the distant future. Your choices set the facts that later eras read.</p>
+                <p class="era-panel__sub">One thread can cross six eras, from 48 BC to the distant future, then enter the finale and reach one of three endings. Your choices set the facts that later eras read.</p>
             </div>
         </div>
-        <ol class="era-ruler" id="eraRuler" aria-label="Historical eras"></ol>
+        <ol class="era-ruler" id="eraRuler" aria-label="Historical eras and the finale"></ol>
         <div class="threads" id="threadsPanel" hidden>
             <p class="threads__label">Your threads</p>
             <ul class="threads__list" id="threadsList"></ul>

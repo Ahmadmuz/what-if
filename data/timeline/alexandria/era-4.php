@@ -5,8 +5,8 @@
  * Authored scenes, played in file order after Era III. Era IV opens on the two
  * leads carried out of Era III: "press-letter" and "sea-road" (both opened at
  * e3-sack). Its first two scenes answer them, and their answers set facts
- * that later scenes read. Era IV is the last playable era for now: its end
- * card opens the two leads carried toward the outlined Eras V and VI.
+ * that later scenes read. Era IV is the fourth of the six eras: its end
+ * card opens the two leads carried into Eras V and VI.
  *
  * Scene and choice fields follow era-1.php (see the header there). All people,
  * ships, letters, workshops and clerks named in a scene are fiction unless the
