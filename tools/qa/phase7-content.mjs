@@ -250,7 +250,7 @@ const maxSeen = Math.max(...runSpans.map(r => r.max));
 const expectedAuthored = liveAuthored.reduce((n, id) => n + authored.filter(s => s.eraId === id).length, 0);
 console.log(`--- ${runSpans.length} chapter endings searched; one run sees ${minSeen} to ${maxSeen} of ${expectedAuthored} authored scenes across the live eras ---`);
 check('no single run sees every authored scene', maxSeen < expectedAuthored, `${maxSeen}/${expectedAuthored}`);
-check('a full run through the live eras is deep', minSeen >= 46 && maxSeen >= 48, `${minSeen}..${maxSeen}`);
+check('a full run through the live eras is deep', minSeen >= 60 && maxSeen >= 64, `${minSeen}..${maxSeen}`);
 {
   const cond = (id, facts) => TL.testWhen(byId[id].condition, { facts, vars: {}, leads: {} });
   check('a reading-room thread sees the copy market and never the scholar’s heir',
@@ -339,8 +339,8 @@ for (const eraId of liveAuthored) {
     /* Answering the carried leads opens later options and routes. */
     check('answering teachers-students sets a fact that a later Era II option reads', byId['e2-medicine'].condition.any.some(c => c.fact === 'e2.students_east') && byId['e2-medicine'].choices.some(c => c.id === 'e2-medicine.east' && c.when));
   }
-  check('an era ended in Era III offers no Continue while Eras IV to VI are outlines', endStates.length > 0 && endStates.every(e => e.t && e.t.eraId === 'era-3' && TL.nextStep(PACK, e.t) === null));
-  check('Eras IV to VI stay outlines and stay empty', PACK.eras.slice(3).every(e => e.status === 'outline' && !!e.outline) && PACK.scenes.every(s => !['era-4', 'era-5', 'era-6'].includes(s.eraId)));
+  check('an era ended in Era IV offers no Continue while Eras V and VI are outlines', endStates.length > 0 && endStates.every(e => e.t && e.t.eraId === 'era-4' && TL.nextStep(PACK, e.t) === null));
+  check('Eras V and VI stay outlines and stay empty', PACK.eras.slice(4).every(e => e.status === 'outline' && !!e.outline) && PACK.scenes.every(s => !['era-5', 'era-6'].includes(s.eraId)));
   check('the last live era ends the thread cleanly', endStates.every(e => e.t && e.t.status === 'ended' && e.t.endingId === null && e.t.eraId === liveAuthored[liveAuthored.length - 1]));
 }
 
@@ -400,7 +400,57 @@ for (const eraId of liveAuthored) {
   const p1 = TL.choicesFor(PACK, threadWith({ 'e3.ward_open': true }), byId['e3-plague']).map(c => c.id);
   const p2 = TL.choicesFor(PACK, threadWith({}), byId['e3-plague']).map(c => c.id);
   check('a hospital tradition changes the options in The Plague at the Harbour', p1.includes('e3-plague.cairo') && !p2.includes('e3-plague.cairo'), p1 + ' / ' + p2);
-  check('Eras IV to VI have no scenes and no era-enter rule fires for them', PACK.rules.every(r => !/^e4-/.test(r.id || '')));
+  check('Eras V and VI have no scenes and no era rule fires for them', PACK.rules.every(r => !/^e5-/.test(r.id || '')) && PACK.rules.some(r => r.id === 'e4-enter-engines') && PACK.rules.some(r => r.id === 'e4-enter-hospital') && PACK.rules.some(r => r.id === 'e4-end-print'));
+}
+
+/* ---------------- Era III to Era IV: the carried leads open Era IV ---------------- */
+{
+  const ev3 = cardEvents.find(e => e.sceneId === 'e3-ledger');
+  const before = ev3 && ev3.thread;
+  const nxt = before ? TL.acknowledge(PACK, before, 12) : null;
+  check('Era IV can be entered from the end of Era III', !!nxt && nxt.eraId === 'era-4' && nxt.status === 'playing', nxt && nxt.sceneId);
+  check('open leads are kept across the Era III to Era IV boundary', !!nxt && !!nxt.leads && nxt.leads['press-letter'] && nxt.leads['press-letter'].status === 'open' && nxt.leads['press-letter'].openedEra === 'era-3' && nxt.leads['sea-road'] && nxt.leads['sea-road'].status === 'open' && nxt.leads['sea-road'].openedEra === 'era-3');
+  check('Era IV opens on the carried lead press-letter', !!nxt && nxt.sceneId === 'e4-press', nxt && nxt.sceneId);
+  check('resolved leads stay resolved across the Era III to Era IV boundary', !!nxt && TL.resolvedLeads(nxt).every(l => l.status === 'resolved'));
+  if (nxt) {
+    const tA = TL.clone(nxt); tA.leads['press-letter'].status = 'resolved';
+    check('with press-letter answered, Era IV opens on sea-road', TL.firstAuthored(PACK, 'era-4', tA).id === 'e4-sea', TL.firstAuthored(PACK, 'era-4', tA).id);
+    const tB = TL.clone(tA); tB.leads['sea-road'].status = 'resolved';
+    check('with both carried leads answered, Era IV goes on to its first new scene', TL.firstAuthored(PACK, 'era-4', tB).id === 'e4-printed', TL.firstAuthored(PACK, 'era-4', tB).id);
+  }
+  /* Era IV branch scenes exclude each other. */
+  const cond = (id, facts) => TL.testWhen(byId[id].condition, { facts, vars: {}, leads: {} });
+  check('the three Era IV commission scenes exclude each other',
+    cond('e4-scholars', { 'e4.institut_joined': true }) && !cond('e4-cellar', { 'e4.institut_joined': true }) && !cond('e4-gazette', { 'e4.institut_joined': true })
+    && cond('e4-cellar', { 'e4.institut_hidden': true }) && !cond('e4-scholars', { 'e4.institut_hidden': true }) && !cond('e4-gazette', { 'e4.institut_hidden': true })
+    && cond('e4-gazette', { 'e4.institut_press': true }) && !cond('e4-scholars', { 'e4.institut_press': true }) && !cond('e4-cellar', { 'e4.institut_press': true }));
+  check('The Printed Atlas appears only after a printing choice is made',
+    !cond('e4-atlas', {}) && !cond('e4-atlas', { 'e4.press_share': true }) && cond('e4-atlas', { 'e4.print_venice': true }) && cond('e4-atlas', { 'e4.print_arabic': true }) && cond('e4-atlas', { 'e4.print_reprint': true }));
+  /* Each answer to a carried lead changes the options offered later. */
+  const threadWith = (facts, leads) => ({ facts: Object.assign({}, facts), vars: {}, leads: Object.assign({}, leads), decisions: {} });
+  const p1 = TL.choicesFor(PACK, threadWith({ 'e4.press_texts': true }), byId['e4-printed']).map(c => c.id);
+  const p2 = TL.choicesFor(PACK, threadWith({ 'e4.press_share': true }), byId['e4-printed']).map(c => c.id);
+  check('the answer to press-letter changes the options in The Printed Page', p1.includes('e4-printed.reprint') && !p2.includes('e4-printed.reprint'), p1 + ' / ' + p2);
+  const s1 = TL.choicesFor(PACK, threadWith({ 'e4.sea_learner': true }), byId['e4-cape']).map(c => c.id);
+  const s2 = TL.choicesFor(PACK, threadWith({ 'e4.sea_kept': true }), byId['e4-cape']).map(c => c.id);
+  check('the answer to sea-road changes the options in The Cape Route', s1.includes('e4-cape.south') && !s2.includes('e4-cape.south'), s1 + ' / ' + s2);
+  const n1 = TL.choicesFor(PACK, threadWith({ 'e4.charts_copied': true }), byId['e4-north']).map(c => c.id);
+  const n2 = TL.choicesFor(PACK, threadWith({ 'e4.sea_kept': true }), byId['e4-north']).map(c => c.id);
+  const n3 = TL.choicesFor(PACK, threadWith({ 'e4.customs_only': true }), byId['e4-north']).map(c => c.id);
+  check('earlier chart work changes the options in The Merchants of the North', n1.includes('e4-north.charts') && n2.includes('e4-north.charts') && !n3.includes('e4-north.charts'), n1 + ' / ' + n3);
+  const y1 = TL.choicesFor(PACK, threadWith({ 'e4.print_arabic': true }), byId['e4-type']).map(c => c.id);
+  const y2 = TL.choicesFor(PACK, threadWith({ 'e4.press_share': true }), byId['e4-type']).map(c => c.id);
+  check('an earlier printing choice changes the options in The Press in the Capital', y1.includes('e4-type.own') && !y2.includes('e4-type.own'), y1 + ' / ' + y2);
+  const b1 = TL.choicesFor(PACK, threadWith({ 'e4.gazette_kept': true }), byId['e4-bulaq']).map(c => c.id);
+  const b2 = TL.choicesFor(PACK, threadWith({ 'e4.bulaq_handed': true }), byId['e4-bulaq']).map(c => c.id);
+  check('keeping the news sheet changes the options in The Press at Bulaq', b1.includes('e4-bulaq.printers') && !b2.includes('e4-bulaq.printers'), b1 + ' / ' + b2);
+  const b3 = TL.choicesFor(PACK, threadWith({ 'e4.type_own': true }), byId['e4-bulaq']).map(c => c.id);
+  check('the school press also opens Bulaq’s third route', b3.includes('e4-bulaq.printers'));
+  /* Four eras fit the caps. */
+  const sizes = [...endStates.map(e => JSON.stringify(e.t).length), ...cardEvents.map(e => JSON.stringify(e.thread).length)];
+  const widest = Math.max(...sizes);
+  check('every end-of-era thread fits well under the 64 KB save cap', !!PACK.limits && PACK.limits.maxBytes === 65536 && widest < 32768, String(widest));
+  check('the declared facts fit the server fact cap of 256', Object.keys(PACK.facts || {}).length <= 256, String(Object.keys(PACK.facts || {}).length));
 }
 
 console.log(`Phase 7 content checks: ${pass} passed, ${fail} failed.`);

@@ -3,9 +3,10 @@
  * WHAT IF? — The Living History Project: era registry and shared vocabulary.
  *
  * One record per historical era. Era I is live: its opening is Chapter I, the
- * four existing decisions in data/scenarios.php (see legacy.php). Eras II and
- * III are live and authored as data/timeline/alexandria/era-2.php and era-3.php
- * (Stage 5). Eras IV to VI are designed outlines only, not playable yet.
+ * four existing decisions in data/scenarios.php (see legacy.php). Eras II, III
+ * and IV are live and authored as era-2.php, era-3.php and era-4.php inside
+ * data/timeline/alexandria/ (Stage 5). Eras V and VI are designed outlines only,
+ * not playable yet.
  *
  * A new era needs a new data file and one row here. The engine, the API and
  * the templates read this file; they do not hard-code era names or years.
@@ -196,9 +197,62 @@ return [
         'e3.sack_bought'          => 'Era III: the brass chest was bought back from the merchant.',
         'e3.sack_asked'           => 'Era III: a letter asked the captain’s family in Cyprus for the chest’s return.',
         'e3.sack_remade'          => 'Era III: new sighting tubes were made and the loss written in the chronicle.',
+
+        /* Era IV authored scenes (era-4.php). Each fact is set or read later. */
+        'e4.press_texts'          => 'Era IV: the Greek texts went to the Venetian press and the engine drawings stayed home.',
+        'e4.press_drawings'       => 'Era IV: the Greek texts and the book of engines went to the Venetian press.',
+        'e4.press_share'          => 'Era IV: the engine drawings were sold to the printer for a share of the sales.',
+        'e4.sea_sold'             => 'Era IV: copies of the star tables and the sea road map were sold to the pilot.',
+        'e4.sea_kept'             => 'Era IV: the star tables were given to the pilot and the sea road map stayed.',
+        'e4.sea_learner'          => 'Era IV: a young teacher sailed with the pilot to learn the open sea.',
+        'e4.print_venice'         => 'Era IV: two teachers went to Venice to learn type-setting.',
+        'e4.print_arabic'         => 'Era IV: the school ordered a small press with letters in its own script.',
+        'e4.print_reprint'        => 'Era IV: a corrected edition was ordered from the printer.',
+        'e4.nav_school'           => 'Era IV: a school of navigation opened for the harbour pilots.',
+        'e4.chart_book'           => 'Era IV: a chart book of the Red Sea was written for every pilot.',
+        'e4.southern_stars'       => 'Era IV: an astronomer sailed south with the convoy to note the southern stars.',
+        'e4.charts_copied'        => 'Era IV: the Indian Ocean chart was copied with a key for pilots.',
+        'e4.charts_taught'        => 'Era IV: the chart’s owner was hired to teach chart-drawing.',
+        'e4.charts_given'         => 'Era IV: the Indian Ocean chart was given to the harbour office.',
+        'e4.waqf_confirmed'       => 'Era IV: the school’s deed was confirmed as a waqf under Ottoman law.',
+        'e4.clerks_offered'       => 'Era IV: the school offered the governor trained clerks for his survey.',
+        'e4.fee_only'             => 'Era IV: the school stayed free of both courts and lived on student fees.',
+        'e4.deed_confirmed'       => 'Era IV: the deed was found and entered again in the register in full.',
+        'e4.deed_taxed'           => 'Era IV: the school accepted the valuation and paid tax on its plots.',
+        'e4.deed_trusted'         => 'Era IV: two merchant families became trustees of the school’s land.',
+        'e4.atlas_bought'         => 'Era IV: the school bought the printed atlas and a printed globe.',
+        'e4.atlas_taught'         => 'Era IV: map-reading became part of every student’s course.',
+        'e4.atlas_copied'         => 'Era IV: harbour maps were copied from the atlas and sold.',
+        'e4.consul_granted'       => 'Era IV: the northern merchants were granted a consul’s bench and a fixed customs rate.',
+        'e4.customs_only'         => 'Era IV: the northern merchants traded only through the customs house.',
+        'e4.charts_traded'        => 'Era IV: the school traded charts for printed sea books and maps.',
+        'e4.coffee_school'        => 'Era IV: the school kept a table at the coffee house every afternoon.',
+        'e4.coffee_tax'           => 'Era IV: the school wrote a fair coffee tax table with the customs clerk.',
+        'e4.coffee_closed'        => 'Era IV: the coffee houses were closed for a season.',
+        'e4.type_sent'            => 'Era IV: the school sent manuscripts and proofreaders to the press in the capital.',
+        'e4.type_bought'          => 'Era IV: the school bought the printed books from the capital.',
+        'e4.type_own'             => 'Era IV: the school set up a small press of its own.',
+        'e4.plates_corrected'     => 'Era IV: the printed engine plates were corrected against the school’s drawings.',
+        'e4.press_subscribed'     => 'Era IV: the school subscribed to every book the press printed.',
+        'e4.catalogue_printed'    => 'Era IV: a printed catalogue of the school’s books went to other libraries.',
+        'e4.institut_joined'      => 'Era IV: the school worked with the French commission in Cairo.',
+        'e4.institut_hidden'      => 'Era IV: the rare books and instruments were hidden in a Delta cellar.',
+        'e4.institut_press'       => 'Era IV: the school printed an Arabic news sheet for the city.',
+        'e4.dictionary_made'      => 'Era IV: the school helped make a French–Arabic dictionary of technical terms.',
+        'e4.nile_surveyed'        => 'Era IV: the school joined the survey of the Nile and copied every sheet.',
+        'e4.institute_small'      => 'Era IV: one teacher only went to the institute.',
+        'e4.stone_copied'         => 'Era IV: the three scripts of the Rashid stone were copied by hand in the cellar.',
+        'e4.cellar_shut'          => 'Era IV: the cellar stayed shut until the army left, and the days were written down.',
+        'e4.cellar_shared'        => 'Era IV: a hidden book was traded for the commission’s drawings.',
+        'e4.gazette_kept'         => 'Era IV: the Arabic news sheet kept going after the army left.',
+        'e4.stone_printed'        => 'Era IV: the stone’s three scripts and the school’s grammar were printed.',
+        'e4.gazette_shut'         => 'Era IV: the press printed three more issues and closed.',
+        'e4.bulaq_handed'         => 'Era IV: the school’s books and teachers went to the ruler’s new schools.',
+        'e4.bulaq_branch'         => 'Era IV: the old school stayed open and added an evening branch.',
+        'e4.bulaq_printers'       => 'Era IV: the school’s printers worked the new press at Bulaq.',
     ],
 
-    /* Eras I to III are live (Chapter I opens Era I). Eras IV to VI are
+    /* Eras I to IV are live (Chapter I opens Era I). Eras V and VI are
        outlines: names, span and themes only, as agreed with the lead. */
     'eras' => [
         [
@@ -221,9 +275,9 @@ return [
         ],
         [
             'id' => 'era-4', 'numeral' => 'IV', 'title' => 'The Age of Global Transformation',
-            'from' => 1450, 'to' => 1850, 'span' => '1450 – 1850', 'status' => 'outline',
-            'blurb' => 'Exploration, industrialisation, scientific revolutions and new political systems.',
-            'scenes' => [], 'next' => 'era-5', 'outline' => 'Designed outline. Not playable yet. Content is written after the owner sets the saga endings.',
+            'from' => 1450, 'to' => 1850, 'span' => '1450 – 1850', 'status' => 'live',
+            'blurb' => 'Exploration, industrialisation, scientific revolutions and new political systems. The printer’s letter, the pilot’s charts, the press in the capital, the commission of scholars and the press at Bulaq.',
+            'scenes' => [], 'next' => 'era-5',
         ],
         [
             'id' => 'era-5', 'numeral' => 'V', 'title' => 'The Modern World',
