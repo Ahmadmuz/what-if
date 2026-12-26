@@ -166,6 +166,14 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-si
   transition: background .25s var(--ease);
 }
 .site-head__cta:hover { background: var(--ox); }
+.site-head__menu {
+  display: none; align-items: center;
+  background: transparent; border: 1px solid var(--line-2); border-radius: 0;
+  padding: 9px 11px;
+  font-size: 10px; font-weight: 600; letter-spacing: .13em; text-transform: uppercase;
+  cursor: pointer; transition: border-color .2s, background .2s;
+}
+.site-head__menu:hover { border-color: var(--ink); }
 
 /* ---------- Reveal ---------- */
 .js [data-reveal] { opacity: 0; transform: translateY(14px); }
@@ -534,6 +542,20 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-si
 @media (max-width: 640px) {
   :root { --head-h: 58px; }
   .site-nav { display: none; }
+  .site-head__inner { gap: 10px; }
+  .site-head__menu { display: inline-flex; }
+  .site-head.is-menu-open .site-nav {
+    display: flex; flex-direction: column; gap: 0;
+    position: absolute; left: 0; right: 0; top: 100%;
+    background: var(--paper-3);
+    border-top: 1px solid var(--line-2); border-bottom: 1px solid var(--ink);
+    padding: 4px var(--gut) 8px;
+  }
+  .site-head.is-menu-open .site-nav a {
+    padding: 14px 0; font-size: 12px;
+    border-bottom: 1px solid var(--line); border-left: 0;
+  }
+  .site-head.is-menu-open .site-nav a:last-child { border-bottom: 0; }
   .brand__word { font-size: 23px; }
   .site-head__cta { padding: 10px 12px; font-size: 9.5px; }
   .masthead__issue { flex-wrap: wrap; gap: 4px 14px; font-size: 9px; padding-top: 16px; }

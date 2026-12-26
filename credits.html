@@ -9,8 +9,8 @@
     <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
     <link rel="preload" href="assets/fonts/cormorantgaramond-normal-500.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="assets/fonts/inter-normal-400.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="assets/css/fonts.css?v=1798210776">
-    <link rel="stylesheet" href="assets/css/whatif.css?v=1798264840">
+    <link rel="stylesheet" href="assets/css/fonts.css?v=1798271445">
+    <link rel="stylesheet" href="assets/css/whatif.css?v=1798271445">
         <script>document.documentElement.classList.add('js');</script>
 </head>
 <body class="page-credits">
@@ -22,7 +22,8 @@
             <span class="brand__word">WHAT IF<span class="brand__q">?</span></span>
             <span class="brand__sub">An interactive history journal</span>
         </a>
-        <nav class="site-nav" aria-label="Main">
+        <button type="button" class="site-head__menu" id="navToggle" aria-expanded="false" aria-controls="siteNav" aria-label="Open menu"><span class="site-head__menu-txt">Menu</span></button>
+        <nav class="site-nav" id="siteNav" aria-label="Main">
             <a href="index.html#chapters">Chapters</a>
             <a href="index.html#method">Method</a>
             <a href="credits.html" aria-current="page">Sources &amp; credits</a>
@@ -95,6 +96,7 @@
                     <li><strong>UCL Digital Egypt</strong> — <a href="https://www.ucl.ac.uk/museums-static/digitalegypt/roman/background.html" target="_blank" rel="noopener">Roman and Byzantine Egypt</a>.</li>
                     <li><strong>Encyclopaedia Iranica</strong> — <a href="https://iranicaonline.org/articles/egypt-iv" target="_blank" rel="noopener">Egypt iv. Persian rule</a>.</li>
                     <li><strong>Berti &amp; Costa</strong> — <a href="https://static.perseus.tufts.edu/publications/Berti-Costa_Alexandria_Kentucky.pdf" target="_blank" rel="noopener">The Library of Alexandria</a> (PDF).</li>
+                    <li><strong>Cambridge University Press</strong> — <a href="https://assets.cambridge.org/97805211/45879/excerpt/9780521145879_excerpt.pdf" target="_blank" rel="noopener">Egypt in the Byzantine World (excerpt, PDF)</a>; <strong>Claremont Coptic Encyclopedia</strong> — <a href="https://ccdl.claremont.edu/digital/collection/cce/id/183" target="_blank" rel="noopener">Arab Conquest of Egypt</a>; <strong>A. J. Butler</strong> — <em>The Arab Conquest of Egypt</em> (1902).</li>
                     <li><strong>Library of Congress</strong> — <a href="https://www.loc.gov/item/13024091" target="_blank" rel="noopener">Hero, Pneumatica (1575)</a>.</li>
                     <li><strong>Swiss National Museum</strong> — <a href="https://blog.nationalmuseum.ch/en/2017/05/book-printing-in-europe-3" target="_blank" rel="noopener">Book printing in Europe</a>.</li>
                     <li><strong>Treccani</strong> — <a href="https://www.treccani.it/enciclopedia/erhard-ratdolt_(Dizionario-Biografico)" target="_blank" rel="noopener">Erhard Ratdolt</a>.</li>
@@ -102,7 +104,8 @@
                     <li><strong>Primary sources, read through the works above</strong> — Caesar, <em>Civil War</em> III.103–112; Plutarch, <em>Caesar</em> 49; Cassius Dio XLII.38; Seneca, <em>De Tranquillitate Animi</em> 9.5; Strabo, <em>Geography</em> XVII.1.6–10; Socrates Scholasticus, <em>Ecclesiastical History</em> VII.15 (<a href="https://catholiclibrary.org/library/view?docId=/Fathers-EN/SocratesScholasticus.EcclesiasticalHistory.en.html" target="_blank" rel="noopener">full English text</a>); Epiphanius, <em>On Weights and Measures</em> 9.52b; John of Nikiu, <em>Chronicle</em>.</li>
                     <li><strong>Reference and maps</strong> — <a href="https://www.britannica.com/biography/Hypatia" target="_blank" rel="noopener">Britannica: Hypatia</a>; <a href="https://pleiades.stoa.org/places/182618516" target="_blank" rel="noopener">Pleiades: Serapeum of Alexandria</a>; <a href="https://www.cealex.org/promotion-and-dissemination/exhibitions/the-harbours-of-alexandria/harbours-antiquity" target="_blank" rel="noopener">Centre d’Études Alexandrines: Harbours of Antiquity</a>; <a href="https://archive.nyu.edu/bitstream/2451/28263/2/D172-Alexandria%20Library%20of%20Dreams.pdf" target="_blank" rel="noopener">Roger Bagnall, Alexandria: Library of Dreams</a>; <a href="https://www.perseus.tufts.edu/hopper/text?doc=Diod.+17.52" target="_blank" rel="noopener">Perseus: Diodorus 17.52</a>; <a href="https://www.loc.gov/item/2021667076" target="_blank" rel="noopener">Library of Congress: Euclid, Elements (Venice, 1482)</a>; <a href="https://www.loc.gov/item/2016658744" target="_blank" rel="noopener">Library of Congress: Hero, Pneumatica in Italian (Ferrara, 1589)</a>.</li>
                 </ul>
-                <p>Every claim on the chapter is checked against these sources in <a href="docs/history-research.md">docs/history-research.md</a>, which lists each source with its URL and what it supports, including the corrections made after review.</p>
+                <p>Every claim on the chapter is checked against these sources in <a href="docs/history-research.md">docs/history-research.md</a>, which lists each source with its URL and what it supports, including the corrections made after review. Phase 5 added a short “Documented / Imagined here” note under every scene and ending so sourced history and invented staging stay apart; the re-check is recorded in the same file.</p>
+                <p>The audit, test record and backend notes for Phase 5 are open too: <a href="docs/phase5-audit.md">audit</a>, <a href="docs/qa-phase5.md">QA record</a>, <a href="docs/backend.md">backend and database</a>.</p>
                 <p class="credit__note">Figures in the ending comparison show documented history next to the alternate timeline. Numbers in the alternate timeline are clearly marked as fictional estimates and are not facts.</p>
             </section>
 
@@ -111,6 +114,7 @@
                 <ul>
                     <li><strong>No animation library and no icon library</strong> is loaded. The prototype uses plain JavaScript, CSS and SVG.</li>
                     <li>PHP 8, HTML5 and MySQL (optional, for saving timelines).</li>
+                    <li><strong>Optional accounts</strong> (<a href="credits.html">account page</a>, <code>api/auth.php</code>, <code>api/runs.php</code>) use PHP sessions, <code>password_hash</code>, CSRF tokens and MySQL. They are an optional extra: the chapter plays with no database and with no JavaScript backend at all, and the static GitHub Pages copy has no accounts.</li>
                 </ul>
             </section>
 
@@ -148,7 +152,7 @@
             <div class="site-foot__col">
                 <p class="site-foot__h">About</p>
                 <a href="credits.html">Sources, images and licences</a>
-                <p class="site-foot__note">Every scene carries its own history notes and sources. Images are public-domain artworks, maps and objects. Nothing here is made with AI images, paid services or trackers.</p>
+                                <p class="site-foot__note">Every scene carries its own history notes and sources. Images are public-domain artworks, maps and objects. Nothing here is made with AI images, paid services or trackers.</p>
             </div>
         </div>
     </div>
@@ -184,7 +188,7 @@
     </div>
 </div>
 
-<script src="assets/js/core.js?v=1798262534" defer></script>
-<script src="assets/js/sound.js?v=1798265142" defer></script>
+<script src="assets/js/core.js?v=1798271445" defer></script>
+<script src="assets/js/sound.js?v=1798271445" defer></script>
 </body>
 </html>
