@@ -1,0 +1,36 @@
+name: Assemble Phase 5 payloads
+
+on:
+  push:
+    paths:
+      - '.chunks/**'
+
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rebuild large files from payloads
+        run: |
+          set -euo pipefail
+          for f in .chunks/*.b64.1; do
+            base="${f%.1}"
+            name="$(basename "$base" .b64)"
+            case "$name" in
+              scenarios) target="data/scenarios.php" ;;
+              scenario-js) target="assets/js/scenario.js" ;;
+              history-research) target="docs/history-research.md" ;;
+              *) echo "unknown payload $name" >&2; exit 1 ;;
+            esac
+            cat "$base".* | base64 -d | gunzip > "$target"
+            echo "$target: $(wc -c < "$target") bytes"
+          done
+          rm -rf .chunks
+          rm -f .github/workflows/assemble.yml
+          git config user.name "Freebuff Agent"
+          git config user.email "agent@freebuff.com"
+          git add -A
+          git commit -m "Phase 5: reassemble scenarios data, scenario engine and research file from payloads"
+          git push
