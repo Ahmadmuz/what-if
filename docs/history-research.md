@@ -379,3 +379,19 @@ Bagnall, "Alexandria: Library of Dreams" (PDF); Perseus, Diodorus Siculus 17.52;
 - No political borders are drawn; realm labels remain text-level simplifications checked in §4.
 - Population and book numbers stay marked as estimates with their sources.
 - The 645–646 Byzantine recapture stays as the standard account, as in Phase 4.
+
+---
+
+## 10. Phase 7 image review (26 December 2026)
+
+Phase 7 adds four choice pictures and four project diagrams to Chapter I. No new historical claim is made by these pictures, and no era scene content is written yet. The review rules:
+
+- Every picture is recorded in `data/image-register.php` and `docs/image-register.md` with source URL, maker, date, licence, verified date and age rating. Licences were checked on the Wikimedia Commons file records (`extmetadata`, `LicenseShortName` = Public domain) on 26 December 2026.
+- The four new pictures are **later works**, and their captions say so:
+  - Claude Lorrain, *Seaport with the Embarkation of the Queen of Sheba* (1648): a European painter's imagined ancient harbour, not Alexandria. It illustrates loading ships at a quay for the choice "Open the gates".
+  - Raphael, *The School of Athens* (1509–1511): a gathering of scholars painted in Rome. Not Alexandria, not Hypatia's school. It illustrates "Send the students to guard her".
+  - Joan Baptista Natali (drawing) and Giovanni Volpato (engraving), interior view of the Piscina Mirabilis (1768): a real Roman cistern near Naples. It shows the kind of vaulted underground space the choice "Hide the archive beneath the city" needs, and is captioned as such.
+  - Euclid's *Elements*, printed in Venice by Erhard Ratdolt, 25 February 1482: a real page from the press named in the 1486 scene. It is used for "Send the diagrams to the press".
+- Where no fitting public-domain picture was verified, the choice gets a labelled SVG diagram made for the project: the stone door (seal), a quiet harbour plan, copies for safe passage, and Hero's aeolipile redrawn from his written description. These are labelled "Diagram · project drawing", not passed off as ancient pictures.
+- Age rating: all new images are G. The existing *English Ships and the Spanish Armada* (1588) is rated PG (a sea battle at a distance, no injury shown). See `docs/content-policy.md`.
+- Still to do in Stage 5: historical research notes for the new Era I to III scenes, with sources, before any of that content lands.

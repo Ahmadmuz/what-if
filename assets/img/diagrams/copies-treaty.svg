@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-labelledby="ctT ctD">
+  <title id="ctT">Copies for safe passage</title>
+  <desc id="ctD">Diagram of one scroll copied into two, with arrows going west to Constantinople and east to Damascus, and a set of scales in the middle.</desc>
+  <rect width="960" height="600" fill="#f2ead9"/>
+  <g fill="none" stroke="#1f1a15" stroke-width="2">
+    <rect x="40" y="70" width="880" height="460"/>
+    <path d="M400 300h160"/>
+    <path d="M470 300V210M490 300V210"/>
+    <path d="M470 210c24 0 24-24 0-24s-24 24 0 24M490 210c24 0 24-24 0-24s-24 24 0 24" stroke-width="1.6"/>
+    <path d="M470 392c24 0 24-24 0-24s-24 24 0 24M490 392c24 0 24-24 0-24s-24 24 0 24" stroke-width="1.6"/>
+    <path d="M150 330h180M150 330l18-12M150 330l18 12"/>
+    <path d="M630 330h180M810 330l-18-12M810 330l-18 12"/>
+    <path d="M480 300V180M480 180l-34 32M480 180l34 32M480 420V540M480 540l-34-32M480 540l34-32"/>
+  </g>
+  <g fill="none" stroke="#8e2f1d" stroke-width="2.2">
+    <path d="M480 96v20M440 116h80"/>
+    <path d="M440 116l-16 30a18 18 0 0 0 32 0zM520 116l-16 30a18 18 0 0 0 32 0z"/>
+    <path d="M240 220l16 56M720 220l-16 56"/>
+  </g>
+  <g font-family="Georgia, 'Times New Roman', serif" fill="#1f1a15">
+    <text x="80" y="44" font-size="24" font-style="italic">Copies for safe passage</text>
+    <text x="180" y="310" font-size="17" text-anchor="middle">West: Constantinople</text>
+    <text x="180" y="420" font-size="13" text-anchor="middle" fill="#5b5247">copies carried by sea and road</text>
+    <text x="760" y="310" font-size="17" text-anchor="middle">East: Damascus</text>
+    <text x="760" y="420" font-size="13" text-anchor="middle" fill="#5b5247">the same text, another library</text>
+    <text x="480" y="500" font-size="13" text-anchor="middle" fill="#5b5247">one scroll, copied</text>
+    <text x="150" y="510" font-size="12" fill="#5b5247" letter-spacing="1">WHAT IF? DIAGRAM · FICTION</text>
+  </g>
+</svg>

@@ -198,3 +198,34 @@ Results below are from Phase 6.1 (the CSRF fix and the audit fixes). The Phase 6
 - Concurrent load on the per-address throttle.
 
 First checks on the host: import `sql/schema.sql`, load `account.php`, register a test account, sign out, sign in, open a chapter, finish it, save the thread from `account.php`, confirm the row in `user_runs`, then delete the test account. The full host checklist is in `docs/qa-phase6.md` section 8.
+
+---
+
+## Phase 7: saved threads (`api/threads.php`)
+
+A signed-in player can keep up to **12 threads** of up to **64 KB** each. Chapter I, the anonymous mirror (`api/timeline.php`) and finished runs (`api/runs.php`) are unchanged.
+
+### Endpoint
+
+- `GET api/threads.php?scenario=alexandria` returns `{ok, threads:[{id, name, eraId, sceneId, updatedAt, doc}]}` for the signed-in user. Anonymous visitors get 401 `not_logged_in`. With no database configured, signed-out visitors get 401 and signed-in visitors get 503 `db_not_configured` or `db_unavailable`.
+- `POST api/threads.php` with JSON `{action:'save', csrf, thread}` or `{action:'delete', csrf, id}`. The CSRF token may also travel in the `X-CSRF-Token` header. **CSRF is checked first**, before the login check, any database work or the throttle. Request bodies over 64 KB + 4 KB are refused with 413 `payload_too_large`.
+- `save` validates and cleans the thread with `whatif_thread_clean()` in `includes/timeline.php`: version 2, valid thread id, known slug, era, scene, choice ids, fact names and variable names only; variables are clamped to 0 to 100; unknown extra fields are dropped. Refusals: 400 `invalid_thread`, 409 `too_many_threads`. The server sets `updatedAt` itself and never runs the rules.
+- `delete` removes one thread owned by the user and answers `{ok, deleted:true}`. Deleting an unknown or another user's id changes nothing.
+- Ownership is always enforced by `user_id` in the SQL `WHERE` clause. A second user cannot list, overwrite or delete another user's thread.
+- The throttle allows 600 writes per 10 minutes per address. Errors use the allowance list in `includes/auth.php` only.
+
+### Table
+
+Run `sql/migrations/phase7-threads.sql` once on an existing database (or import `sql/schema.sql` on a new one). It creates `threads`:
+
+```
+id, user_id, thread_key, scenario_slug, name, era_id, scene_id, doc_json, created_at, updated_at
+UNIQUE (user_id, thread_key)
+FOREIGN KEY user_id -> users(id) ON DELETE CASCADE
+```
+
+The browser keeps the same threads in `localStorage` (`whatif.threads.v1` and `whatif.thread.<id>`) and syncs them only when the page was rendered by PHP with a signed-in user (`WHATIF_SIGNED_IN`). In the static export `WHATIF_API_THREADS` is null and no request is made. If the database is missing, the browser copy still works.
+
+### Tested
+
+`tools/test-threads.php`: 4 checks against the no-database server, 24 checks against PHP + MariaDB 10.11.7 (register two users, save, update, list, round trip, injected field dropped, unknown fact/era/choice refused, out-of-range variable clamped, oversize body, cross-user read/overwrite/delete refused, owner delete, 12-thread cap). A cPanel MySQL server has not been tested here.
