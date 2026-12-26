@@ -1,4 +1,4 @@
-# WHAT IF? — backend: accounts, saved threads and the timeline mirror (Phase 5)
+# WHAT IF? — backend: accounts, saved threads and the timeline mirror (Phase 5, verified in Phase 6)
 
 The backend is **optional**. The site is a PHP 8 application that renders every page from `data/scenarios.php`; nothing on the homepage, the chapter or the credits page needs MySQL. On GitHub Pages the site is a static export and there is no PHP at all.
 
@@ -8,21 +8,28 @@ The backend is **optional**. The site is a PHP 8 application that renders every 
 | PHP, no database (default) | Upload the PHP source, leave `WHATIF_DB_NAME` empty | Everything above, plus the chapter's timeline is mirrored to `api/timeline.php` which answers `persisted:false`. `account.php` shows "The database is not configured". API endpoints answer `503 db_not_configured` after CSRF and input checks. |
 | PHP + MySQL (cPanel) | Import `sql/schema.sql`, set the database settings | The above, plus accounts (`api/auth.php`), saved finished threads (`api/runs.php`), and the server-side timeline mirror (`api/timeline.php`). |
 
-The front end in `assets/js/scenario.js` was not changed for Phase 5. It still calls `api/timeline.php` with `{ids:[...]}` and works in every mode.
+The front end in `assets/js/scenario.js` still calls `api/timeline.php` with `{ids:[...]}` and works in every mode.
+
+**Phase 6 status:** every database path in this document was run against a real MariaDB 10.11.7 server on 26 December 2026 (73 checks, all passing). The full record, including the outage and recovery run and the security fixes, is in `docs/qa-phase6.md`. What still needs the cPanel host is listed in section 6.
 
 ## 1. Files
 
 | File | Role |
 | --- | --- |
-| `includes/db.php` | `whatif_db_configured()` and `whatif_db()` (PDO MySQL, real prepared statements, 3 s timeout, returns `null` on any failure). |
-| `includes/auth.php` | Session start with a hardened cookie, CSRF token issue and verify, JSON body reader (size cap), validation, session throttle, current user, login/logout helpers, `WhatifHttpError`. |
+| `includes/db.php` | `whatif_db_configured()` and `whatif_db()` (PDO MySQL, real prepared statements, 3 s timeout, returns `null` on any failure). Honours `WHATIF_DB_PORT` and `WHATIF_DB_SOCKET`. |
+| `includes/auth.php` | Session start with a hardened cookie, CSRF token issue and verify, JSON body reader (size cap), validation, per-session and per-address throttle, current user, login/logout helpers, `WhatifHttpError`. |
+| `includes/bootstrap.php` | Error display off, logging on, `whatif_str()` string guard, `whatif_ending_for()` server copy of the ending rule. |
 | `api/auth.php` | `csrf`, `me`, `register`, `login`, `logout`. |
-| `api/runs.php` | List and save finished threads for the signed-in user. |
-| `api/timeline.php` | Unchanged Phase 4 endpoint: anonymous per-session timeline mirror. |
-| `account.php` | Plain PHP page: no-database notice, sign-in and register forms, signed-in view with saved threads and a "save the thread in this browser" button. |
+| `api/runs.php` | List and save finished threads for the signed-in user. Ending computed on the server. |
+| `api/timeline.php` | Anonymous per-session timeline mirror (hardened in Phase 6: never fatal, never prints errors, `persisted:false` if the database fails). |
+| `account.php` | Plain PHP page: no-database notice, sign-in and register forms, signed-in view with saved threads and a "save the thread in this browser" button. Error messages come from an allowlist. |
 | `sql/schema.sql` | `timeline_runs`, `users`, `user_runs`. |
-| `tools/test-backend.php` | CLI smoke test against a running local server (no database needed). |
-| `includes/config.php` | Unchanged: reads `WHATIF_DB_HOST`, `WHATIF_DB_NAME`, `WHATIF_DB_USER`, `WHATIF_DB_PASS`. |
+| `.htaccess` | Apache only: 404 for `/tools`, `/sql`, `/.git`, `/.github`; no directory listing; security headers; removes `X-Powered-By`. |
+| `tools/test-backend.php` | CLI smoke test against a running local server (no database needed), 29 checks. |
+| `tools/test-backend-db.php` | CLI integration test against a real MySQL/MariaDB server, 73 checks. |
+| `tools/qa/phase6-audio.mjs`, `tools/qa/phase6-a11y.mjs` | Playwright checks for sound, narration, keyboard, contrast, reduced motion, touch and layout. |
+| `docs/qa-phase6.md` | Phase 6 test record, fixes, audit findings and limits. |
+| `includes/config.php` | Reads `WHATIF_DB_HOST`, `WHATIF_DB_PORT`, `WHATIF_DB_SOCKET`, `WHATIF_DB_NAME`, `WHATIF_DB_USER`, `WHATIF_DB_PASS`. |
 
 ## 2. Endpoint reference
 
@@ -48,8 +55,9 @@ Body: `email`, `displayName`, `password`, `csrf` (header or field).
 | Valid email, at most 190 characters | `400 invalid_email` |
 | Display name 2–60 letters, digits, spaces, `. ' -` | `400 invalid_name` |
 | Password 10–200 bytes | `400 weak_password` |
-| More than 5 attempts in 10 minutes for this session | `429 too_many_attempts` |
+| More than 5 attempts in 10 minutes for this session, or 20 registrations per hour from one address | `429 too_many_attempts` |
 | Database configured | `503 db_not_configured` |
+| Database reachable | `503 db_unavailable` |
 | Email not already used | `409 email_taken` |
 
 Success: `201 {"ok":true,"user":{...}}`. The password is stored with `password_hash($password, PASSWORD_DEFAULT)`; the session id is regenerated and the visitor is signed in. A url-encoded form post gets `303` to `../account.php?registered=1` (or `?error=<code>`).
@@ -58,7 +66,7 @@ Success: `201 {"ok":true,"user":{...}}`. The password is stored with `password_h
 
 Body: `email`, `password`, `csrf`.
 
-`400 missing_credentials`, `403 csrf_failed`, `429 too_many_attempts` (5 failures per 10 minutes per session), `503 db_not_configured`, `401 invalid_credentials` (the same answer for an unknown email and a wrong password), `200 {"ok":true,"user":{...}}`. A successful login regenerates the session id, keeps the CSRF token and rehashes the password when PHP's default cost has changed.
+`400 missing_credentials`, `403 csrf_failed`, `429 too_many_attempts` (5 failures per 10 minutes per session, and 30 failures per 10 minutes from one address), `503 db_not_configured`, `503 db_unavailable`, `401 invalid_credentials` (the same answer for an unknown email and a wrong password; a dummy `password_verify` runs for unknown emails), `200 {"ok":true,"user":{...}}`. A successful login regenerates the session id, keeps the CSRF token and rehashes the password when PHP's default cost has changed.
 
 ### `POST api/auth.php?action=logout`
 
@@ -70,7 +78,7 @@ Body: `csrf`. `200 {"ok":true}`. Clears the session data and regenerates the ses
 
 ### `GET api/runs.php[?scenario=<slug>]`
 
-Signed-in users only. `401 not_logged_in`, `503 db_not_configured`.
+Signed-in users only. `401 not_logged_in` (checked first), `503 db_not_configured`, `503 db_unavailable`.
 
 `200 {"ok":true,"runs":[{"id","scenario","endingId","endingTitle","knowledge","choiceIds":[...],"at":"YYYY-MM-DD HH:MM:SS"}]}` newest first, at most 50 rows. Timestamps are UTC.
 
@@ -81,44 +89,51 @@ Body: `scenario`, `endingId`, `choiceIds`, `csrf`.
 | Check (in this order) | Failure |
 | --- | --- |
 | Signed in | `401 not_logged_in` |
+| Database configured and reachable | `503 db_not_configured` or `503 db_unavailable` |
 | CSRF token | `403 csrf_failed` |
 | Scenario exists and has `nodes` | `404 unknown_scenario` |
-| `choiceIds` is one valid id per node, in order, from `data/scenarios.php` | `400 invalid_choice_ids` |
+| `choiceIds` is one valid id per node, in order, from `data/scenarios.php` (and is an array of strings) | `400 invalid_choice_ids` |
 | The path has all decisions | `400 incomplete_run` |
 | `endingId` exists in the scenario | `400 invalid_ending` |
+| `endingId` matches the ending the server computes for that path | `400 ending_mismatch` |
 
 The score (`knowledge`) and the ending title are computed on the server from the scenario data; values sent by the client are ignored. Success: `201 {"ok":true,"run":{...}}`.
 
 ### `GET|POST api/timeline.php?scenario=<slug>`
 
-Unchanged from Phase 4:
+Hardened in Phase 6, same contract:
 
-- `GET` -> `200 {"ok":true,"persisted":false,"ids":null}` without a database, or `{"ok":true,"persisted":true,"ids":[...]|null}` with one.
-- `POST {"ids":[...]}` -> `200 {"ok":true,"persisted":true|false}`. Ids are checked against the scenario choices in order.
-- `404 unknown_scenario`, `405 method_not_allowed`, `400 bad_request`, `413 payload_too_large` on an oversized body.
+- `GET` -> `200 {"ok":true,"persisted":false,"ids":null}` without a database or when the database cannot be reached, or `{"ok":true,"persisted":true,"ids":[...]|null}` with one.
+- `POST {"ids":[...]}` -> `200 {"ok":true,"persisted":true|false}`. Ids are checked against the scenario choices in order. A database read or write failure is logged and answered `persisted:false`; the chapter keeps working on localStorage.
+- `404 unknown_scenario` (also for a non-string `scenario` parameter), `405 method_not_allowed`, `400 bad_request`, `413 payload_too_large` on an oversized body. Every handler is wrapped, so no PHP warning, fatal error or path is ever printed.
+- Per-address limit: 600 requests per 10 minutes (`429 too_many_attempts`).
 
 `api/timeline.php` was deliberately **not** hardened with CSRF: the chapter JavaScript sends no token, and the contract must not break. It writes only the visitor's own session-scoped row and only values that are valid choice ids. That is recorded here as a known, accepted limit (audit item D10).
 
 ## 3. Security notes
 
 - **Passwords:** `password_hash()` with `PASSWORD_DEFAULT` (bcrypt on PHP 8.4; argon2id becomes the default if a host configures it). Never returned by any endpoint. `password_verify()` on login, `password_needs_rehash()` upgrade.
-- **Sessions:** cookie `whatif_session`, `httponly`, `samesite=Lax`, `secure` when HTTPS is detected, new id on login, register and logout (`session_regenerate_id(true)`), CSRF token kept across regeneration.
+- **Sessions:** cookie `whatif_session`, `httponly`, `samesite=Lax`, `secure` when HTTPS is detected (including behind a proxy that sets `X-Forwarded-Proto: https`), strict mode, cookies only, transparent SID off, new id on login, register and logout (`session_regenerate_id(true)`), CSRF token kept across regeneration.
+- **Headers:** pages send `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, `Content-Security-Policy: frame-ancestors 'self'`; `X-Powered-By` is removed. `.htaccess` repeats the headers for static files and blocks `/tools`, `/sql`, `/.git`, `/.github` on Apache.
+- **Error display:** `display_errors` is forced off and `log_errors` on in `includes/bootstrap.php`; every endpoint catches its exceptions. Tests confirm no response carries a hash, SQL error, stack trace, file path or the database password.
 - **CSRF:** 32 random bytes (64 hex) per session, compared with `hash_equals`. Required for every state-changing auth and runs call. No `SameSite=None`, no cross-site form can pass.
 - **SQL:** every query is a prepared statement with bound values; PDO emulated prepares are off. Table and column names are fixed strings, never user input. `LIMIT 50` is a constant.
 - **Input:** JSON body capped at 16 KB (`413 payload_too_large`), email lower-cased and length-capped, display name matched against a Unicode letter/digit/space/punctuation pattern, password length 10–200 bytes, scenario slugs and choice ids checked against `data/scenarios.php`.
 - **Enumeration:** login answers `401 invalid_credentials` for both unknown emails and wrong passwords. Registration does reveal `409 email_taken`, which is the normal behaviour of a sign-up form.
-- **Throttle:** per-session list of failure timestamps in the session file. This slows a single browser session; it does not stop a bot that drops cookies. For a public deployment with real traffic, add a host-level rule (cPanel ModSecurity or a firewall) for `/api/auth.php`.
+- **Throttle:** two layers. A per-session list of failure timestamps in the session file, and a per-address file counter (`flock` protected, under the system temp folder): register 20 per hour, login 30 failures per 10 minutes, timeline 600 per 10 minutes. `WHATIF_THROTTLE_OFF=1` in the server environment disables the address layer for load tests only. If the temp folder is not writable the address layer silently does nothing; for a public deployment also add a host-level rule (cPanel ModSecurity or a firewall rule) for `/api/auth.php`.
 - **Static mode:** when the database is not configured, the endpoints still check CSRF and validation first (so the behaviour is testable), then answer `503 db_not_configured`. No user data is stored.
-- **Errors:** PDO exceptions are logged with `error_log()` and never sent to the client; clients get `500 server_error`.
+- **Errors:** PDO exceptions are logged with `error_log()` and never sent to the client; clients get `500 server_error` (`503 db_unavailable` when the database is down).
+- **account.php notices:** `?error=` is mapped through an allowlist of known codes; unknown text is never reflected.
 - **No trackers, no third-party services, no email sending.** No password reset by email; a forgotten password has no recovery flow in this version.
 
 ## 4. cPanel setup
 
 1. **MySQL® Databases:** create a database and a user with a strong password; add the user to the database with ALL PRIVILEGES. On cPanel the names look like `account_whatif_db` and `account_user`.
 2. **phpMyAdmin:** select the database, open **Import**, import `sql/schema.sql`. On a new install it creates `timeline_runs`, `users` and `user_runs`.
-3. **Settings:** either edit `includes/config.php` defaults (`host`, `name`, `user`, `pass`) or set the environment variables `WHATIF_DB_HOST`, `WHATIF_DB_NAME`, `WHATIF_DB_USER`, `WHATIF_DB_PASS` in the hosting panel. Do not commit real credentials.
-4. **Check:** open `https://your-domain/account.php` (the setup notice must be gone), then `https://your-domain/api/auth.php?action=csrf` (it must show `"db":true`). If the connection fails, the site still renders and the notice "The database could not be reached" appears; the PHP error log has the reason.
-5. **Links:** the shared header and footer do not yet link to `account.php`; add a link if you want visitors to find it. (The navigation files were outside this workstream's file ownership.)
+3. **Settings:** either edit `includes/config.php` defaults (`host`, `name`, `user`, `pass`) or set the environment variables `WHATIF_DB_HOST`, `WHATIF_DB_NAME`, `WHATIF_DB_USER`, `WHATIF_DB_PASS` in the hosting panel. `WHATIF_DB_PORT` and `WHATIF_DB_SOCKET` are optional and only needed when the host does not use the default socket or port 3306. Do not commit real credentials.
+4. **Files:** upload `.htaccess` with the rest of the project (it blocks `/tools` and `/sql`, turns off directory listing and adds security headers). On a host that ignores `.htaccess` the site still works; the test scripts in `tools/` would then be reachable and should be deleted or protected.
+5. **Check:** open `https://your-domain/account.php` (the setup notice must be gone), then `https://your-domain/api/auth.php?action=csrf` (it must show `"db":true`). If the connection fails, the site still renders and the notice "The database could not be reached" appears; the PHP error log has the reason.
+6. **Links:** `account.php` is linked from the footer on every page ("Account and saved threads").
 
 ### Migration for an install that already has the Phase 4 tables
 
@@ -146,25 +161,28 @@ All paths are relative (`../account.php`, `api/auth.php`), so a subfolder such a
 
 ## 6. Tests
 
-`tools/test-backend.php` (run with the local PHP server up):
+Two CLI tests, both run with a local PHP server up:
 
 ```
-php tools/test-backend.php
+php tools/test-backend.php          # no database needed, 29 checks
+php tools/test-backend-db.php       # needs a real MySQL/MariaDB database, 73 checks
 ```
 
-It targets `http://127.0.0.1:8099` (override with `WHATIF_TEST_BASE`) and prints PASS/FAIL per check, exiting non-zero on failure. It starts nothing and needs no database.
+`test-backend.php` targets `http://127.0.0.1:8099` by default. `test-backend-db.php` reads `WHATIF_TEST_BASE`, `WHATIF_TEST_DB_DSN`, `WHATIF_TEST_DB_USER` and `WHATIF_TEST_DB_PASS`; the PHP server under test must point at the same database (`WHATIF_DB_*`). Both print PASS/FAIL per check and exit non-zero on failure. The database test creates its own accounts with random e-mail addresses, inspects rows through PDO and deletes the accounts (the cascade removes their runs).
 
-### What was tested (PHP 8.4.23 CLI runtime, local built-in server, no database)
+### Tested on 26 December 2026 against a real MariaDB 10.11.7 server (PHP 8.4.23)
 
-- `php -l` on every PHP file touched: no syntax errors.
-- 29 checks, all passing: timeline GET/POST/404/405 contract; CSRF token shape and `db:false,user:null`; `me`; register and login rejected without or with a wrong CSRF token; invalid email, short name, markup in name, short password; valid register and login reaching `503 db_not_configured`; url-encoded form register redirecting to `account.php?error=db_not_configured`; wrong methods `405`; unknown action `404`; logout with valid CSRF; runs GET/POST/PUT anonymous `401 not_logged_in`; `account.php` HTTP 200 and the no-database notice.
-- `account.php` HTML contains no PHP warnings or notices.
+- **`test-backend.php`: 29 passed, 0 failed.** Timeline GET/POST/404/405 contract; CSRF token shape; `me`; register and login rejected without or with a wrong CSRF token; invalid email, short name, markup in name, short password; valid register and login reaching `503 db_not_configured`; url-encoded form register redirect; wrong methods; unknown action; logout; runs anonymous `401`; `account.php` 200 with the no-database notice and no PHP warnings.
+- **`test-backend-db.php`: 73 passed, 0 failed.** Register (201, public user only, no hash in any response), row in `users`, hash not plaintext, display name UTF-8, UTC timestamp, cookie flags, session id regenerated, `me`, duplicate e-mail (different case) `409`, invalid inputs `400`, wrong CSRF `403`, rejected registrations write nothing, logout and old session id replay fails, wrong password and unknown e-mail both `401 invalid_credentials`, wrong CSRF `403`, correct login (case-insensitive e-mail), 6th failure in a session `429`, runs GET/POST with CSRF header, client knowledge/title ignored, row in `user_runs` with JSON choice ids, invalid choice id / incomplete path / unknown ending / unknown scenario / non-array ids, second account isolation, `ending_mismatch`, timeline GET/POST/update with a real row, 8 KB and 16 KB body caps `413`, malformed JSON `400`, form register/login/logout redirects, `account.php` signed-in view and list, array parameters produce no PHP warning, `account.php` never reflects `?error=` text, headers (`no-store`, `nosniff`, frame options, frame-ancestors), delete cascades to runs, and a final scan that no response leaked a hash, SQL error, stack trace or the database password.
+- **Outage and recovery:** with MariaDB stopped, pages still return 200, `account.php` shows "The database could not be reached", auth answers `503 db_unavailable`, runs answers `401`/`503`, timeline answers `persisted:false`, the log holds "DB connection failed" lines and never a password; after restart everything works without restarting PHP.
+- **Schema:** `sql/schema.sql` re-import is a no-op; the legacy `timeline_runs` `ALTER TABLE` applies on a scratch database and old rows stay valid.
+- All 73 checks are listed by name with results in `docs/qa-phase6.md`.
 
 ### What was not tested (and must be checked on the cPanel host)
 
-- Any SQL against a live MySQL server: table creation, `INSERT ... SELECT` queries in `api/auth.php`, `api/runs.php` and `api/timeline.php`, the `23000` duplicate-email path, `password_hash`/`password_verify` round trip, and the `ALTER TABLE` migration. No MySQL server exists in this environment. The SQL was written for MySQL 5.7+/8.0/MariaDB 10.2+ and reviewed by hand only.
-- The signed-in views of `account.php` and the "save the thread in this browser" button in a real browser with a database.
-- Real session cookie behaviour over HTTPS on cPanel, session file permissions and `session.save_path`.
-- An actual failed-login `429` after five attempts (the throttle code path is not covered by the smoke test because it needs a database to reach the failure counter).
+- The host itself: PHP version and extensions (`pdo_mysql`), session file permissions and `session.save_path`, real HTTPS cookie delivery, and whether `.htaccess` is honoured (and ModSecurity or a proxy sits in front of `/api/`).
+- MySQL 8.0 specifically: the test server is MariaDB 10.11; the SQL is plain MySQL 5.7+/8.0 syntax (no MariaDB-only statements).
+- The signed-in view and the "save the thread in this browser" button were checked by the API test and by rendering `account.php` HTML, not by clicking the button in a browser with a database.
+- Concurrent load on the per-address throttle.
 
-First checks on the host: import `sql/schema.sql`, load `account.php`, register a test account, sign out, sign in, open a chapter, finish it, save the thread from `account.php`, confirm the row in `user_runs`, then delete the test account.
+First checks on the host: import `sql/schema.sql`, load `account.php`, register a test account, sign out, sign in, open a chapter, finish it, save the thread from `account.php`, confirm the row in `user_runs`, then delete the test account. The full host checklist is in `docs/qa-phase6.md` section 8.

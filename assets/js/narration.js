@@ -78,6 +78,7 @@
     [/\bEratosthenes\b/g, 'Air-uh-toss-thuh-neez'],
     [/\bCallimachus\b/g, 'Kuh-lim-uh-kuss'],
     [/\bMuseion\b/g, 'Moo-say-on'],
+    [/\bMouseion\b/g, 'Moo-say-on'],
     [/\bOxyrhynchus\b/g, 'Ox-ee-rin-kuss'],
     [/\bTheon\b/g, 'Thay-on'],
     [/\bCyril(’s|'s)?/g, function (m, p) { return 'Sih-rill' + (p ? 'z' : ''); }],

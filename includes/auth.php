@@ -45,7 +45,12 @@ function whatif_session_start(): void
     if (session_status() === PHP_SESSION_ACTIVE) {
         return;
     }
-    $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+    /* Refuse a session id the server did not issue (blocks session fixation). */
+    ini_set('session.use_strict_mode', '1');
+    ini_set('session.use_only_cookies', '1');
+    ini_set('session.use_trans_sid', '0');
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
     session_set_cookie_params([
         'lifetime' => 0,
         'path'     => '/',
@@ -187,6 +192,79 @@ function whatif_throttle_reset(string $key): void
 {
     whatif_session_start();
     unset($_SESSION['whatif_throttle'][$key]);
+}
+
+/* ------------------------------------------------ per-address throttle --- */
+
+/*
+ * The session throttle above is reset by dropping the cookie. To slow a bot
+ * that does that, a second counter is kept per client address in a small file
+ * in the system temp folder (no database table needed, works on cPanel).
+ * If the file cannot be written the check fails open: it never blocks a
+ * real visitor because of a temp-folder permission problem.
+ */
+function whatif_ip_throttle_file(string $bucket): string
+{
+    $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
+    return rtrim(sys_get_temp_dir(), '/\\') . '/whatif-thr-' . substr(hash('sha256', $bucket . '|' . $ip), 0, 24) . '.json';
+}
+
+/**
+ * Throws 429 too_many_attempts when this address has $max recorded events in
+ * $window seconds. With $record = true the current hit is counted right away
+ * (for actions like registration that should be capped in total).
+ */
+function whatif_ip_throttle_check(string $bucket, int $max, int $window, bool $record = false): void
+{
+    if (getenv('WHATIF_THROTTLE_OFF') === '1') {
+        return;
+    }
+    $fh = @fopen(whatif_ip_throttle_file($bucket), 'c+');
+    if ($fh === false) {
+        return;
+    }
+    if (@flock($fh, LOCK_EX)) {
+        $now  = time();
+        $list = json_decode((string) stream_get_contents($fh), true);
+        $list = is_array($list) ? array_values(array_filter($list, static fn($t): bool => is_int($t) && $t > $now - $window)) : [];
+        if (count($list) >= $max) {
+            $retry = max(1, $window - ($now - $list[0]));
+            @flock($fh, LOCK_UN);
+            fclose($fh);
+            whatif_fail(429, 'too_many_attempts', ['retryAfter' => $retry]);
+        }
+        if ($record) {
+            $list[] = $now;
+        }
+        ftruncate($fh, 0);
+        rewind($fh);
+        fwrite($fh, json_encode($list));
+        @flock($fh, LOCK_UN);
+    }
+    fclose($fh);
+}
+
+/** Add one event to the per-address counter (used after a failed sign-in). */
+function whatif_ip_throttle_record(string $bucket, int $window): void
+{
+    if (getenv('WHATIF_THROTTLE_OFF') === '1') {
+        return;
+    }
+    $fh = @fopen(whatif_ip_throttle_file($bucket), 'c+');
+    if ($fh === false) {
+        return;
+    }
+    if (@flock($fh, LOCK_EX)) {
+        $now  = time();
+        $list = json_decode((string) stream_get_contents($fh), true);
+        $list = is_array($list) ? array_values(array_filter($list, static fn($t): bool => is_int($t) && $t > $now - $window)) : [];
+        $list[] = $now;
+        ftruncate($fh, 0);
+        rewind($fh);
+        fwrite($fh, json_encode($list));
+        @flock($fh, LOCK_UN);
+    }
+    fclose($fh);
 }
 
 /* ---------------------------------------------------------------- users --- */

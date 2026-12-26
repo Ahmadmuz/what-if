@@ -7,3 +7,6 @@ _site/
 
 # QA screenshots are kept in the working copy only (about 8 MB), not in the repository
 docs/screenshots/
+
+# Phase 6 screenshot working folders (not committed)
+docs/screenshots-web/

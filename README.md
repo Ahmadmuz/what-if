@@ -49,11 +49,18 @@ An interactive alternate-history experience. This folder is a working prototype 
 | `docs/phase5-audit.md`, `docs/phase5-plan.md` | Phase 5 audit of the Phase 4 site and the shared plan (file ownership, interfaces) |
 | `docs/qa-phase5.md` | Phase 5 QA record: bugs Q1–Q14, fixes, test runs, limits |
 | `docs/performance.md` | Phase 5 performance and mobile review |
-| `docs/backend.md` | Phase 5 backend reference: modes, endpoints, schema, cPanel steps, what was and was not tested |
+| `docs/backend.md` | Backend reference: modes, endpoints, schema, cPanel steps, what was and was not tested (updated after Phase 6) |
+| `.htaccess` | Phase 6: Apache rules that return 404 for `/tools`, `/sql`, `/.git`, `/.github`, turn off directory listing, add security headers and remove `X-Powered-By` |
+| `tools/test-backend-db.php` | Phase 6: CLI integration test against a real MySQL/MariaDB server (73 checks) |
+| `tools/qa/phase6-audio.mjs` | Phase 6: Playwright checks of the sound graph, sliders, mute, crossfade, ducking and narration against a scripted speech engine (37 checks) |
+| `tools/qa/phase6-a11y.mjs` | Phase 6: Playwright checks of contrast, keyboard, focus, reduced motion, emulated touch (map drag, pinch, tap), layout widths and the timeline tree (25 checks) |
+| `docs/qa-phase6.md` | Phase 6 QA record: real database results, audio and device results, fixes Q15–Q23 and R1–R10, audit findings, deployment checklist, limits |
+| `docs/audio-listening-checklist.md`, `docs/real-device-checklist.md` | Phase 6: what a human listener and a real phone or tablet should check |
+| `docs/screenshots-web/`, `docs/screenshots/` | Phase 6: final screenshots in the working copy (contact sheet and WebP files, full PNG set); both folders are gitignored |
 
 `assets/img/` holds the favicon and grain SVG, and `assets/img/history/` holds nine authentic public-domain historical images (paintings, engravings, a coin, a manuscript map, a papyrus, a woodcut). Every picture is shown with its date, maker and credit, and later reconstructions are labelled as reconstructions. There are no AI-generated images.
 
-Chapter page assets load in this order: CSS `whatif.css`, `scenario.css`, `map.css`, `cine.css`; JS `core.js`, `narration.js`, `map.js`, `cine.js`, `scenario.js`, `sound.js`.
+Chapter page assets load in this order: CSS `whatif.css`, `scenario.css`, `map.css`, `cine.css`; JS `sound.js` first (the footer loads it before the page scripts, because `scenario.js` reads `window.WhatifSound` when it runs), then `core.js`, `narration.js`, `map.js`, `cine.js`, `scenario.js`.
 
 ---
 
@@ -275,12 +282,24 @@ Checks after Phase 5 (26 December 2026), same setup, logged in full in `docs/qa-
 - `php -l` on every PHP file: clean. `node --check` on every JS file: clean. `php tools/test-backend.php`: 29 passed, 0 failed (syntax, CSRF, validation, no-database responses; no MySQL was available, so no row was ever written).
 - `node tools/qa/phase5-browser.mjs` against the PHP site: **43 passed, 0 failed**. Against the static export in `_site/` with `STATIC=1`: **42 passed, 0 failed**.
 - All 16 branches match an independent implementation of the ending rule: The City of the Mind 3, The Fortress of the Scrolls 1, The Quiet Workshop 4, The Long Ember 4, The Silent Archive 4. Every scene and ending shows one reality note; scenes 2–4 show exactly one because line; scenes 1 and the ending show none.
-- Camera: 48 BC and 415 AD focus on Alexandria at k 1.8, 642 AD at k 1.9, 1486 at k 1.3 on the Venice–Alexandria corridor, endings at overview k 1; the projection constants reproduce the Alexandria city dot in the SVG. The to-scale strip has 14 segments and marks the right period per scene.
+- Camera: 48 BC and 415 AD focus on Alexandria at k 1.8, 642 AD at k 1.9 (lowered to 1.85 in Phase 6), 1486 at k 1.3 on the Venice–Alexandria corridor (re-aimed in Phase 6, see below), endings at overview k 1; the projection constants reproduce the Alexandria city dot in the SVG. The to-scale strip has 14 segments and marks the right period per scene.
 - Static export: `window.WHATIF_API` is `null`; links end in `.html`; the account link is gone; no request leaves the page.
 - Mobile 390 px: menu button opens the three-link panel and Escape closes it; chapter has no horizontal overflow; reality note is one column; map buttons are at least 40 px.
 - Screenshots reviewed (saved to `docs/screenshots/` locally; that folder is gitignored and not in the repository, the images were delivered with the report): `chapter-scene1.png`, `chapter-scene2-because.png`, `chapter-scene3.png`, `chapter-scene4-venice.png`, `chapter-map-focus.png`, `ending-city-of-mind.png`, `home-mobile-menu.png`, `chapter-mobile.png`.
 
 Not covered by automated checks: real audible speech and sound quality on a human browser (voice availability and sound depend on the device), real touch pinch gestures on a physical phone, Safari/iOS rendering, and the live GitHub Pages copy beyond a basic load check (the code uses standard APIs: `clip-path`, `pathLength`, Pointer Events, `IntersectionObserver`, CSS custom properties, Web Speech, Web Audio).
+
+Checks after Phase 6 (26 December 2026), logged in full with every test name in `docs/qa-phase6.md`:
+
+- **Real database.** MariaDB 10.11.7 was installed in user space (no root) and the PHP backend was run against it: `tools/test-backend-db.php` **73 passed, 0 failed** (register, login, hashing, session regeneration, CSRF, duplicate accounts, invalid credentials, throttle, saved threads with server-computed ending, timeline mirror, account isolation, cascade delete, headers, no leaks). Outage and recovery tested with the server stopped and started. `tools/test-backend.php` (no database): 29 passed, 0 failed.
+- **Browser suite.** `tools/qa/phase5-browser.mjs`: **49 passed, 0 failed** against PHP without a database; **48 passed, 0 failed** against the rebuilt static export with `STATIC=1`. It now also checks that map labels are not clipped at 1440, 820, 768, 390 and 360 px for all five views.
+- **Audio.** `tools/qa/phase6-audio.mjs`: **37 passed, 0 failed**. Found and fixed a load-order bug: `sound.js` loaded after `scenario.js`, so mood music never changed and narration ducking never engaged in a real browser. Gain mapping, sliders, persistence, first-gesture start, fade-out on mute, crossfade, ducking, the narration state machine, pause fallback and the pronunciation text all pass against headless Chromium with a scripted speech engine. No one has listened to it; see `docs/audio-listening-checklist.md`.
+- **Accessibility, keyboard, touch, layout.** `tools/qa/phase6-a11y.mjs`: **25 passed, 0 failed**. Footer contrast fixed to WCAG AA; 0 contrast failures on /, chapter, credits and account; keyboard order and 2 px oxblood focus rings verified; reduced motion verified; emulated touch drag, pinch, zone tap, menu, scrolling and a 40 px fixed overflow at 320 px verified; timeline tree scroll fixed.
+- **Security.** Independent audit findings R1–R10 all fixed and re-tested: timeline endpoint cannot fatal or leak a path, array parameters produce no PHP warnings, `tools/` and `sql/` blocked by `.htaccess`, per-address throttle, server-side ending check on saved runs, database state checked before auth on runs, `account.php` error allowlist, timing-equalised login, hardened session and headers.
+- **Map.** 1486 focus now keeps Antioch, Damascus, Jerusalem, Venice, Rome, Athens, Constantinople and Alexandria inside the frame; Athens label nudged down; 642 AD zoom lowered to 1.85; realm labels for 1486 and the later scenes moved onto land.
+- **Screenshots.** Final set in the working copy: `docs/screenshots-web/contact-sheet.webp` (eight-panel overview), eight WebP files and 39 full-resolution PNGs under `docs/screenshots/` (gitignored).
+
+Not verified in Phase 6: a human listening to the audio, any real phone, tablet or Safari, and the cPanel host itself. `docs/audio-listening-checklist.md`, `docs/real-device-checklist.md` and `docs/qa-phase6.md` section 8 list exactly what to check.
 
 ---
 
@@ -331,6 +350,23 @@ Not completed or not verified:
 
 ---
 
+## 4d. Phase 6 task list
+
+Completed:
+
+- Backend verified against a real MariaDB 10.11.7 server (73 checks) plus outage, recovery, re-import and migration runs; fixes from the security audit in `api/timeline.php`, `api/auth.php`, `api/runs.php`, `account.php`, `includes/auth.php`, `includes/bootstrap.php`, `includes/header.php`, `includes/config.php`, `includes/db.php` and the new `.htaccess`.
+- Audio: load-order bug fixed (mood and ducking were dead in the browser), fade-out on mute, iOS context resume, ducking tied to speaking state, "Mouseion" pronunciation, and the 37-check audio suite.
+- Map: 1486 clipping fixed, label anchors and realm labels moved, camera clip checks added to the browser suite at five widths.
+- Accessibility: AA contrast for footer text and muted tokens, 320 px overflow fixed, timeline tree scroll fixed, keyboard, focus, reduced-motion, touch and layout checks (25) added.
+- QA: `docs/qa-phase6.md` with every test name, result and evidence; listening and real-device checklists; final screenshots committed.
+
+Not completed or not verified:
+
+- Nobody listened to the audio; no real phone, tablet or Safari was used; the cPanel host was not available. The three checklists cover these.
+- No new features were added, as instructed (no daily challenges, voting or new scenarios).
+
+---
+
 ## 5. Deploy to cPanel
 
 ### Option A — no database (fastest)
@@ -338,10 +374,10 @@ Not completed or not verified:
 1. In cPanel **File Manager**, open `public_html/` (or a subfolder such as `public_html/whatif/`).
 2. Upload the project files, keeping the folder structure:
    ```
-   index.php  scenario.php  credits.php  account.php  README.md
+   index.php  scenario.php  credits.php  account.php  README.md  .htaccess
    api/  assets/  data/  docs/  includes/  sql/
    ```
-   `docs/` is optional on the server (it holds the research and standards notes linked from `credits.php` and this README).
+   `docs/` is optional on the server (it holds the research and standards notes linked from `credits.php` and this README). Upload `.htaccess` too: it returns 404 for `/tools` and `/sql`, turns off directory listing, adds security headers and removes `X-Powered-By`. Without it the site still works, but the test scripts in `tools/` would be downloadable; if your host ignores `.htaccess`, delete `tools/` on the server after uploading.
    You can upload a ZIP of the folder and use **Extract** in File Manager.
 3. In cPanel **MultiPHP Manager**, make sure the domain uses **PHP 8.0 or newer** (8.2 recommended).
 4. File permissions: folders `755`, files `644` (defaults from Extract are usually correct). No folder needs to be writable.
@@ -406,7 +442,7 @@ What works where:
 | Map, camera, narration, sound, to-scale strip | yes | yes | yes |
 | Timeline kept in localStorage | yes | yes | yes |
 | Timeline mirrored server-side | no | no (`persisted:false`) | yes |
-| Accounts and saved threads | no | no | yes (not tested against MySQL here) |
+| Accounts and saved threads | no | no | yes (API tested against MariaDB 10.11; cPanel host not yet) |
 
 ---
 
@@ -417,6 +453,6 @@ What works where:
 3. Give each choice an `id`, `label`, `hint`, `tag`, `outcome`, `echo`, `knowledge`, `routes` and `ripple`. `echo` is the short consequence line shown at the ending (it falls back to `outcome`). `routes` refers to keys in that scenario's `routes` map.
 4. Endings can add `kicker` and `epilogue`, and `requires` / `excludes` lists of choice ids for finer control beside `min`. Endings are tested in order; a conditional ending now also needs its `min` (or `max`) score. Put the most specific ending first.
 5. Optional Phase 5 keys: a node or ending can carry `reality: ['documented' => '…', 'imagined' => '…']` (shown as the documented / imagined block) and `mapFocus: ['lat' => …, 'lon' => …, 'k' => …]` (camera target for a node or ending). Nodes 2–4 can carry `because` (choice id to `['from' => '48 BC', 't' => '…']`).
-6. `scenario.php?slug=<new-slug>` plays it immediately; the homepage card, transition, map, tree, decision log and endings are driven by the data — no new JavaScript is needed. The script order in `scenario.php` (`core.js`, `narration.js`, `map.js`, `cine.js`, `scenario.js`, `sound.js`) stays the same.
+6. `scenario.php?slug=<new-slug>` plays it immediately; the homepage card, transition, map, tree, decision log and endings are driven by the data — no new JavaScript is needed. The script order stays the same: `includes/footer.php` loads `sound.js` first, then the page scripts in `scenario.php` (`core.js`, `narration.js`, `map.js`, `cine.js`, `scenario.js`).
 
 Map fields for a scenario: `cities` (name, `lat`, `lon`, `size`), `regions` (label, `lat`, `lon`, `rx`, `ry`, `rot`, `rule`, `note`), `routes` (`via` as `[lat, lon]` waypoints, `city` key to light up), `seas`, `islands`, `riversLabel`, `mapRealm` per scene and per ending, and `periods` (name, `start`, `end`, `note`). The base map (`data/geo/mediterranean.php`) covers the Eastern Mediterranean only; for another part of the world, change the bounding box in `tools/build-map-data.php` and rebuild.

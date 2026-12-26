@@ -28,7 +28,16 @@ function whatif_db(): ?PDO
     }
 
     $conf = require __DIR__ . '/config.php';
-    $dsn  = sprintf('mysql:host=%s;dbname=%s;charset=%s', $conf['host'], $conf['name'], $conf['charset']);
+    $port   = (string) ($conf['port'] ?? '');
+    $socket = (string) ($conf['socket'] ?? '');
+    $host   = (string) $conf['host'];
+    if ($socket !== '') {
+        $dsn = sprintf('mysql:unix_socket=%s;dbname=%s;charset=%s', $socket, $conf['name'], $conf['charset']);
+    } elseif ($port !== '' && $host !== 'localhost') {
+        $dsn = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=%s', $host, (int) $port, $conf['name'], $conf['charset']);
+    } else {
+        $dsn = sprintf('mysql:host=%s;dbname=%s;charset=%s', $host, $conf['name'], $conf['charset']);
+    }
 
     try {
         $pdo = new PDO($dsn, $conf['user'], $conf['pass'], [
@@ -39,6 +48,7 @@ function whatif_db(): ?PDO
             PDO::ATTR_TIMEOUT            => 3,
         ]);
     } catch (Throwable $e) {
+        /* The log line keeps the driver message; the password is never part of it. */
         error_log('WHAT IF? DB connection failed: ' . $e->getMessage());
         $pdo = null;
     }

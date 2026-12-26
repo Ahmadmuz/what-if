@@ -6,6 +6,15 @@
 require_once __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/art.php';
 
+/* Baseline security headers for every HTML page. */
+if (!headers_sent()) {
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: SAMEORIGIN');
+    header("Content-Security-Policy: frame-ancestors 'self'");
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header_remove('X-Powered-By');
+}
+
 $pageTitle = $pageTitle ?? 'WHAT IF? — An interactive history journal';
 $active    = $active ?? '';
 $bodyClass = $bodyClass ?? '';

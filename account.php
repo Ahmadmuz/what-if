@@ -38,7 +38,23 @@ foreach (whatif_data()['cards'] ?? [] as $card) {
 }
 
 $csrf  = whatif_csrf_token();
-$error = isset($_GET['error']) ? (string) $_GET['error'] : '';
+/* Only known error codes are shown; anything else in the query string is
+   replaced by a generic message so the page never reflects free text. */
+$hasError  = isset($_GET['error']);
+$errorCode = whatif_str($_GET['error'] ?? '');
+$errorText = [
+    'csrf_failed'         => 'The security token had expired. Please try again.',
+    'email_taken'         => 'That email address already has an account. Try signing in instead.',
+    'invalid_credentials' => 'That email and password do not match an account.',
+    'weak_password'       => 'Please use a password with at least 10 characters.',
+    'invalid_email'       => 'Please enter a valid email address.',
+    'invalid_name'        => 'Please use 2 to 60 letters, digits, spaces or . \' - for the display name.',
+    'missing_credentials' => 'Please enter your email and password.',
+    'too_many_attempts'   => 'Too many attempts. Please wait a few minutes and try again.',
+    'db_not_configured'   => 'The database is not configured yet.',
+    'db_unavailable'      => 'The database could not be reached just now. Please try again later.',
+    'server_error'        => 'Something went wrong on the server. Please try again.',
+];
 $notice = '';
 if (isset($_GET['registered'])) {
     $notice = 'Your account is ready. You are signed in.';
@@ -46,8 +62,8 @@ if (isset($_GET['registered'])) {
     $notice = 'Welcome back. You are signed in.';
 } elseif (isset($_GET['signed_out'])) {
     $notice = 'You are signed out.';
-} elseif ($error !== '') {
-    $notice = 'That did not work: ' . $error . '.';
+} elseif ($hasError) {
+    $notice = 'That did not work: ' . ($errorText[$errorCode] ?? 'please try again.');
 }
 
 require __DIR__ . '/includes/header.php';

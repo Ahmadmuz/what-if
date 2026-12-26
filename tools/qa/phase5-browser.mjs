@@ -35,6 +35,24 @@ async function waitIdle(page) {
   await page.waitForTimeout(140);
 }
 
+async function clippedLabels(page) {
+  return page.evaluate(() => {
+    const svg = document.getElementById('mapSvg'), sr = svg.getBoundingClientRect(), out = [];
+    for (const g of document.querySelectorAll('#mapViewport .city, #mapViewport .map__realm, #mapViewport .place')) {
+      if (getComputedStyle(g).display === 'none') continue;
+      if (g.classList.contains('map__realm') && !g.classList.contains('is-on')) continue;
+      if (g.classList.contains('place') && !svg.classList.contains('is-zoomed')) continue;
+      for (const t of g.querySelectorAll('text')) {
+        const r = t.getBoundingClientRect(); if (!r.width) continue;
+        const overlaps = r.right > sr.left + 0.5 && r.left < sr.right - 0.5 && r.bottom > sr.top + 0.5 && r.top < sr.bottom - 0.5;
+        if (!overlaps) continue;
+        if (r.left < sr.left - 0.5 || r.right > sr.right + 0.5 || r.top < sr.top - 0.5 || r.bottom > sr.bottom + 0.5) out.push((g.getAttribute('data-city') || g.getAttribute('data-realm') || g.getAttribute('data-place') || '?') + ':' + t.textContent.trim());
+      }
+    }
+    return out;
+  });
+}
+
 /* Reference ending rule (mirrors scenario.js) */
 const SCORE = { open: 2, seal: -1, guard: 1, harbour: 0, trade: 2, hide: 0, spread: 2, keep: 0 };
 const ENDINGS = [
@@ -83,7 +101,7 @@ function refEnding(ids) {
   check('narration message when zero voices are installed', mods.voices > 0 || /no installed speech voices/i.test(mods.narrNote), 'voices=' + mods.voices);
   await page.waitForTimeout(250);
   const f0 = await page.evaluate(() => window.WhatifMap.state());
-  check('map camera focuses on Alexandria (k 1.8) at 48 BC', Math.abs(f0.k - 1.8) < 0.01 && f0.focus === '31.2,29.92,1.8', JSON.stringify(f0));
+  check('map camera focuses on Alexandria (k 1.8) at 48 BC', Math.abs(f0.k - 1.8) < 0.01 && f0.focus === '31.4,29.92,1.8', JSON.stringify(f0));
   const proj = await page.evaluate(() => {
     const svg = document.querySelector('#mapSvg');
     const dot = svg.querySelector('.city--alexandria .city__dot');
@@ -180,6 +198,7 @@ function refEnding(ids) {
   check('scene 2 reacts to "open" with a because line', /opened the gates in 48 BC/.test(scene2.because), scene2.because);
   check('map focus follows scene 2 (Alexandria, k 1.8)', Math.abs(scene2.map.k - 1.8) < 0.01, JSON.stringify(scene2.map));
   check('sound still on and running after the mood crossfade', scene2.sound.on && scene2.sound.st === 'running', JSON.stringify(scene2.sound));
+  check('map 415 AD at 1440: no partially cut city, realm or place label', (await clippedLabels(page)).length === 0, (await clippedLabels(page)).join(' | '));
   check('period strip marks Eastern Roman (395) at 415 AD', scene2.periodCurrent === '395', scene2.periodCurrent);
   await page.screenshot({ path: OUT + '/chapter-scene2-because.png', fullPage: false });
   await page.screenshot({ path: OUT + '/chapter-scene2-because-full.png', fullPage: true });
@@ -204,12 +223,27 @@ function refEnding(ids) {
   await page.locator('.choice').first().click(); await waitIdle(page);
   await page.waitForTimeout(750);
   const m642 = await page.evaluate(() => window.WhatifMap.state());
-  check('scene 3 map focus (642 AD, k 1.9)', Math.abs(m642.k - 1.9) < 0.01 && (m642.focus || '').startsWith('31,32'), JSON.stringify(m642));
+  check('scene 3 map focus (642 AD, k 1.85)', Math.abs(m642.k - 1.85) < 0.01 && (m642.focus || '').startsWith('31.7,29.8'), JSON.stringify(m642));
+  check('map 642 AD at 1440: no partially cut city, realm or place label (Cyrene, Athens included)', (await clippedLabels(page)).length === 0, (await clippedLabels(page)).join(' | '));
   await page.screenshot({ path: OUT + '/chapter-scene3.png', fullPage: false });
   await page.locator('.choice').first().click(); await waitIdle(page);
   await page.waitForTimeout(850);
   const m = await page.evaluate(() => window.WhatifMap.state());
-  check('scene 4 map camera frames Venice and Alexandria together (1486, k 1.3)', Math.abs(m.k - 1.3) < 0.01 && (m.focus || '').startsWith('37.6,23.5'), JSON.stringify(m));
+  check('scene 4 map camera frames Venice and the Levant together (1486, k 1.3)', Math.abs(m.k - 1.3) < 0.01 && (m.focus || '').startsWith('37.6,25.4'), JSON.stringify(m));
+  const cut1486 = await clippedLabels(page);
+  const seen1486 = await page.evaluate(() => {
+    const svg = document.getElementById('mapSvg'), sr = svg.getBoundingClientRect();
+    const ids = ['antioch', 'damascus', 'jerusalem', 'venice', 'rome', 'athens', 'constantinople', 'alexandria'];
+    const res = {};
+    for (const id of ids) {
+      const t = svg.querySelector('.city--' + id + ' text');
+      if (!t) { res[id] = 'missing'; continue; }
+      const r = t.getBoundingClientRect();
+      res[id] = (getComputedStyle(t.closest('.city')).display === 'none') ? 'hidden' : (r.left >= sr.left && r.right <= sr.right && r.top >= sr.top && r.bottom <= sr.bottom);
+    }
+    return res;
+  });
+  check('map 1486 at 1440: Antioch, Damascus, Jerusalem, Venice, Rome, Athens, Constantinople, Alexandria labels all inside the frame', cut1486.length === 0 && Object.values(seen1486).every(v => v === true), JSON.stringify({ cut1486, seen1486 }));
   await page.screenshot({ path: OUT + '/chapter-scene4-venice.png', fullPage: false });
   await page.locator('.choice').first().click(); await waitIdle(page);
   await page.waitForTimeout(850);
@@ -256,6 +290,33 @@ function refEnding(ids) {
   await page.screenshot({ path: OUT + '/chapter-mobile-because.png', fullPage: false });
   check('mobile console errors 0', errors.length === 0, errors.slice(0, 3).join(' | '));
   await ctx.close();
+}
+
+/* ---------- C2. map label clipping on phones and tablets, every scene ---------- */
+{
+  for (const vp of [{ width: 390, height: 844 }, { width: 360, height: 740 }, { width: 768, height: 1024 }]) {
+    const { ctx, page, errors } = await open(vp, { reduced: true });
+    await page.goto(PAGE_URL, { waitUntil: 'load' });
+    await page.waitForFunction(() => window.WhatifGame && window.WhatifMap);
+    const per = [];
+    for (let i = 0; i < 5; i++) {
+      await page.waitForTimeout(200);
+      per.push(await clippedLabels(page));
+      if (i < 4) { await page.locator('.choice').first().click(); await waitIdle(page); }
+    }
+    check('map ' + vp.width + 'px: no partially cut city, realm or place label on any of the 5 views', per.every(a => a.length === 0) && errors.length === 0, JSON.stringify({ per, errors: errors.slice(0, 2) }));
+    if (vp.width === 390) {
+      await page.evaluate(() => { try { localStorage.clear(); } catch (e) {} });
+      await page.reload({ waitUntil: 'load' });
+      await page.waitForFunction(() => window.WhatifGame && window.WhatifMap);
+      for (let i = 0; i < 3; i++) { await page.locator('.choice').first().click(); await waitIdle(page); }
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: OUT + '/chapter-scene4-mobile.png', fullPage: false });
+      await page.evaluate(() => { window.scrollTo(0, 0); });
+      await page.screenshot({ path: OUT + '/chapter-scene4-mobile-full.png', fullPage: true });
+    }
+    await ctx.close();
+  }
 }
 
 /* ---------- D. home, credits, account, 404 ---------- */

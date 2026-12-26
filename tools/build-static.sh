@@ -54,7 +54,7 @@ done
 
 cp -R assets "$OUT/assets"
 mkdir -p "$OUT/docs"
-for d in history-research.md phase5-audit.md phase5-plan.md qa-phase5.md backend.md performance.md standards.md; do
+for d in history-research.md phase5-audit.md phase5-plan.md qa-phase5.md qa-phase6.md backend.md performance.md standards.md audio-listening-checklist.md real-device-checklist.md; do
   if [ -f "docs/$d" ]; then cp "docs/$d" "$OUT/docs/$d"; fi
 done
 touch "$OUT/.nojekyll"

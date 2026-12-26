@@ -133,15 +133,19 @@ return [
         /* ---- Real cities. lat/lon are modern coordinates of the ancient sites. ---- */
         'cities' => [
             ['id' => 'alexandria',     'name' => 'Alexandria',     'lat' => 31.20, 'lon' => 29.92, 'level' => 'lead',  'dx' => 13,  'dy' => 5,  'anchor' => 'start'],
-            ['id' => 'rome',           'name' => 'Rome',           'lat' => 41.90, 'lon' => 12.50, 'level' => 'major', 'dx' => -11, 'dy' => -7, 'anchor' => 'end'],
-            ['id' => 'venice',         'name' => 'Venice',         'lat' => 45.44, 'lon' => 12.33, 'level' => 'major', 'dx' => -11, 'dy' => 4,  'anchor' => 'end'],
+            /* Rome and Venice print to the right of their dots so the 1486 camera
+               (Venice to the Levant) can show both labels without cutting them. */
+            ['id' => 'rome',           'name' => 'Rome',           'lat' => 41.90, 'lon' => 12.50, 'level' => 'major', 'dx' => 11,  'dy' => -6, 'anchor' => 'start'],
+            ['id' => 'venice',         'name' => 'Venice',         'lat' => 45.44, 'lon' => 12.33, 'level' => 'major', 'dx' => 11,  'dy' => 4,  'anchor' => 'start'],
             ['id' => 'constantinople', 'name' => 'Constantinople', 'lat' => 41.01, 'lon' => 28.98, 'level' => 'major', 'dx' => 10,  'dy' => -6, 'anchor' => 'start'],
-            ['id' => 'athens',         'name' => 'Athens',         'lat' => 37.98, 'lon' => 23.73, 'level' => 'major', 'dx' => -11, 'dy' => 5,  'anchor' => 'end'],
-            ['id' => 'antioch',        'name' => 'Antioch',        'lat' => 36.20, 'lon' => 36.16, 'level' => 'major', 'dx' => 11,  'dy' => 4,  'anchor' => 'start'],
+            ['id' => 'athens',         'name' => 'Athens',         'lat' => 37.98, 'lon' => 23.73, 'level' => 'major', 'dx' => -11, 'dy' => 13, 'anchor' => 'end'],
+            /* Antioch prints to the left of its dot (over the sea) so the label stays
+               inside the 642, 1486 and expanded-Alexandria camera views on phones. */
+            ['id' => 'antioch',        'name' => 'Antioch',        'lat' => 36.20, 'lon' => 36.16, 'level' => 'major', 'dx' => -11, 'dy' => 4,  'anchor' => 'end'],
             ['id' => 'thessalonica',   'name' => 'Thessalonica',   'lat' => 40.64, 'lon' => 22.94, 'level' => 'minor', 'dx' => 9,   'dy' => 4,  'anchor' => 'start'],
             ['id' => 'ephesus',        'name' => 'Ephesus',        'lat' => 37.94, 'lon' => 27.34, 'level' => 'minor', 'dx' => -10, 'dy' => 5,  'anchor' => 'end'],
             ['id' => 'rhodes',         'name' => 'Rhodes',         'lat' => 36.43, 'lon' => 28.22, 'level' => 'minor', 'dx' => 10,  'dy' => 13, 'anchor' => 'start'],
-            ['id' => 'damascus',       'name' => 'Damascus',       'lat' => 33.51, 'lon' => 36.29, 'level' => 'minor', 'dx' => 10,  'dy' => 15, 'anchor' => 'start'],
+            ['id' => 'damascus',       'name' => 'Damascus',       'lat' => 33.51, 'lon' => 36.29, 'level' => 'minor', 'dx' => -10, 'dy' => 15, 'anchor' => 'end'],
             ['id' => 'jerusalem',      'name' => 'Jerusalem',      'lat' => 31.78, 'lon' => 35.21, 'level' => 'minor', 'dx' => 10,  'dy' => 4,  'anchor' => 'start'],
             ['id' => 'cyrene',         'name' => 'Cyrene',         'lat' => 32.82, 'lon' => 21.86, 'level' => 'minor', 'dx' => 0,   'dy' => -9, 'anchor' => 'middle'],
         ],
@@ -229,9 +233,9 @@ return [
                 'mapRealm'  => [
                     ['t' => 'Ptolemaic Kingdom', 'lat' => 27.6, 'lon' => 30.6, 'size' => 'lg'],
                     ['t' => 'Roman Republic',    'lat' => 42.7, 'lon' => 12.6, 'size' => 'sm'],
-                    ['t' => 'Roman Syria',       'lat' => 34.0, 'lon' => 37.3, 'size' => 'sm'],
+                    ['t' => 'Roman Syria',       'lat' => 34.0, 'lon' => 36.0, 'size' => 'sm'],
                 ],
-                'mapFocus'  => ['lat' => 31.2, 'lon' => 29.92, 'k' => 1.8],
+                'mapFocus'  => ['lat' => 31.4, 'lon' => 29.92, 'k' => 1.8],
                 'reality'   => [
                     'documented' => 'In 48 BC Egypt was an independent Ptolemaic kingdom, caught in a civil war between Cleopatra VII and her brother Ptolemy XIII. Caesar backed Cleopatra and was besieged in the palace quarter. He wrote that he burned the ships and dockyards. No ancient source describes this scene, and no single fire is known to have destroyed the Library.',
                     'imagined'   => 'The wind, the hour you have, the ship at the quay and both decisions are fiction. The fire of 48 BC is real; how much of the Library it reached is disputed.',
@@ -309,10 +313,10 @@ return [
                     ['t' => 'Britannica — Hypatia', 'u' => 'https://www.britannica.com/biography/Hypatia'],
                 ],
                 'mapRealm'  => [
-                    ['t' => 'Eastern Roman Empire', 'lat' => 39.2, 'lon' => 31.2, 'size' => 'lg'],
+                    ['t' => 'Eastern Roman Empire', 'lat' => 39.2, 'lon' => 30.8, 'size' => 'lg'],
                     ['t' => 'Western Roman Empire', 'lat' => 44.6, 'lon' => 8.6, 'size' => 'sm'],
                 ],
-                'mapFocus'  => ['lat' => 31.2, 'lon' => 29.92, 'k' => 1.8],
+                'mapFocus'  => ['lat' => 31.4, 'lon' => 29.92, 'k' => 1.8],
                 'because'   => [
                     'open' => ['from' => '48 BC', 't' => 'Because you opened the gates in 48 BC, copies left Alexandria by ship. In this thread, some of those copies have come back to the colonnade.'],
                     'seal' => ['from' => '48 BC', 't' => 'Because you sealed the doors in 48 BC, the fire took the outer wing. In this thread, the students here work from a thinner shelf.'],
@@ -397,10 +401,10 @@ return [
                     ['t' => 'A. J. Butler — The Arab Conquest of Egypt (1902)', 'u' => 'https://ndl.ethernet.edu.et/server/api/core/bitstreams/4a2994fa-e2a2-452d-91c2-a750972a5f70/content'],
                 ],
                 'mapRealm'  => [
-                    ['t' => 'Rashidun Caliphate',   'lat' => 29.2, 'lon' => 34.2, 'size' => 'lg'],
-                    ['t' => 'Eastern Roman Empire', 'lat' => 39.4, 'lon' => 30.6, 'size' => 'sm'],
+                    ['t' => 'Rashidun Caliphate',   'lat' => 29.2, 'lon' => 31.6, 'size' => 'lg'],
+                    ['t' => 'Eastern Roman Empire', 'lat' => 39.4, 'lon' => 29.4, 'size' => 'sm'],
                 ],
-                'mapFocus'  => ['lat' => 31.0, 'lon' => 32.0, 'k' => 1.9],
+                'mapFocus'  => ['lat' => 31.7, 'lon' => 29.8, 'k' => 1.85],
                 'because'   => [
                     'guard'   => ['from' => '415 AD', 't' => 'Because the students guarded Hypatia in 415, her school survived in this thread. Some of its books are among the Greek volumes Amr’s officers are asking about.'],
                     'harbour' => ['from' => '415 AD', 't' => 'Because Hypatia taught in hiding near the harbour in 415, her students now carry her books to the walls to bargain with.'],
@@ -488,9 +492,12 @@ return [
                 'mapRealm'  => [
                     ['t' => 'Mamluk Sultanate',   'lat' => 28.6, 'lon' => 31.2, 'size' => 'lg'],
                     ['t' => 'Ottoman Empire',     'lat' => 39.4, 'lon' => 31.8, 'size' => 'lg'],
-                    ['t' => 'Republic of Venice', 'lat' => 45.0, 'lon' => 11.7, 'size' => 'sm'],
+                    ['t' => 'Republic of Venice', 'lat' => 44.6, 'lon' => 16.3, 'size' => 'sm'],
                 ],
-                'mapFocus'  => ['lat' => 37.6, 'lon' => 23.5, 'k' => 1.3],
+                /* k 1.25 centred on lon 26 shows the whole corridor from the Venice
+                   dot to the Antioch, Damascus and Jerusalem labels (visible SVG
+                   x 90 to 810) on every viewport width. See docs/qa-phase6.md. */
+                'mapFocus'  => ['lat' => 37.6, 'lon' => 25.4, 'k' => 1.3],
                 'because'   => [
                     'trade' => ['from' => '642 AD', 't' => 'Because copies went east and west under the treaty of 642, Hero’s manuscript travelled the same road to Italy. A Venetian printer now has it.'],
                     'hide'  => ['from' => '642 AD', 't' => 'Because the archive went underground in 642 and was opened again centuries later, a Venetian scholar has now carried one manuscript north.'],

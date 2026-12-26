@@ -1,0 +1,24 @@
+# WHAT IF? — Apache / cPanel protection.
+# GitHub Pages ignores this file; it only applies where the PHP source is
+# uploaded (see docs/backend.md section 4).
+#
+# - tools/ (test scripts), sql/ (schema) and the git folders are not public.
+# - Directory listings are off.
+# - PHP errors are never printed (also set in includes/bootstrap.php).
+# - A few baseline response headers are repeated here for hosts where PHP
+#   headers are stripped by a proxy.
+
+<IfModule mod_alias.c>
+    RedirectMatch 404 "/(tools|sql|\.git|\.github)(/|$)"
+</IfModule>
+
+<IfModule mod_autoindex.c>
+    Options -Indexes
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header unset X-Powered-By
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>

@@ -20,18 +20,25 @@ $body   = [];
 
 try {
     whatif_session_start();
+    $db  = whatif_db();
+    $uid = $_SESSION['whatif_user_id'] ?? null;
+
+    /* A visitor who is not signed in gets 401. A signed-in visitor whose
+       database is down gets 503 (db_unavailable / db_not_configured). */
+    if ($db === null) {
+        if (is_int($uid) && $uid > 0) {
+            whatif_fail(503, whatif_db_configured() ? 'db_unavailable' : 'db_not_configured');
+        }
+        whatif_fail(401, 'not_logged_in');
+    }
+
     $user = whatif_current_user();
     if ($user === null) {
         whatif_fail(401, 'not_logged_in');
     }
 
-    $db = whatif_db();
-    if ($db === null) {
-        whatif_fail(503, 'db_not_configured');
-    }
-
     if ($method === 'GET') {
-        $slug = (string) ($_GET['scenario'] ?? '');
+        $slug = whatif_str($_GET['scenario'] ?? '');
         $limit = 50;
         if ($slug !== '') {
             $stmt = $db->prepare(
@@ -103,17 +110,26 @@ try {
         whatif_fail(400, 'incomplete_run');
     }
 
-    /* The ending id must exist in the scenario; the stored title comes from data. */
-    $endingId = is_string($body['endingId'] ?? null) ? $body['endingId'] : '';
-    $ending = null;
+    /* The ending is computed on the server from the choice path with the same
+       rule the chapter uses; the client's endingId must agree with it. */
+    $givenEnding = is_string($body['endingId'] ?? null) ? $body['endingId'] : '';
+    $known = false;
     foreach ($scenario['endings'] ?? [] as $e) {
-        if (($e['id'] ?? '') === $endingId) {
-            $ending = $e;
+        if (($e['id'] ?? '') === $givenEnding) {
+            $known = true;
             break;
         }
     }
+    if (!$known) {
+        whatif_fail(400, 'invalid_ending');
+    }
+    $ending = whatif_ending_for($scenario, $ids, $knowledge);
     if ($ending === null) {
         whatif_fail(400, 'invalid_ending');
+    }
+    $endingId = (string) ($ending['id'] ?? '');
+    if ($givenEnding !== $endingId) {
+        whatif_fail(400, 'ending_mismatch');
     }
 
     $stmt = $db->prepare(

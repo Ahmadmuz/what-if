@@ -49,10 +49,12 @@
 
 /* SVG type is set in viewBox units: the chart is shown at about half size on
    desktop, so these sizes are roughly double the intended on-screen size. */
-.map__sea-name { font-family: var(--serif); font-style: italic; fill: rgba(31, 26, 21, .38); letter-spacing: .3em; pointer-events: none; }
-.map__sea-name--lg { font-size: 30px; letter-spacing: .4em; fill: rgba(31, 26, 21, .32); }
-.map__sea-name--sm { font-size: 16px; letter-spacing: .32em; fill: rgba(31, 26, 21, .42); }
-.map__island-name { font-family: var(--serif); font-style: italic; font-size: 15px; letter-spacing: .05em; fill: rgba(31, 26, 21, .6); pointer-events: none; }
+/* Water names are decorative and sit on the pale sea (#cfdad5); the opacity
+   is raised from Phase 5 so they read clearly without shouting. */
+.map__sea-name { font-family: var(--serif); font-style: italic; fill: rgba(31, 26, 21, .5); letter-spacing: .3em; pointer-events: none; }
+.map__sea-name--lg { font-size: 30px; letter-spacing: .4em; fill: rgba(31, 26, 21, .46); }
+.map__sea-name--sm { font-size: 16px; letter-spacing: .32em; fill: rgba(31, 26, 21, .58); }
+.map__island-name { font-family: var(--serif); font-style: italic; font-size: 15px; letter-spacing: .05em; fill: rgba(31, 26, 21, .74); pointer-events: none; }
 .map__river-name { font-family: var(--serif); font-style: italic; font-size: 15px; letter-spacing: .1em; fill: #3f6670; pointer-events: none; }
 
 /* Reach of the Library: fictional soft zones (oxblood wash) */
@@ -76,7 +78,7 @@
   pointer-events: none;
 }
 .realm-label--lg { font-size: 23px; letter-spacing: .16em; fill: rgba(31, 26, 21, .85); }
-.realm-label--sm { font-size: 14px; font-weight: 500; letter-spacing: .12em; fill: rgba(31, 26, 21, .62); }
+.realm-label--sm { font-size: 14px; font-weight: 500; letter-spacing: .12em; fill: rgba(31, 26, 21, .76); }
 .map__realm { opacity: 0; pointer-events: none; transition: opacity .5s var(--ease); }
 .map__realm.is-on { opacity: 1; }
 
@@ -94,7 +96,7 @@
   fill: rgba(31, 26, 21, .82); paint-order: stroke fill;
   stroke: rgba(250, 246, 236, .85); stroke-width: 3px;
 }
-.city--minor text { font-size: 13.5px; fill: rgba(31, 26, 21, .7); }
+.city--minor text { font-size: 13.5px; fill: rgba(31, 26, 21, .82); }
 .city--major text { font-size: 16px; font-weight: 600; }
 .city--lead .city__halo { fill: rgba(142, 47, 29, .14); }
 .city--lead .city__dot { fill: var(--ox); stroke: #f7f0e1; }
@@ -139,15 +141,18 @@
 /* Compass, scale bar and credit (SVG units) */
 .map__compass text { font-family: var(--serif); font-size: 20px; fill: var(--ink); }
 .map__scale path { fill: none; stroke: var(--ink); stroke-width: 1; }
-.map__scale text { font-family: var(--sans); font-size: 13px; fill: rgba(31, 26, 21, .75); }
-.map__credit { font-family: var(--sans); font-size: 12px; fill: rgba(31, 26, 21, .58); }
+.map__scale text { font-family: var(--sans); font-size: 13px; fill: rgba(31, 26, 21, .84); }
+.map__credit { font-family: var(--sans); font-size: 12px; fill: rgba(31, 26, 21, .76); }
 
 /* ---------- Small screens: larger SVG type, fewer minor cities ---------- */
 @media (max-width: 720px) {
   .map-panel { position: static; }
   .map-figure { max-width: 680px; }
   .map-panel__hint { min-height: 0; }
-  .map-panel__head { padding: 11px 12px 10px; }
+  /* At 320 px the year and the four controls cannot share one row: let the
+     controls drop to a second row instead of pushing past the panel edge. */
+  .map-panel__head { padding: 11px 12px 10px; flex-wrap: wrap; row-gap: 8px; }
+  .map-panel__controls { margin-left: auto; }
   .map-panel__year { font-size: 26px; }
   .map-btn { width: 40px; height: 40px; }
   .map-btn--text { width: auto; padding: 0 10px; }

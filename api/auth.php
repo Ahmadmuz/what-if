@@ -69,7 +69,7 @@ try {
 
     if ($action === 'register') {
         $email    = is_string($body['email'] ?? null) ? strtolower(trim($body['email'])) : '';
-        $name     = is_string($body['displayName'] ?? null) ? trim($body['displayName']) : trim((string) ($body['display_name'] ?? ''));
+        $name     = is_string($body['displayName'] ?? null) ? trim($body['displayName']) : trim(whatif_str($body['display_name'] ?? ''));
         $password = $body['password'] ?? null;
 
         if (!whatif_valid_email($email)) {
@@ -82,8 +82,10 @@ try {
             whatif_fail(400, 'weak_password');
         }
         whatif_throttle_check('register', 5, 600);
+        whatif_ip_throttle_check('register', 20, 3600, true);   /* 20 new-account attempts per hour per address */
         if ($db === null) {
-            whatif_fail(503, 'db_not_configured');
+            /* Not set up at all, or set up but the server cannot be reached. */
+            whatif_fail(503, whatif_db_configured() ? 'db_unavailable' : 'db_not_configured');
         }
 
         try {
@@ -114,17 +116,28 @@ try {
         whatif_fail(400, 'missing_credentials');
     }
     whatif_throttle_check('login', 5, 600);
+    whatif_ip_throttle_check('login', 30, 600);   /* 30 failed sign-ins per 10 minutes per address */
     if ($db === null) {
-        whatif_fail(503, 'db_not_configured');
+        whatif_fail(503, whatif_db_configured() ? 'db_unavailable' : 'db_not_configured');
     }
 
-    $stmt = $db->prepare('SELECT id, email, display_name, password_hash FROM users WHERE email = ? LIMIT 1');
-    $stmt->execute([$email]);
-    $row = $stmt->fetch();
+    try {
+        $stmt = $db->prepare('SELECT id, email, display_name, password_hash FROM users WHERE email = ? LIMIT 1');
+        $stmt->execute([$email]);
+        $row = $stmt->fetch();
+    } catch (PDOException $e) {
+        error_log('WHAT IF? login lookup failed: ' . $e->getMessage());
+        whatif_fail(503, 'db_unavailable');
+    }
     $ok  = $row !== false && password_verify($password, (string) $row['password_hash']);
 
     if (!$ok) {
+        if ($row === false) {
+            /* Spend the same time as a real check so timing does not reveal which emails exist. */
+            password_verify($password, '$2y$10$usesomesillystringfore7hnbRJHxXVLeakoG8K30oukPsA.ztMG');
+        }
         whatif_throttle_fail('login');
+        whatif_ip_throttle_record('login', 600);
         /* Same answer whether the email exists or the password is wrong. */
         whatif_fail(401, 'invalid_credentials');
     }
