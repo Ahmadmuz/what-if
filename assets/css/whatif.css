@@ -442,7 +442,7 @@ img, svg { max-width: 100%; }
 /* --------------------------------------------------------------------------
    Footer
    -------------------------------------------------------------------------- */
-.site-foot { padding: 66px 0 34px; background: #050404; border-top: 1px solid var(--line); }
+.site-foot { padding: 66px 0 96px; background: #050404; border-top: 1px solid var(--line); }
 .site-foot__inner { width: min(var(--wrap), 100% - 48px); margin: 0 auto; display: flex; justify-content: space-between; gap: 36px; flex-wrap: wrap; }
 .site-foot__word { font-family: var(--serif); font-weight: 600; font-size: 1.55rem; letter-spacing: .14em; color: var(--paper); line-height: 1; }
 .site-foot__word span { color: var(--gold); }
@@ -530,4 +530,63 @@ img, svg { max-width: 100%; }
   .hero-art .star, .pharos-beam, .hero-art .wave, .art__beam, .art__wave, .art__cloud, .band__glow, .pharos-flame, .pharos-glow, .art__flame { animation: none !important; }
   .hero__cue-line::after { display: none; }
   .hero__cue-line { background: var(--gold-3); }
+}
+
+/* --------------------------------------------------------------------------
+   Shared icon helpers + sound dock (all pages)
+   -------------------------------------------------------------------------- */
+.sprite { position: absolute !important; width: 0; height: 0; overflow: hidden; }
+.ic { display: block; flex: none; width: 16px; height: 16px; }
+
+.sound { position: fixed; right: 18px; bottom: 18px; z-index: 80; display: flex; align-items: center; font-family: var(--sans); }
+.sound__toggle {
+  display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 15px 0 13px; cursor: pointer;
+  border: 1px solid var(--line-2); border-right: 0; border-radius: 999px 0 0 999px;
+  background: rgba(10, 8, 7, .84); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  color: var(--paper-2); font-size: .6rem; font-weight: 600; letter-spacing: .16em; text-transform: uppercase;
+  transition: color .3s, border-color .3s, background .3s;
+}
+.sound__toggle:hover { color: var(--gold-2); border-color: var(--gold); }
+.sound__ic { display: grid; place-items: center; }
+.sound__ic .icon { width: 16px; height: 16px; }
+.sound__ic--on { display: none; }
+.sound.is-on .sound__ic--on { display: grid; }
+.sound.is-on .sound__ic--off { display: none; }
+.sound.is-on .sound__toggle { color: var(--gold-2); border-color: var(--gold); background: rgba(30, 22, 10, .9); }
+.sound__mixbtn {
+  display: grid; place-items: center; width: 40px; height: 40px; cursor: pointer;
+  border: 1px solid var(--line-2); border-radius: 0 999px 999px 0;
+  background: rgba(10, 8, 7, .84); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  color: var(--paper-2); transition: color .3s, border-color .3s;
+}
+.sound__mixbtn:hover { color: var(--gold-2); border-color: var(--gold); }
+.sound__mixbtn .icon { width: 17px; height: 17px; }
+.sound__panel {
+  position: absolute; right: 0; bottom: 50px; width: min(292px, calc(100vw - 32px)); padding: 16px 16px 14px;
+  border: 1px solid var(--line-2); border-radius: 4px; background: rgba(11, 9, 8, .97);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .9);
+}
+.sound__panel[hidden] { display: none; }
+.sound__head { margin-bottom: 10px; font-size: .56rem; font-weight: 600; letter-spacing: .24em; text-transform: uppercase; color: var(--gold); }
+.sound__slider {
+  display: grid; grid-template-columns: 1fr 32px; align-items: center; gap: 2px 10px; margin-bottom: 12px;
+  font-size: .7rem; color: var(--paper-2);
+}
+.sound__slider span { grid-column: 1 / -1; font-size: .56rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.sound__slider input[type="range"] { width: 100%; accent-color: var(--gold); cursor: pointer; }
+.sound__slider output { font-size: .68rem; font-weight: 600; color: var(--gold-2); text-align: right; }
+.sound__mute {
+  width: 100%; padding: 9px 12px; cursor: pointer; border: 1px solid var(--line-2); border-radius: 2px;
+  background: rgba(242, 232, 213, .04); color: var(--paper);
+  font-size: .58rem; font-weight: 600; letter-spacing: .16em; text-transform: uppercase;
+  transition: border-color .3s, color .3s;
+}
+.sound__mute:hover { border-color: var(--gold); color: var(--gold-2); }
+.sound__note { margin-top: 10px; font-size: .64rem; line-height: 1.55; color: var(--dim); }
+
+@media (max-width: 640px) {
+  .sound { right: 12px; bottom: 12px; }
+  .sound__label { display: none; }
+  .sound__toggle { padding: 0 12px; }
 }
