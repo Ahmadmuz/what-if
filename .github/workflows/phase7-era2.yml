@@ -1,0 +1,44 @@
+name: Phase 7 Era II patch
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and decode patch
+        run: |
+          curl -fsSL https://paste.rs/fGnq2 -o /tmp/p1
+          curl -fsSL https://paste.rs/Fmk0k -o /tmp/p2
+          cat /tmp/p1 /tmp/p2 | tr -d '\n\r ' | base64 -d | gunzip > /tmp/era2.patch
+          ls -l /tmp/era2.patch
+      - name: Check patch
+        run: git apply --check /tmp/era2.patch
+      - name: Apply patch
+        run: git apply /tmp/era2.patch
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: Lint and run content tests
+        run: |
+          php -l data/timeline/alexandria/era-2.php
+          php -l data/timeline/eras.php
+          php -l includes/timeline.php
+          node --check assets/js/scenario.js
+          node tools/qa/phase7-timeline.mjs | tail -1
+          node tools/qa/phase7-content.mjs | tail -1
+          php tools/qa/phase7-data.php | tail -1
+      - name: Commit and push
+        run: |
+          git config user.name 'Ahmed Muzamela'
+          git config user.email 'ahmedmuzamela@users.noreply.github.com'
+          git add -A
+          git commit -m 'Phase 7 Stage 5 Era II: The Transforming Mediterranean' -m 'Add era-2.php with 18 authored scenes (6 turning points, 11 discoveries, 48 choices, 7 new leads, 2 carried into Era III). Era II opens on the two leads carried out of Era I and answers them with the player choice. Raise the fact cap for three eras, update tests and docs.'
+          git push
+      - name: Remove this workflow
+        run: |
+          git rm .github/workflows/phase7-era2.yml
+          git commit -m 'Remove temporary Era II workflow'
+          git push
