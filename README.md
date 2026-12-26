@@ -49,13 +49,16 @@ An interactive alternate-history experience. This folder is a working prototype 
 | `docs/phase5-audit.md`, `docs/phase5-plan.md` | Phase 5 audit of the Phase 4 site and the shared plan (file ownership, interfaces) |
 | `docs/qa-phase5.md` | Phase 5 QA record: bugs Q1–Q14, fixes, test runs, limits |
 | `docs/performance.md` | Phase 5 performance and mobile review |
-| `docs/backend.md` | Backend reference: modes, endpoints, schema, cPanel steps, what was and was not tested (updated after Phase 6) |
-| `.htaccess` | Phase 6: Apache rules that return 404 for `/tools`, `/sql`, `/.git`, `/.github`, turn off directory listing, add security headers and remove `X-Powered-By` |
-| `tools/test-backend-db.php` | Phase 6: CLI integration test against a real MySQL/MariaDB server (73 checks) |
+| `docs/backend.md` | Backend reference: modes, endpoints, CSRF, schema, cPanel steps, what was and was not tested (updated after Phase 6.1) |
+| `.htaccess` | Phase 6.1: Apache rules for the WHAT IF? folder only; return 404 for `tools/`, `sql/`, `includes/`, `data/` and dotfiles, turn off directory listing, add security headers (with a commented HTTPS block for this folder) |
+| `tools/test-backend-db.php` | Phase 6.1: CLI integration test against a real MySQL/MariaDB server (97 checks, including the CSRF matrix) |
 | `tools/qa/phase6-audio.mjs` | Phase 6: Playwright checks of the sound graph, sliders, mute, crossfade, ducking and narration against a scripted speech engine (37 checks) |
-| `tools/qa/phase6-a11y.mjs` | Phase 6: Playwright checks of contrast, keyboard, focus, reduced motion, emulated touch (map drag, pinch, tap), layout widths and the timeline tree (25 checks) |
+| `tools/qa/phase6-a11y.mjs` | Phase 6.1: Playwright checks of contrast, keyboard, focus, reduced motion, emulated touch (map drag, pinch, tap), layout widths, emulated landscape rotation and the timeline tree (27 checks) |
+| `tools/qa/phase6-1-csrf.mjs` | Phase 6.1: Playwright CSRF flow against PHP + MariaDB (37 checks) and, with `STATIC=1`, the static export (7 checks) |
 | `docs/qa-phase6.md` | Phase 6 QA record: real database results, audio and device results, fixes Q15–Q23 and R1–R10, audit findings, deployment checklist, limits |
-| `docs/audio-listening-checklist.md`, `docs/real-device-checklist.md` | Phase 6: what a human listener and a real phone or tablet should check |
+| `docs/qa-phase6-1.md` | Phase 6.1 QA record: CSRF design, independent audit findings F1–F4 and H1–H2, all suite results, audio and mobile status, remaining risks, manual tasks |
+| `docs/cpanel-deployment.md` | Phase 6.1: shared-hosting checklist that keeps WHAT IF? in its own folder, with the production database tests and expected results |
+| `docs/audio-listening-checklist.md`, `docs/real-device-checklist.md` | What a human listener and a real phone or tablet should check |
 | `docs/screenshots-web/`, `docs/screenshots/` | Phase 6: final screenshots in the working copy (contact sheet and WebP files, full PNG set); both folders are gitignored |
 
 `assets/img/` holds the favicon and grain SVG, and `assets/img/history/` holds nine authentic public-domain historical images (paintings, engravings, a coin, a manuscript map, a papyrus, a woodcut). Every picture is shown with its date, maker and credit, and later reconstructions are labelled as reconstructions. There are no AI-generated images.
@@ -301,6 +304,14 @@ Checks after Phase 6 (26 December 2026), logged in full with every test name in 
 
 Not verified in Phase 6: a human listening to the audio, any real phone, tablet or Safari, and the cPanel host itself. `docs/audio-listening-checklist.md`, `docs/real-device-checklist.md` and `docs/qa-phase6.md` section 8 list exactly what to check.
 
+Checks after Phase 6.1 (26 December 2026), logged with every test name in `docs/qa-phase6-1.md`:
+
+- **CSRF on `api/timeline.php` (the Phase 6 known limit).** Token required on POST (header or body field), verified with `hash_equals`; token rotated on register, login and logout; origin check (`Origin`/`Referer`/`Sec-Fetch-Site`) rejects cross-origin writes even with a valid token; error codes `csrf_failed`, `session_expired`, `cross_origin`. The chapter script embeds the token, retries once with a fresh token after 403 (expired session recovery), and stays silent when the server is unreachable or there is no database. Static export unchanged.
+- **Independent audit (fresh reviewer).** Four confirmed findings fixed: session cookie path now scoped to the app folder (`/whatif/` on a subfolder install), `X-Powered-By` removed from JSON responses, NUL-byte password gives `400 weak_password` instead of 500, account Save button recovers to the sign-in form after a 401. Two `.htaccess` hardening fixes (`includes/` and `data/` blocked, dotfile guard, working `RedirectMatch` fallback).
+- **Results.** `tools/test-backend-db.php` **97 passed, 0 failed** (MariaDB 10.11.7); `tools/test-backend.php` **38 passed, 0 failed** (no DB); `tools/qa/phase6-1-csrf.mjs` **37 passed, 0 failed** (PHP + MariaDB, real browser) and **7 passed, 0 failed** (static export); `tools/qa/phase5-browser.mjs` **49/49** PHP no-DB and **48/48** static; `tools/qa/phase6-a11y.mjs` **27/27** (adds emulated landscape rotation); `tools/qa/phase6-audio.mjs` **37/37** on rerun after one timing-flake run (33/37, recorded in the Phase 6.1 record).
+- **Subfolder cookie check:** copy served from `/tmp/subtest/whatif` sets `whatif_session ... path=/whatif/; HttpOnly; SameSite=Lax`.
+- **Still not verified:** audible audio, real phones and Safari, and the cPanel host. The production database tests are prepared in `docs/cpanel-deployment.md` step 8; they have not been run on cPanel.
+
 ---
 
 ## 4b. Phase 4 task list
@@ -364,6 +375,21 @@ Not completed or not verified:
 
 - Nobody listened to the audio; no real phone, tablet or Safari was used; the cPanel host was not available. The three checklists cover these.
 - No new features were added, as instructed (no daily challenges, voting or new scenarios).
+
+---
+
+## 4e. Phase 6.1 task list
+
+Completed:
+
+- CSRF protection on `api/timeline.php` and every other state-changing endpoint, with token rotation, same-origin checks, expired-session recovery in the chapter and the account Save button, and the static export left untouched.
+- Independent security audit: F1 (cookie path), F2 (`X-Powered-By`), F3 (NUL-byte password), F4 (account Save on 401), H1–H2 (`.htaccess`) fixed and tested.
+- New tests: `tools/qa/phase6-1-csrf.mjs` (37 PHP + 7 static), CSRF checks in both backend tests, landscape rotation checks in the a11y suite (6b, 6c).
+- Docs: `docs/qa-phase6-1.md`, `docs/cpanel-deployment.md`, updated `docs/backend.md`, `sql/schema.sql`, README, checklists.
+
+Not completed or not verified:
+
+- Nobody listened to the audio; no real phone, tablet or Safari was used; no cPanel host was available, so the production database tests were not run.
 
 ---
 

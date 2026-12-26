@@ -74,23 +74,38 @@ function err(array $r): string
     return ($r['json']['error'] ?? ('status ' . $r['status'] . ' ' . substr($r['body'], 0, 80)));
 }
 
-/* ---------- Timeline contract (anonymous, unchanged) ---------- */
-$r = req('GET', '/api/timeline.php?scenario=alexandria');
-check('timeline GET 200 ok', $r['status'] === 200 && ($r['json']['ok'] ?? null) === true, err($r));
-check('timeline GET persisted=false without DB', ($r['json']['persisted'] ?? null) === false && array_key_exists('ids', $r['json'] ?? []), err($r));
-$r = req('POST', '/api/timeline.php?scenario=alexandria', ['ids' => ['open', 'guard']]);
-check('timeline POST plain {ids} still accepted', $r['status'] === 200 && ($r['json']['ok'] ?? null) === true && ($r['json']['persisted'] ?? null) === false, err($r));
-$r = req('GET', '/api/timeline.php?scenario=does-not-exist');
-check('timeline unknown scenario 404', $r['status'] === 404 && ($r['json']['error'] ?? '') === 'unknown_scenario', err($r));
-$r = req('PUT', '/api/timeline.php?scenario=alexandria', ['ids' => []]);
-check('timeline PUT 405', $r['status'] === 405, err($r));
-
 /* ---------- CSRF token ---------- */
 $r = req('GET', '/api/auth.php?action=csrf');
 $csrf = (string) ($r['json']['csrf'] ?? '');
 check('auth csrf 200 with 64-hex token', $r['status'] === 200 && ($r['json']['ok'] ?? null) === true && preg_match('/^[0-9a-f]{64}$/', $csrf) === 1, err($r));
 check('auth csrf reports db=false and user=null', ($r['json']['db'] ?? null) === false && array_key_exists('user', $r['json'] ?? []) && $r['json']['user'] === null, err($r));
 $h = ['X-CSRF-Token: ' . $csrf];
+
+/* ---------- Timeline (anonymous): GET open, POST needs the CSRF token ---------- */
+$r = req('GET', '/api/timeline.php?scenario=alexandria');
+check('timeline GET 200 ok', $r['status'] === 200 && ($r['json']['ok'] ?? null) === true, err($r));
+check('timeline GET persisted=false without DB', ($r['json']['persisted'] ?? null) === false && array_key_exists('ids', $r['json'] ?? []), err($r));
+check('timeline GET and its headers never carry the CSRF token', !str_contains($r['body'], $csrf) && !isset($r['json']['csrf']), '');
+$r = req('POST', '/api/timeline.php?scenario=alexandria', ['ids' => ['open', 'guard']]);
+check('timeline POST without CSRF -> 403 csrf_failed', $r['status'] === 403 && ($r['json']['error'] ?? '') === 'csrf_failed', err($r));
+$r = req('POST', '/api/timeline.php?scenario=alexandria', ['ids' => ['open', 'guard']], ['X-CSRF-Token: ' . str_repeat('a', 64)]);
+check('timeline POST with wrong CSRF -> 403 csrf_failed', $r['status'] === 403 && ($r['json']['error'] ?? '') === 'csrf_failed', err($r));
+$r = req('POST', '/api/timeline.php?scenario=alexandria', ['ids' => ['open', 'guard']], ['X-CSRF-Token: ' . $csrf, 'Origin: https://evil.example']);
+check('timeline POST with a valid token from another origin -> 403 cross_origin', $r['status'] === 403 && ($r['json']['error'] ?? '') === 'cross_origin', err($r));
+$r = req('POST', '/api/timeline.php?scenario=alexandria', ['ids' => ['open', 'guard']], ['X-CSRF-Token: ' . $csrf, 'Sec-Fetch-Site: cross-site']);
+check('timeline POST with a valid token but Sec-Fetch-Site cross-site -> 403 cross_origin', $r['status'] === 403 && ($r['json']['error'] ?? '') === 'cross_origin', err($r));
+$r = req('POST', '/api/timeline.php?scenario=alexandria', ['ids' => ['open', 'guard']], $h);
+check('timeline POST with CSRF header accepted -> 200, persisted=false (no DB)', $r['status'] === 200 && ($r['json']['ok'] ?? null) === true && ($r['json']['persisted'] ?? null) === false, err($r));
+$r = req('POST', '/api/timeline.php?scenario=alexandria', ['ids' => ['open', 'guard'], 'csrf' => $csrf]);
+check('timeline POST with csrf body field accepted -> 200, persisted=false (no DB)', $r['status'] === 200 && ($r['json']['ok'] ?? null) === true && ($r['json']['persisted'] ?? null) === false, err($r));
+$r = req('POST', '/api/timeline.php?scenario=alexandria', ['ids' => ['open', 'guard'], 'pad' => str_repeat('x', 9000)], $h);
+check('timeline POST over 8 KB with a valid token -> 413 payload_too_large', $r['status'] === 413, err($r));
+$r = req('POST', '/api/timeline.php?scenario=alexandria', ['ids' => ['open', 'guard'], 'pad' => str_repeat('x', 9000)]);
+check('timeline POST over 8 KB without a token -> 403 csrf_failed', $r['status'] === 403 && ($r['json']['error'] ?? '') === 'csrf_failed', err($r));
+$r = req('GET', '/api/timeline.php?scenario=does-not-exist');
+check('timeline unknown scenario 404', $r['status'] === 404 && ($r['json']['error'] ?? '') === 'unknown_scenario', err($r));
+$r = req('PUT', '/api/timeline.php?scenario=alexandria', ['ids' => []]);
+check('timeline PUT 405', $r['status'] === 405, err($r));
 
 $r = req('GET', '/api/auth.php?action=me', null, $h);
 check('auth me returns user=null when logged out', $r['status'] === 200 && array_key_exists('user', $r['json'] ?? []) && $r['json']['user'] === null, err($r));
@@ -112,6 +127,8 @@ $r = req('POST', '/api/auth.php?action=register', ['csrf' => $csrf, 'email' => '
 check('register markup name -> 400 invalid_name', $r['status'] === 400 && ($r['json']['error'] ?? '') === 'invalid_name', err($r));
 $r = req('POST', '/api/auth.php?action=register', ['csrf' => $csrf, 'email' => 'ada@example.com', 'displayName' => 'Ada Lovelace', 'password' => 'short']);
 check('register short password -> 400 weak_password', $r['status'] === 400 && ($r['json']['error'] ?? '') === 'weak_password', err($r));
+$r = req('POST', '/api/auth.php?action=register', ['csrf' => $csrf, 'email' => 'ada@example.com', 'displayName' => 'Ada Lovelace', 'password' => "longenough1\0x"]);
+check('register password with a NUL byte -> 400 weak_password', $r['status'] === 400 && ($r['json']['error'] ?? '') === 'weak_password', err($r));
 $r = req('POST', '/api/auth.php?action=register', ['csrf' => $csrf, 'email' => 'ada@example.com', 'displayName' => 'Ada Lovelace', 'password' => 'correct horse battery']);
 check('register valid payload without DB -> 503 db_not_configured', $r['status'] === 503 && ($r['json']['error'] ?? '') === 'db_not_configured', err($r));
 

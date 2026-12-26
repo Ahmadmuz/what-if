@@ -4,7 +4,7 @@
 --
 -- The site works without this file: pages render, the chapter keeps its
 -- timeline in localStorage, and every API answers with db_not_configured.
--- Tested only without a live MySQL server; see docs/backend.md.
+-- Tested against a real MariaDB 10.11.7 server in Phase 6 and Phase 6.1 (tools/test-backend-db.php); a cPanel MySQL server has not been tested yet. See docs/backend.md and docs/cpanel-deployment.md.
 
 -- 1. Anonymous per-session timeline mirror (used by api/timeline.php).
 --    On a NEW install this also creates the optional user_id column.

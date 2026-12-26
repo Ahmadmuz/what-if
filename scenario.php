@@ -34,6 +34,11 @@ $extraCss  = ['css/scenario.css', 'css/map.css', 'css/cine.css'];
 $extraJs   = ['js/core.js', 'js/narration.js', 'js/map.js', 'js/cine.js', 'js/scenario.js'];
 $inlineJs  = 'window.WHATIF_SCENARIO = ' . whatif_json($scenario) . ';'
            . 'window.WHATIF_API = ' . (whatif_is_static() ? 'null' : whatif_json('api/timeline.php?scenario=' . rawurlencode($slug))) . ';';
+/* CSRF token for the timeline sync (never emitted in the static export). */
+if (!whatif_is_static()) {
+    require_once __DIR__ . '/includes/auth.php';
+    $inlineJs .= 'window.WHATIF_CSRF = ' . whatif_json(whatif_csrf_token()) . ';';
+}
 
 /** Format a period range for the "who held Alexandria" strip. */
 function whatif_years(int $start, int $end): string

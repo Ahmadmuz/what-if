@@ -33,7 +33,15 @@ The front end in `assets/js/scenario.js` still calls `api/timeline.php` with `{i
 
 ## 2. Endpoint reference
 
-All responses are JSON (`Content-Type: application/json; charset=utf-8`, `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`). Errors are `{"ok":false,"error":"<code>"}`. CSRF token: header `X-CSRF-Token`, or field `csrf` in the JSON body or in a url-encoded form.
+All responses are JSON (`Content-Type: application/json; charset=utf-8`, `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`; `X-Powered-By` is removed). Errors are `{"ok":false,"error":"<code>"}`.
+
+**CSRF (every POST on every endpoint):** the session's token goes in the header `X-CSRF-Token`, or in the field `csrf` of the JSON body or of a url-encoded form. The token is 32 random bytes (64 hex), stored in the session and compared with `hash_equals` (constant time). It is created by `GET api/auth.php?action=csrf`, rotated on register, login and logout, and embedded in the chapter page (`window.WHATIF_CSRF`) and in the account forms. A state-changing request is rejected with:
+
+| Failure | Meaning |
+| --- | --- |
+| `403 cross_origin` | The request names another site (`Origin` or `Referer` host differs from this host, or `Sec-Fetch-Site` is `cross-site` or `same-site`). Checked first, even with a valid token. |
+| `403 csrf_failed` | No token, or a token that is not this session's. |
+| `403 session_expired` | A token was sent, but this session holds none (the session ended, or the token comes from another session). The client fetches a fresh token with `GET api/auth.php?action=csrf` and retries once. |
 
 ### `GET api/auth.php?action=csrf`
 
@@ -51,26 +59,26 @@ Body: `email`, `displayName`, `password`, `csrf` (header or field).
 
 | Check | Failure |
 | --- | --- |
-| CSRF token | `403 csrf_failed` |
+| CSRF token (and same-origin request) | `403 csrf_failed`, `403 session_expired`, `403 cross_origin` |
 | Valid email, at most 190 characters | `400 invalid_email` |
 | Display name 2–60 letters, digits, spaces, `. ' -` | `400 invalid_name` |
-| Password 10–200 bytes | `400 weak_password` |
+| Password 10–200 bytes, no NUL byte | `400 weak_password` |
 | More than 5 attempts in 10 minutes for this session, or 20 registrations per hour from one address | `429 too_many_attempts` |
 | Database configured | `503 db_not_configured` |
 | Database reachable | `503 db_unavailable` |
 | Email not already used | `409 email_taken` |
 
-Success: `201 {"ok":true,"user":{...}}`. The password is stored with `password_hash($password, PASSWORD_DEFAULT)`; the session id is regenerated and the visitor is signed in. A url-encoded form post gets `303` to `../account.php?registered=1` (or `?error=<code>`).
+Success: `201 {"ok":true,"user":{...}}`. The password is stored with `password_hash($password, PASSWORD_DEFAULT)`; the session id is regenerated, the CSRF token is rotated and the visitor is signed in. A url-encoded form post gets `303` to `../account.php?registered=1` (or `?error=<code>`).
 
 ### `POST api/auth.php?action=login`
 
 Body: `email`, `password`, `csrf`.
 
-`400 missing_credentials`, `403 csrf_failed`, `429 too_many_attempts` (5 failures per 10 minutes per session, and 30 failures per 10 minutes from one address), `503 db_not_configured`, `503 db_unavailable`, `401 invalid_credentials` (the same answer for an unknown email and a wrong password; a dummy `password_verify` runs for unknown emails), `200 {"ok":true,"user":{...}}`. A successful login regenerates the session id, keeps the CSRF token and rehashes the password when PHP's default cost has changed.
+`400 missing_credentials`, `403 csrf_failed`, `429 too_many_attempts` (5 failures per 10 minutes per session, and 30 failures per 10 minutes from one address), `503 db_not_configured`, `503 db_unavailable`, `401 invalid_credentials` (the same answer for an unknown email and a wrong password; a dummy `password_verify` runs for unknown emails), `200 {"ok":true,"user":{...}}`. A successful login regenerates the session id, rotates the CSRF token and rehashes the password when PHP's default cost has changed. A client that keeps sending the pre-login token gets `403 csrf_failed`; it should call `GET api/auth.php?action=csrf` again.
 
 ### `POST api/auth.php?action=logout`
 
-Body: `csrf`. `200 {"ok":true}`. Clears the session data and regenerates the session id.
+Body: `csrf`. `200 {"ok":true}`. Clears the session data, regenerates the session id and rotates the CSRF token.
 
 ### Unknown action / wrong method
 
@@ -90,7 +98,7 @@ Body: `scenario`, `endingId`, `choiceIds`, `csrf`.
 | --- | --- |
 | Signed in | `401 not_logged_in` |
 | Database configured and reachable | `503 db_not_configured` or `503 db_unavailable` |
-| CSRF token | `403 csrf_failed` |
+| CSRF token (and same-origin request) | `403 csrf_failed`, `403 session_expired`, `403 cross_origin` |
 | Scenario exists and has `nodes` | `404 unknown_scenario` |
 | `choiceIds` is one valid id per node, in order, from `data/scenarios.php` (and is an array of strings) | `400 invalid_choice_ids` |
 | The path has all decisions | `400 incomplete_run` |
@@ -101,24 +109,24 @@ The score (`knowledge`) and the ending title are computed on the server from the
 
 ### `GET|POST api/timeline.php?scenario=<slug>`
 
-Hardened in Phase 6, same contract:
-
-- `GET` -> `200 {"ok":true,"persisted":false,"ids":null}` without a database or when the database cannot be reached, or `{"ok":true,"persisted":true,"ids":[...]|null}` with one.
-- `POST {"ids":[...]}` -> `200 {"ok":true,"persisted":true|false}`. Ids are checked against the scenario choices in order. A database read or write failure is logged and answered `persisted:false`; the chapter keeps working on localStorage.
-- `404 unknown_scenario` (also for a non-string `scenario` parameter), `405 method_not_allowed`, `400 bad_request`, `413 payload_too_large` on an oversized body. Every handler is wrapped, so no PHP warning, fatal error or path is ever printed.
+- `GET` -> `200 {"ok":true,"persisted":false,"ids":null}` without a database or when the database cannot be reached, or `{"ok":true,"persisted":true,"ids":[...]|null}` with one. Never needs a token and never returns one.
+- `POST {"ids":[...]}` -> needs the session's CSRF token (header `X-CSRF-Token` or body field `csrf`). `200 {"ok":true,"persisted":true|false}`. Ids are checked against the scenario choices in order. A database read or write failure is logged and answered `persisted:false`; the chapter keeps working on localStorage.
+- CSRF checks run before the body validation, the throttle and any database work: `403 cross_origin`, `403 csrf_failed` (missing or wrong token), `403 session_expired` (a token was sent but the session has none). A rejected request writes nothing.
+- Without a database configured the token is still checked, then the answer is `200 {"ok":true,"persisted":false}` (added in Phase 6.1; the browser sends the token whenever `WHATIF_API` is set).
+- `404 unknown_scenario` (also for a non-string `scenario` parameter), `405 method_not_allowed`, `400 bad_request`, `413 payload_too_large` on a body over 8 KB. Every handler is wrapped, so no PHP warning, fatal error or path is ever printed.
 - Per-address limit: 600 requests per 10 minutes (`429 too_many_attempts`).
 
-`api/timeline.php` was deliberately **not** hardened with CSRF: the chapter JavaScript sends no token, and the contract must not break. It writes only the visitor's own session-scoped row and only values that are valid choice ids. That is recorded here as a known, accepted limit (audit item D10).
+**Frontend:** `scenario.php` embeds the token as `window.WHATIF_CSRF` (never in the static export, where `window.WHATIF_API` is `null`). `assets/js/scenario.js` sends `X-CSRF-Token` on every save. If the server answers `403` with `csrf_failed` or `session_expired`, it clears the token, fetches a new one from `api/auth.php?action=csrf` and retries once; if the session had ended, the save lands in the new session. Failures stay silent and the thread remains in localStorage.
 
 ## 3. Security notes
 
 - **Passwords:** `password_hash()` with `PASSWORD_DEFAULT` (bcrypt on PHP 8.4; argon2id becomes the default if a host configures it). Never returned by any endpoint. `password_verify()` on login, `password_needs_rehash()` upgrade.
-- **Sessions:** cookie `whatif_session`, `httponly`, `samesite=Lax`, `secure` when HTTPS is detected (including behind a proxy that sets `X-Forwarded-Proto: https`), strict mode, cookies only, transparent SID off, new id on login, register and logout (`session_regenerate_id(true)`), CSRF token kept across regeneration.
-- **Headers:** pages send `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, `Content-Security-Policy: frame-ancestors 'self'`; `X-Powered-By` is removed. `.htaccess` repeats the headers for static files and blocks `/tools`, `/sql`, `/.git`, `/.github` on Apache.
+- **Sessions:** cookie `whatif_session`, `httponly`, `samesite=Lax`, `secure` when HTTPS is detected (including behind a proxy that sets `X-Forwarded-Proto: https`), strict mode, cookies only, transparent SID off, new id and a new CSRF token on register, login and logout (`session_regenerate_id(true)`). The cookie path is the folder the site is installed in (for example `/whatif/` under `public_html/whatif`), or `/` at a domain root, so a session cookie is never sent to another site in the same hosting account.
+- **Headers:** pages and JSON responses send `X-Content-Type-Options: nosniff`; pages send `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, `Content-Security-Policy: frame-ancestors 'self'`; `X-Powered-By` is removed. `.htaccess` (inside the WHAT IF? folder only) repeats the headers for static files and blocks `tools/`, `sql/`, `includes/`, `data/` and dotfiles on Apache.
 - **Error display:** `display_errors` is forced off and `log_errors` on in `includes/bootstrap.php`; every endpoint catches its exceptions. Tests confirm no response carries a hash, SQL error, stack trace, file path or the database password.
-- **CSRF:** 32 random bytes (64 hex) per session, compared with `hash_equals`. Required for every state-changing auth and runs call. No `SameSite=None`, no cross-site form can pass.
+- **CSRF:** 32 random bytes (64 hex) per session, compared with `hash_equals`. Required for every state-changing call (auth register/login/logout, runs save, timeline save). A same-origin check (`Origin`/`Referer` host, `Sec-Fetch-Site`) runs first and rejects other sites even with a valid token. No `SameSite=None`, no cross-site form can pass.
 - **SQL:** every query is a prepared statement with bound values; PDO emulated prepares are off. Table and column names are fixed strings, never user input. `LIMIT 50` is a constant.
-- **Input:** JSON body capped at 16 KB (`413 payload_too_large`), email lower-cased and length-capped, display name matched against a Unicode letter/digit/space/punctuation pattern, password length 10–200 bytes, scenario slugs and choice ids checked against `data/scenarios.php`.
+- **Input:** JSON body capped at 16 KB for auth/runs and 8 KB for timeline (`413 payload_too_large`), email lower-cased and length-capped, display name matched against a Unicode letter/digit/space/punctuation pattern, password 10–200 bytes and no NUL byte, scenario slugs and choice ids checked against `data/scenarios.php`. bcrypt uses only the first 72 bytes of a password; longer passwords are accepted but not stronger past that point.
 - **Enumeration:** login answers `401 invalid_credentials` for both unknown emails and wrong passwords. Registration does reveal `409 email_taken`, which is the normal behaviour of a sign-up form.
 - **Throttle:** two layers. A per-session list of failure timestamps in the session file, and a per-address file counter (`flock` protected, under the system temp folder): register 20 per hour, login 30 failures per 10 minutes, timeline 600 per 10 minutes. `WHATIF_THROTTLE_OFF=1` in the server environment disables the address layer for load tests only. If the temp folder is not writable the address layer silently does nothing; for a public deployment also add a host-level rule (cPanel ModSecurity or a firewall rule) for `/api/auth.php`.
 - **Static mode:** when the database is not configured, the endpoints still check CSRF and validation first (so the behaviour is testable), then answer `503 db_not_configured`. No user data is stored.
@@ -131,7 +139,7 @@ Hardened in Phase 6, same contract:
 1. **MySQL® Databases:** create a database and a user with a strong password; add the user to the database with ALL PRIVILEGES. On cPanel the names look like `account_whatif_db` and `account_user`.
 2. **phpMyAdmin:** select the database, open **Import**, import `sql/schema.sql`. On a new install it creates `timeline_runs`, `users` and `user_runs`.
 3. **Settings:** either edit `includes/config.php` defaults (`host`, `name`, `user`, `pass`) or set the environment variables `WHATIF_DB_HOST`, `WHATIF_DB_NAME`, `WHATIF_DB_USER`, `WHATIF_DB_PASS` in the hosting panel. `WHATIF_DB_PORT` and `WHATIF_DB_SOCKET` are optional and only needed when the host does not use the default socket or port 3306. Do not commit real credentials.
-4. **Files:** upload `.htaccess` with the rest of the project (it blocks `/tools` and `/sql`, turns off directory listing and adds security headers). On a host that ignores `.htaccess` the site still works; the test scripts in `tools/` would then be reachable and should be deleted or protected.
+4. **Files:** upload `.htaccess` with the rest of the project into the WHAT IF? folder (it blocks `tools/`, `sql/`, `includes/`, `data/` and dotfiles inside that folder, turns off directory listing and adds security headers; it does not touch anything outside the folder). On a host that ignores `.htaccess` the site still works; the test scripts in `tools/` would then be reachable and should be deleted or protected. The step-by-step shared-hosting checklist is in `docs/cpanel-deployment.md`.
 5. **Check:** open `https://your-domain/account.php` (the setup notice must be gone), then `https://your-domain/api/auth.php?action=csrf` (it must show `"db":true`). If the connection fails, the site still renders and the notice "The database could not be reached" appears; the PHP error log has the reason.
 6. **Links:** `account.php` is linked from the footer on every page ("Account and saved threads").
 
@@ -149,31 +157,35 @@ Current code does not read or write `timeline_runs.user_id`; the column only res
 
 ### Subfolder installs
 
-All paths are relative (`../account.php`, `api/auth.php`), so a subfolder such as `public_html/whatif/` works. The session cookie path is `/`, which is valid for a subfolder too.
+All paths are relative (`../account.php`, `api/auth.php`), so a subfolder such as `public_html/whatif/` works. The session cookie path is derived from where the app sits inside the document root, so under `public_html/whatif/` the cookie is set with `path=/whatif/` and is not sent to the rest of the account.
 
 ## 5. account.php
 
 - **No database configured:** heading "The database is not configured", three setup steps and a link to this file. HTTP 200.
 - **Database configured, signed out:** sign-in and create-account forms. They post to `api/auth.php?action=login|register` with a hidden CSRF field. JavaScript is not required: a url-encoded form post gets a `303` redirect back to `account.php` with a status or error code in the query string.
 - **Signed in:** display name and email, a sign-out button, a "save the thread in this browser" button per playable chapter, and the list of saved threads (ending title, scenario, score, number of choices, UTC timestamp).
-- **"Save the thread in this browser":** reads `whatif.timeline.<slug>.v1` from `localStorage`, takes the latest ending id from `whatif.history.<slug>.v1`, and posts to `api/runs.php` with the CSRF header. It only works when the browser holds a finished thread for that chapter. If the history entry is missing, the server answers `invalid_ending` and the page says so.
+- **"Save the thread in this browser":** reads `whatif.timeline.<slug>.v1` from `localStorage`, takes the latest ending id from `whatif.history.<slug>.v1`, and posts to `api/runs.php` with the CSRF header. It only works when the browser holds a finished thread for that chapter. If the history entry is missing, the server answers `invalid_ending` and the page says so. If the session has ended, the button fetches a fresh token and retries once; if the visitor is no longer signed in (`401`) or the retry still fails (`403`), the page says so and reloads to the sign-in form.
 - Minimal page-specific styles are inline in `account.php`; no shared CSS file was edited.
 
 ## 6. Tests
 
-Two CLI tests, both run with a local PHP server up:
+Two CLI tests and one browser test, run with a local PHP server up:
 
 ```
-php tools/test-backend.php          # no database needed, 29 checks
-php tools/test-backend-db.php       # needs a real MySQL/MariaDB database, 73 checks
+php tools/test-backend.php          # no database needed, 38 checks
+php tools/test-backend-db.php       # needs a real MySQL/MariaDB database, 97 checks
+node tools/qa/phase6-1-csrf.mjs     # Playwright: CSRF flow end to end (37 checks, PHP + database)
 ```
 
 `test-backend.php` targets `http://127.0.0.1:8099` by default. `test-backend-db.php` reads `WHATIF_TEST_BASE`, `WHATIF_TEST_DB_DSN`, `WHATIF_TEST_DB_USER` and `WHATIF_TEST_DB_PASS`; the PHP server under test must point at the same database (`WHATIF_DB_*`). Both print PASS/FAIL per check and exit non-zero on failure. The database test creates its own accounts with random e-mail addresses, inspects rows through PDO and deletes the accounts (the cascade removes their runs).
 
 ### Tested on 26 December 2026 against a real MariaDB 10.11.7 server (PHP 8.4.23)
 
-- **`test-backend.php`: 29 passed, 0 failed.** Timeline GET/POST/404/405 contract; CSRF token shape; `me`; register and login rejected without or with a wrong CSRF token; invalid email, short name, markup in name, short password; valid register and login reaching `503 db_not_configured`; url-encoded form register redirect; wrong methods; unknown action; logout; runs anonymous `401`; `account.php` 200 with the no-database notice and no PHP warnings.
-- **`test-backend-db.php`: 73 passed, 0 failed.** Register (201, public user only, no hash in any response), row in `users`, hash not plaintext, display name UTF-8, UTC timestamp, cookie flags, session id regenerated, `me`, duplicate e-mail (different case) `409`, invalid inputs `400`, wrong CSRF `403`, rejected registrations write nothing, logout and old session id replay fails, wrong password and unknown e-mail both `401 invalid_credentials`, wrong CSRF `403`, correct login (case-insensitive e-mail), 6th failure in a session `429`, runs GET/POST with CSRF header, client knowledge/title ignored, row in `user_runs` with JSON choice ids, invalid choice id / incomplete path / unknown ending / unknown scenario / non-array ids, second account isolation, `ending_mismatch`, timeline GET/POST/update with a real row, 8 KB and 16 KB body caps `413`, malformed JSON `400`, form register/login/logout redirects, `account.php` signed-in view and list, array parameters produce no PHP warning, `account.php` never reflects `?error=` text, headers (`no-store`, `nosniff`, frame options, frame-ancestors), delete cascades to runs, and a final scan that no response leaked a hash, SQL error, stack trace or the database password.
+Results below are from Phase 6.1 (the CSRF fix and the audit fixes). The Phase 6 record is in `docs/qa-phase6.md`; the Phase 6.1 record, with new checks listed by name, is in `docs/qa-phase6-1.md`.
+
+- **`test-backend.php`: 38 passed, 0 failed (Phase 6.1).** Timeline GET/404/405 contract; CSRF token shape; timeline POST rejected without, with a wrong token, and from another origin (`cross_origin`), accepted with the header or the body field (persisted false without DB), 8 KB cap; `me`; register and login rejected without or with a wrong CSRF token; invalid email, short name, markup in name, short password, password with a NUL byte; valid register and login reaching `503 db_not_configured`; url-encoded form register redirect; wrong methods; unknown action; logout; runs anonymous `401`; `account.php` 200 with the no-database notice and no PHP warnings.
+- **`test-backend-db.php`: 97 passed, 0 failed (Phase 6.1).** Register (201, public user only, no hash in any response), row in `users`, hash not plaintext, display name UTF-8, UTC timestamp, cookie flags, session id regenerated, CSRF rotation on register/login/logout, `me`, duplicate e-mail (different case) `409`, invalid inputs `400` (including a NUL byte in the password), wrong CSRF `403`, rejected registrations write nothing, logout and old session id replay fails, wrong password and unknown e-mail both `401 invalid_credentials`, correct login (case-insensitive e-mail), pre-login token rejected after login, 6th failure in a session `429`, runs GET/POST with CSRF header, cross-origin runs POST `403 cross_origin`, client knowledge/title ignored, row in `user_runs` with JSON choice ids, invalid choice id / incomplete path / unknown ending / unknown scenario / non-array ids, second account isolation, `ending_mismatch`, timeline GET, timeline POST matrix (missing token, wrong token, other session's token, fresh session without a token -> `session_expired`, cross-origin, `Sec-Fetch-Site: cross-site`, body field, header, valid DB row, update of the same row, rejected POSTs write nothing, another session cannot write with this session's token, 8 KB cap, expired session -> `session_expired`, then a fresh token saves), 16 KB body cap `413`, malformed JSON `400`, form register/login/logout redirects with a fresh token at each step, `account.php` signed-in view, token embed and list, array parameters produce no PHP warning, `account.php` never reflects `?error=` text, headers (`no-store`, `nosniff`, frame options, frame-ancestors, no `X-Powered-By` on JSON), delete cascades to runs, and a final scan that no response leaked a hash, SQL error, stack trace or the database password.
+- **`tools/qa/phase6-1-csrf.mjs`: 37 passed, 0 failed (Phase 6.1, Playwright + Chromium against PHP and MariaDB).** Covers the whole browser flow: embedded token, fetch token, register, rotate on register, logout, login, frontend decision saved through `api/timeline.php`, direct save with a valid token, missing token, wrong token, token from another browser session in both directions, cross-origin request with a valid cookie and token, rejected writes change nothing, expired session (cookies cleared) where the page fetches a fresh token and the save lands in the new session, the old token rejected afterwards, the account forms without JavaScript, and the account Save button on an expired session returning to the sign-in form. On the static export it checks that no PHP endpoint is called and the thread stays in localStorage.
 - **Outage and recovery:** with MariaDB stopped, pages still return 200, `account.php` shows "The database could not be reached", auth answers `503 db_unavailable`, runs answers `401`/`503`, timeline answers `persisted:false`, the log holds "DB connection failed" lines and never a password; after restart everything works without restarting PHP.
 - **Schema:** `sql/schema.sql` re-import is a no-op; the legacy `timeline_runs` `ALTER TABLE` applies on a scratch database and old rows stay valid.
 - All 73 checks are listed by name with results in `docs/qa-phase6.md`.

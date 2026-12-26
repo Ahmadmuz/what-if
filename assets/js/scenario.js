@@ -216,15 +216,55 @@
     } catch (err) { /* storage full or blocked: history is optional */ }
   }
 
-  /* Optional MySQL sync through api/timeline.php (fails silently). */
-  function syncRemote() {
+  /* Optional MySQL sync through api/timeline.php (fails silently).
+     The endpoint needs the session's CSRF token. A page load embeds it in
+     window.WHATIF_CSRF; if the session has ended, the first try answers
+     session_expired, we fetch a fresh token and try once more. */
+  function fetchCsrfToken() {
+    if (!window.fetch) return Promise.resolve(null);
+    try {
+      return window.fetch('api/auth.php?action=csrf', {
+        credentials: 'same-origin',
+        headers: { 'Accept': 'application/json' }
+      })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (data) {
+          if (data && typeof data.csrf === 'string' && data.csrf) {
+            window.WHATIF_CSRF = data.csrf;
+            return data.csrf;
+          }
+          return null;
+        })
+        .catch(function () { return null; });
+    } catch (err) { return Promise.resolve(null); }
+  }
+
+  function syncRemote(retried) {
     if (!window.WHATIF_API || !window.fetch) return;
     try {
-      window.fetch(window.WHATIF_API, {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ids: state.choices.map(function (c) { return c.id; }) })
+      var ready = (typeof window.WHATIF_CSRF === 'string' && window.WHATIF_CSRF)
+        ? Promise.resolve(window.WHATIF_CSRF)
+        : fetchCsrfToken();
+      ready.then(function (token) {
+        if (!token) return null;
+        return window.fetch(window.WHATIF_API, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token },
+          body: JSON.stringify({ ids: state.choices.map(function (c) { return c.id; }) })
+        }).then(function (r) {
+          if (r.status === 403 && !retried) {
+            return r.json().then(function (d) {
+              if (d && (d.error === 'session_expired' || d.error === 'csrf_failed')) {
+                window.WHATIF_CSRF = '';
+                return fetchCsrfToken().then(function (fresh) {
+                  if (fresh) syncRemote(true);
+                });
+              }
+            }).catch(function () {});
+          }
+          return null;
+        });
       }).catch(function () {});
     } catch (err) { /* ignore */ }
   }
@@ -1541,6 +1581,8 @@
     renderAll(false);
 
     if (!saved) restoreFromRemote();
+    /* No token in the page (for example an older cached page): get one now. */
+    if (window.WHATIF_API && !(typeof window.WHATIF_CSRF === 'string' && window.WHATIF_CSRF)) fetchCsrfToken();
   }
 
   /* Small read-only hook for QA and future chapters (not required by the UI). */

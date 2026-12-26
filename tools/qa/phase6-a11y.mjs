@@ -319,6 +319,45 @@ const CONTRAST_AUDIT = () => {
   check('6a. no horizontal overflow on any page at 320, 360, 390, 414, 768, 820, 1024 and 1440 px', bad.length === 0, bad.join(' | '));
 }
 
+/* --------------------------- 6b. screen rotation (emulated landscape viewports) */
+{
+  const landscape = [[844, 390], [740, 360], [1180, 820]];
+  const pages = ['/', '/scenario.php?slug=alexandria', '/credits.php', '/account.php'];
+  const bad = [];
+  const mapDetail = [];
+  let mapOk = true;
+  for (const [w, h] of landscape) {
+    const { ctx, page } = await open({ width: w, height: h }, { reduced: true, mobile: w <= 900 });
+    for (const p of pages) {
+      await page.goto(BASE + p, { waitUntil: 'load' });
+      await page.waitForTimeout(p.startsWith('/scenario') ? 500 : 200);
+      const o = await page.evaluate(() => ({ over: document.documentElement.scrollWidth - document.documentElement.clientWidth }));
+      if (o.over > 0) bad.push(`${w}x${h} ${p}: overflow ${o.over}px`);
+      if (p.startsWith('/scenario')) {
+        await page.locator('#mapSvg').scrollIntoViewIfNeeded();
+        await page.waitForTimeout(150);
+        const m = await page.evaluate(() => {
+          const svg = document.getElementById('mapSvg');
+          if (!svg) return null;
+          const r = svg.getBoundingClientRect();
+          const btn = document.getElementById('mapFocus');
+          const br = btn ? btn.getBoundingClientRect() : null;
+          return {
+            svgW: Math.round(r.width), svgH: Math.round(r.height),
+            inW: r.left >= -1 && r.right <= window.innerWidth + 1,
+            btnIn: !br || (br.left >= 0 && br.right <= window.innerWidth + 1)
+          };
+        });
+        mapDetail.push(`${w}x${h}: ${JSON.stringify(m)}`);
+        if (!m || !m.inW || !m.btnIn || m.svgW < 100) mapOk = false;
+      }
+    }
+    await ctx.close();
+  }
+  check('6b. screen rotation (emulated landscape 844x390, 740x360, 1180x820): no horizontal overflow on /, chapter, credits, account', bad.length === 0, bad.join(' | '));
+  check('6c. screen rotation: the chapter map and its focus button stay inside the landscape viewport', mapOk, mapDetail.join(' | '));
+}
+
 /* --------------------- 7. desktop map mouse: wheel, double click, keyboard buttons */
 {
   const { ctx, page, errors } = await open({ width: 1440, height: 1000 }, { reduced: true });

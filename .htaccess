@@ -1,15 +1,27 @@
-# WHAT IF? — Apache / cPanel protection.
-# GitHub Pages ignores this file; it only applies where the PHP source is
-# uploaded (see docs/backend.md section 4).
+# WHAT IF? — Apache / cPanel protection for THIS folder only.
 #
-# - tools/ (test scripts), sql/ (schema) and the git folders are not public.
+# Upload this file into the WHAT IF? folder itself (for example
+# public_html/whatif/.htaccess). Every rule below is relative to the folder
+# that holds this file, so it never touches another site in public_html or
+# the account's root .htaccess. GitHub Pages ignores this file.
+#
+# - tools/ (test scripts), sql/ (schema), includes/, data/ and dotfiles
+#   (.git, .github, .htaccess, .gitignore) are not public.
 # - Directory listings are off.
 # - PHP errors are never printed (also set in includes/bootstrap.php).
 # - A few baseline response headers are repeated here for hosts where PHP
 #   headers are stripped by a proxy.
 
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule (^|/)\.(?!well-known) - [R=404,L]
+    RewriteRule ^(tools|sql|includes|data)(/|$) - [R=404,L]
+</IfModule>
+
+# Fallback for hosts where mod_rewrite is off (mod_alias in a folder .htaccess
+# matches the path relative to this folder).
 <IfModule mod_alias.c>
-    RedirectMatch 404 "/(tools|sql|\.git|\.github)(/|$)"
+    RedirectMatch 404 "(^|/)(tools|sql|includes|data)(/|$)"
 </IfModule>
 
 <IfModule mod_autoindex.c>
@@ -22,3 +34,14 @@
     Header always set X-Frame-Options "SAMEORIGIN"
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
 </IfModule>
+
+# HTTPS redirect for this folder only.
+# Leave this block commented until AutoSSL works on the domain (the host's
+# "Force HTTPS Redirect" switch is the better place when it exists). Do not
+# add it to the account's root .htaccess: it would change your uncle's site.
+#
+# <IfModule mod_rewrite.c>
+#     RewriteCond %{HTTPS} !=on
+#     RewriteCond %{HTTP:X-Forwarded-Proto} !https
+#     RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+# </IfModule>

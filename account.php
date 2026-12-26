@@ -44,6 +44,7 @@ $hasError  = isset($_GET['error']);
 $errorCode = whatif_str($_GET['error'] ?? '');
 $errorText = [
     'csrf_failed'         => 'The security token had expired. Please try again.',
+    'session_expired'     => 'Your session had ended. Please try again.',
     'email_taken'         => 'That email address already has an account. Try signing in instead.',
     'invalid_credentials' => 'That email and password do not match an account.',
     'weak_password'       => 'Please use a password with at least 10 characters.',
@@ -214,16 +215,39 @@ require __DIR__ . '/includes/header.php';
                             if (hist && Array.isArray(hist.runs) && hist.runs.length) endingId = hist.runs[0].endingId || '';
                         } catch (err) { endingId = ''; }
                         btn.disabled = true;
-                        fetch(runsUrl, {
-                            method: 'POST',
-                            credentials: 'same-origin',
-                            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf, 'Accept': 'application/json' },
-                            body: JSON.stringify({ scenario: slug, endingId: endingId, choiceIds: ids })
-                        }).then(function (r) { return r.json().then(function (d) { return { status: r.status, d: d }; }); })
-                          .then(function (res) {
-                              if (res.d.ok) { say('Saved. Your thread is now on your account.', false); window.location.reload(); }
-                              else { btn.disabled = false; say('Not saved: ' + (res.d.error || 'unknown error') + '.', true); }
-                          })
+                        /* If the session ended (or was refreshed in another tab) the
+                           first try answers 403. Get a fresh token and try once more;
+                           if that also fails, the session is gone, so reload to the
+                           sign-in form. */
+                        function postRun(token, retried) {
+                            return fetch(runsUrl, {
+                                method: 'POST',
+                                credentials: 'same-origin',
+                                headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token, 'Accept': 'application/json' },
+                                body: JSON.stringify({ scenario: slug, endingId: endingId, choiceIds: ids })
+                            }).then(function (r) { return r.json().then(function (d) { return { status: r.status, d: d }; }); })
+                              .then(function (res) {
+                                  if (res.d && res.d.ok) { say('Saved. Your thread is now on your account.', false); window.location.reload(); return null; }
+                                  if (res.status === 403 && !retried) {
+                                      return fetch('api/auth.php?action=csrf', { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+                                          .then(function (r) { return r.ok ? r.json() : null; })
+                                          .then(function (d) {
+                                              if (d && d.csrf) { csrf = d.csrf; return postRun(d.csrf, true); }
+                                              btn.disabled = false; say('Not saved: the session had ended. Reload the page and sign in again.', true);
+                                              return null;
+                                          });
+                                  }
+                                  if (res.status === 403 || res.status === 401) {
+                                      say('Your session had ended. Reloading to the sign-in form.', true);
+                                      window.setTimeout(function () { window.location.reload(); }, 1200);
+                                      return null;
+                                  }
+                                  btn.disabled = false;
+                                  say('Not saved: ' + ((res.d && res.d.error) || 'unknown error') + '.', true);
+                                  return null;
+                              });
+                        }
+                        postRun(csrf, false)
                           .catch(function () { btn.disabled = false; say('Not saved: the server could not be reached.', true); });
                     });
                 });

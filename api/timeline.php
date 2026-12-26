@@ -4,9 +4,12 @@
  *
  * GET  api/timeline.php?scenario=alexandria   -> returns the saved state for this session
  * POST api/timeline.php?scenario=alexandria   -> body: {"ids":["open","guard",...]}
+ *      Requires the session's CSRF token: header X-CSRF-Token, or a "csrf"
+ *      field in the JSON body. Missing, wrong or other-session tokens get 403.
  *
- * When MySQL is not configured (includes/config.php), the endpoint answers with
- * persisted=false and the browser keeps the timeline in localStorage instead.
+ * When MySQL is not configured (includes/config.php), the endpoint still checks
+ * the CSRF token, then answers with persisted=false and the browser keeps the
+ * timeline in localStorage instead.
  * The same fallback is used when the database is reachable but a query fails
  * (missing table, restart, disk full): the error is logged and never shown.
  */
@@ -71,12 +74,20 @@ try {
     }
 
     if ($method === 'POST') {
-        $raw = file_get_contents('php://input');
-        if ($raw === false || strlen($raw) > 8192) {
+        /* Read the body once. The token may come in the header or in the JSON
+           body, so parse first (under the 8 KB cap), then verify CSRF before
+           any database work or throttle count. */
+        $raw    = file_get_contents('php://input');
+        $tooBig = $raw === false || strlen((string) $raw) > 8192;
+        $body   = null;
+        if (!$tooBig) {
+            $decoded = json_decode((string) $raw, true);
+            $body    = is_array($decoded) ? $decoded : null;
+        }
+        whatif_csrf_verify($body);
+        if ($tooBig) {
             out(413, ['ok' => false, 'error' => 'payload_too_large']);
         }
-
-        $body = json_decode($raw, true);
         if (!is_array($body) || !isset($body['ids']) || !is_array($body['ids'])) {
             out(400, ['ok' => false, 'error' => 'bad_request']);
         }
