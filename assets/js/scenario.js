@@ -308,9 +308,6 @@
       if (on) beat.setAttribute('aria-current', 'true');
       else beat.removeAttribute('aria-current');
     });
-    if (snd && typeof snd.setDuck === 'function') {
-      snd.setDuck(narrator && narrator.status() === 'speaking');
-    }
   }
 
   function syncNarr() {
@@ -325,6 +322,9 @@
     if (el.narrControls) el.narrControls.hidden = !on;
     if (el.narrState) el.narrState.textContent = supported ? (on ? 'On' : 'Off') : 'Unavailable';
     var st = narrator.status();
+    /* Music and ambience soften only while speech is actually running; the
+       state event fires after pause, stop, error and the natural end too. */
+    if (snd && typeof snd.setDuck === 'function') snd.setDuck(st === 'speaking');
     var label = st === 'speaking' ? 'Pause' : st === 'paused' ? 'Resume' : st === 'ended' ? 'Listen again' : 'Listen';
     if (el.narrPlayLabel) el.narrPlayLabel.textContent = label;
     if (el.narrPlay) el.narrPlay.setAttribute('aria-label', label + ' narration');
@@ -1053,7 +1053,7 @@
       svg.setAttribute('height', 96);
       svg.setAttribute('aria-label', 'Your branching tree is empty. Make a decision to draw the first line.');
       svg.innerHTML = '<text class="tnode__year" x="24" y="52" style="font-size:13px;letter-spacing:.14em">YOUR THREAD STARTS AT ' + esc(String(S.nodes[0] ? S.nodes[0].yearShort : '')) + '.</text>'
-        + '<text class="tnode__tag" x="24" y="74" style="font-size:12px;letter-spacing:.02em;fill:#7a6d5b">Make a decision and the first line will be drawn here.</text>';
+        + '<text class="tnode__tag" x="24" y="74" style="font-size:12px;letter-spacing:.02em;fill:#6b5f4f">Make a decision and the first line will be drawn here.</text>';
       return;
     }
 
@@ -1135,8 +1135,13 @@
     svg.innerHTML = out.join('');
 
     if (entering && el.treeScroll) {
-      /* keep the newest decision in view on narrow screens */
-      el.treeScroll.scrollLeft = el.treeScroll.scrollWidth;
+      /* Keep the newest decision in view on narrow screens. Scrolling to the
+         very end overshoots while the ending slot is still empty, so stop
+         about 90px past the newest node (or the ending node when it exists). */
+      var sc = el.treeScroll;
+      var newestX = choices.length >= total ? T.startX + choices.length * T.stepW : T.startX + (choices.length - 1) * T.stepW;
+      var want = newestX + 90 - sc.clientWidth;
+      sc.scrollLeft = Math.max(0, Math.min(sc.scrollWidth - sc.clientWidth, want));
     }
 
     if (entering) {

@@ -398,11 +398,12 @@
     var t = now();
     master.gain.setTargetAtTime(0, t, 0.07);
     window.setTimeout(function () {
-      if (token !== suspendToken) return;
-      if (ctx && !enabled && ctx.state === 'running' && ctx.suspend) {
+      if (token !== suspendToken || enabled) return;
+      stopAll();
+      if (ctx && ctx.state === 'running' && ctx.suspend) {
         try { ctx.suspend(); } catch (err) { /* ignore */ }
       }
-    }, 280);
+    }, 300);
   }
 
   function enable() {
@@ -411,7 +412,8 @@
     suspendToken++;
     moodToken++;
     hiddenStop = false;
-    if (ctx.state === 'suspended' && ctx.resume) {
+    /* "interrupted" (iOS) and "suspended" both need a resume inside the gesture. */
+    if (ctx.state !== 'running' && ctx.resume) {
       try {
         var pr = ctx.resume();
         if (pr && typeof pr.catch === 'function') pr.catch(function () { /* ignore */ });
@@ -431,8 +433,8 @@
     wantOn = false;
     moodToken++;
     savePrefs();
-    stopAll();
     updateUI();
+    /* Fade the master bus first, then stop the generators and suspend. */
     fadeOutAndSuspend();
   }
 
@@ -495,7 +497,7 @@
   /* Some browsers suspend the context on their own (tab switch, phone call,
      interruptions). A real tap or key press is the safe moment to resume. */
   function resumeIfNeeded() {
-    if (!enabled || hiddenStop || !ctx || ctx.state !== 'suspended') return;
+    if (!enabled || hiddenStop || !ctx || ctx.state === 'running') return;
     try {
       var pr = ctx.resume();
       if (pr && typeof pr.catch === 'function') pr.catch(function () { /* ignore */ });
@@ -611,6 +613,18 @@
     setDuck: setDuck,
     isOn: function () { return enabled; },
     contextState: function () { return ctx ? ctx.state : 'none'; },
+    /* Read-only snapshot of the audio graph, used by docs and the QA suite. */
+    levels: function () {
+      return {
+        master: master ? master.gain.value : null,
+        music: musicBus ? musicBus.gain.value : null,
+        sfx: sfxBus ? sfxBus.gain.value : null,
+        mood: mood,
+        ducked: ducked,
+        nodes: nodes.length,
+        timers: timers.length
+      };
+    },
     choice: sfxChoice,
     shift: sfxShift,
     back: sfxBack,
