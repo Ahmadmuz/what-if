@@ -1,3 +1,9 @@
 .freebuff/
 .DS_Store
 Thumbs.db
+
+# Static export output (published to gh-pages, not committed to main)
+_site/
+
+# QA screenshots are kept in the working copy only (about 8 MB), not in the repository
+docs/screenshots/

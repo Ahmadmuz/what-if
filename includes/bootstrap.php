@@ -46,6 +46,12 @@ function nav_active(string $item, string $current): string
     return $item === $current ? ' aria-current="page"' : '';
 }
 
+/** True when rendering the static GitHub Pages export (no PHP on the host). */
+function whatif_is_static(): bool
+{
+    return getenv('WHATIF_STATIC') === '1';
+}
+
 /** Encode a value for safe embedding in a <script> tag. */
 function whatif_json(mixed $value): string
 {

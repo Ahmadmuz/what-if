@@ -155,7 +155,8 @@ function art_map(array $scenario): string
     $scale = 200 / (111.32 * cos(deg2rad(35))) * (float) $base['scale']; // 200 km at 35°N in map units
 
     ob_start(); ?>
-    <svg id="mapSvg" class="map" viewBox="0 0 <?= $W ?> <?= $H ?>" role="img" aria-labelledby="mapTitle" aria-describedby="mapHint">
+    <svg id="mapSvg" class="map" viewBox="0 0 <?= $W ?> <?= $H ?>" role="img" aria-labelledby="mapTitle" aria-describedby="mapHint"
+         data-bbox="<?= e(implode(',', array_map(static fn($v) => (string) $v, $base['bbox']))) ?>" data-merc-top="<?= e((string) $base['mercTop']) ?>">
         <title id="mapTitle">Map of the Eastern Mediterranean, drawn from Natural Earth coastlines</title>
         <defs>
             <radialGradient id="m-reach" cx=".5" cy=".5" r=".5">
