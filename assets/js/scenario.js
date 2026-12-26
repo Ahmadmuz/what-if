@@ -1,9 +1,11 @@
 /* ==========================================================================
    WHAT IF? — scenario engine (no libraries)
-   - story rendering from window.WHATIF_SCENARIO
+   - story rendering from window.WHATIF_SCENARIO (short beats + visuals)
+   - voice narration through window.WhatifNarrator (sentence highlight)
+   - sound mood + effects through window.WhatifSound
    - decision state (localStorage + optional MySQL sync)
    - cinematic transition overlay
-   - SVG map: region highlights, routes, zoom and pan
+   - Natural Earth map: reach zones, real lanes, realm labels, zoom and pan
    - branching decision tree with drawn connections and revisit
    ========================================================================== */
 (function () {
@@ -13,13 +15,16 @@
   if (!S) return;
 
   var ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
-  /* Knowledge needed before each region lights up (derived from choices). */
-  var REGION_RULES = {
-    aegyptvs: 0, graecia: 2, crete: 2, italia: 3, asia: 4, cyprus: 4,
-    levant: 5, cyrenaica: 6, africa: 7, arabia: 7
-  };
   var STORE_KEY = 'whatif.timeline.' + S.slug + '.v1';
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var narrator = window.WhatifNarrator || null;
+  var snd = window.WhatifSound || null;
+
+  function sound(name) {
+    if (snd && typeof snd[name] === 'function') {
+      try { snd[name](); } catch (err) { /* sound must never break the story */ }
+    }
+  }
 
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
@@ -29,6 +34,9 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch];
     });
   }
+  function ic(name, cls) {
+    return '<svg class="' + (cls || 'ic') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#ic-' + esc(name) + '"/></svg>';
+  }
 
   var el = {
     story: $('.story'),
@@ -37,7 +45,9 @@
     place: $('#storyPlace'),
     chapter: $('#storyChapter'),
     title: $('#storyTitle'),
+    realm: $('#storyRealmText'),
     body: $('#storyBody'),
+    facts: $('#storyFacts'),
     note: $('#storyNote'),
     meter: $('#storyMeter'),
     meterBar: $('#meterBar'),
@@ -49,17 +59,32 @@
     mapYear: $('#mapYear'),
     mapViewport: $('#mapViewport'),
     mapRipple: $('#mapRipple'),
+    mapHint: $('#mapHint'),
     zoomIn: $('#zoomIn'),
     zoomOut: $('#zoomOut'),
     zoomReset: $('#zoomReset'),
+    realmStrip: $('#realmStrip'),
+    realmInfo: $('#realmInfo'),
     treeSvg: $('#treeSvg'),
     treePanel: $('#treePanel'),
     treeToggle: $('#treeToggle'),
     cine: $('#cine'),
     cineYear: $('#cineYear'),
     cineCaption: $('#cineCaption'),
-    cineEyebrow: $('#cineEyebrow')
+    cineEyebrow: $('#cineEyebrow'),
+    narr: $('#narr'),
+    narrOn: $('#narrOn'),
+    narrState: $('#narrState'),
+    narrControls: $('#narrControls'),
+    narrPlay: $('#narrPlay'),
+    narrPlayLabel: $('#narrPlayLabel'),
+    narrReplay: $('#narrReplay'),
+    narrVoice: $('#narrVoice'),
+    narrRate: $('#narrRate'),
+    narrNote: $('#narrNote')
   };
+
+  var mapHintDefault = el.mapHint ? el.mapHint.textContent : '';
 
   /* ---------------------------------------------------------------------
      State
@@ -105,7 +130,7 @@
     if (!storeOk) return;
     try {
       var ids = state.choices.map(function (c) { return c.id; });
-      window.localStorage.setItem(STORE_KEY, JSON.stringify({ v: 1, ids: ids }));
+      window.localStorage.setItem(STORE_KEY, JSON.stringify({ v: 2, ids: ids }));
     } catch (err) {
       storeOk = false;
     }
@@ -184,6 +209,120 @@
   }
 
   /* ---------------------------------------------------------------------
+     Narration
+     --------------------------------------------------------------------- */
+  function setSpeakingLine(i) {
+    $$('.beat', el.body).forEach(function (beat, idx) {
+      var on = idx === i;
+      beat.classList.toggle('is-speaking', on);
+      if (on) beat.setAttribute('aria-current', 'true');
+      else beat.removeAttribute('aria-current');
+    });
+    if (snd && typeof snd.setDuck === 'function') {
+      snd.setDuck(narrator && narrator.status() === 'speaking');
+    }
+  }
+
+  function syncNarr() {
+    if (!el.narr || !narrator) return;
+    var supported = narrator.supported;
+    var on = supported && narrator.enabled();
+    el.narr.classList.toggle('is-on', !!on);
+    if (el.narrOn) {
+      el.narrOn.checked = !!on;
+      el.narrOn.disabled = !supported;
+    }
+    if (el.narrControls) el.narrControls.hidden = !on;
+    if (el.narrState) el.narrState.textContent = supported ? (on ? 'On' : 'Off') : 'Unavailable';
+    var st = narrator.status();
+    var label = st === 'speaking' ? 'Pause' : st === 'paused' ? 'Resume' : st === 'ended' ? 'Listen again' : 'Listen';
+    if (el.narrPlayLabel) el.narrPlayLabel.textContent = label;
+    if (el.narrPlay) el.narrPlay.setAttribute('aria-label', label + ' narration');
+    el.narr.classList.toggle('is-speaking', st === 'speaking');
+    el.narr.classList.toggle('is-paused', st === 'paused');
+  }
+
+  function fillVoices(list) {
+    if (!el.narrVoice || !narrator) return;
+    if (!list || !list.length) {
+      el.narrVoice.innerHTML = '<option value="">No voices found</option>';
+      return;
+    }
+    el.narrVoice.innerHTML = list.map(function (v) {
+      return '<option value="' + esc(narrator.voiceKey(v)) + '">' + esc(v.name) + ' · ' + esc(v.lang) + '</option>';
+    }).join('');
+    var cur = narrator.currentVoice();
+    if (cur) el.narrVoice.value = narrator.voiceKey(cur);
+  }
+
+  function initNarration() {
+    if (!el.narr || !narrator) return;
+    narrator.init();
+    if (el.narrRate) el.narrRate.value = String(narrator.rate());
+
+    if (!narrator.supported) {
+      if (el.narrNote) el.narrNote.textContent = 'This browser does not offer built-in speech, so narration is unavailable. The story still works, with captions below.';
+      if (el.narrRate) el.narrRate.disabled = true;
+      if (el.narrVoice) el.narrVoice.disabled = true;
+      syncNarr();
+      return;
+    }
+
+    narrator.on('voices', fillVoices);
+    narrator.on('state', syncNarr);
+    narrator.on('line', setSpeakingLine);
+    fillVoices(narrator.voices());
+
+    if (el.narrOn) {
+      el.narrOn.addEventListener('change', function () {
+        if (el.narrOn.checked) {
+          narrator.setEnabled(true);
+          syncNarr();
+          narrator.play();
+        } else {
+          narrator.setEnabled(false);
+          setSpeakingLine(-1);
+          syncNarr();
+        }
+      });
+    }
+    if (el.narrPlay) {
+      el.narrPlay.addEventListener('click', function () {
+        var st = narrator.status();
+        if (st === 'speaking') narrator.pause();
+        else if (st === 'paused') narrator.resume();
+        else narrator.play();
+      });
+    }
+    if (el.narrReplay) {
+      el.narrReplay.addEventListener('click', function () { narrator.replay(); });
+    }
+    if (el.narrVoice) {
+      el.narrVoice.addEventListener('change', function () { narrator.setVoice(el.narrVoice.value); });
+    }
+    if (el.narrRate) {
+      el.narrRate.addEventListener('change', function () { narrator.setRate(parseFloat(el.narrRate.value) || 1); });
+    }
+    syncNarr();
+  }
+
+  function setNarrationTrack(d) {
+    if (!narrator || !narrator.supported) return;
+    var lines = (d.beats || []).map(function (b) { return { text: b.t, say: b.say }; });
+    narrator.setTrack({ lines: lines, mood: d.mood || 'default', audio: d.audio || null }, false);
+  }
+
+  function startNarration() {
+    if (!narrator || !narrator.supported || !narrator.enabled()) return;
+    window.setTimeout(function () { if (!busy) narrator.play(); }, 140);
+  }
+
+  function stopNarration() {
+    if (narrator && narrator.supported) narrator.stop();
+    setSpeakingLine(-1);
+  }
+
+  /* ---------------------------------------------------------------------
      Story rendering
      --------------------------------------------------------------------- */
   function fillMeter(k) {
@@ -191,6 +330,95 @@
     var on = clamp(Math.round(k), 0, segs.length);
     segs.forEach(function (s, i) { s.classList.toggle('is-on', i < on); });
     el.meterVal.textContent = (k > 0 ? '+' : '') + k;
+  }
+
+  function renderBeats(d) {
+    var beats = d.beats || [];
+    return beats.map(function (b, i) {
+      return '<p class="beat" data-beat="' + i + '">'
+        + '<span class="beat__ic" aria-hidden="true">' + ic(b.i || 'star') + '</span>'
+        + '<span class="beat__text">' + esc(b.t) + '</span>'
+        + '</p>';
+    }).join('');
+  }
+
+  function renderFacts(d) {
+    var html = '';
+    if (d.figures && d.figures.length) {
+      html += '<div class="facts__group"><p class="facts__label">People</p><ul class="figures">';
+      d.figures.forEach(function (f) {
+        html += '<li class="figure"><span class="figure__badge" aria-hidden="true">' + esc(String(f.name).charAt(0)) + '</span>'
+          + '<span class="figure__body"><b>' + esc(f.name) + '</b><em>' + esc(f.role) + '</em></span></li>';
+      });
+      html += '</ul></div>';
+    }
+    if (d.stats && d.stats.length) {
+      html += '<div class="facts__group"><p class="facts__label">Figures</p><ul class="stats">';
+      d.stats.forEach(function (s) {
+        html += '<li class="stat"><span class="stat__val">' + esc(s.value) + '</span>'
+          + '<span class="stat__text"><span class="stat__label">' + esc(s.label) + (s.est ? ' <span class="stat__tag">Estimate</span>' : '') + '</span>'
+          + '<span class="stat__note">' + esc(s.note) + '</span></span></li>';
+      });
+      html += '</ul></div>';
+    }
+    return html;
+  }
+
+  function renderNote(d) {
+    if (!d.note) return '';
+    var deeper = (d.deeper || []).map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('');
+    var sources = (d.sources || []).map(function (s) {
+      return '<a href="' + esc(s.u) + '" target="_blank" rel="noopener">' + esc(s.t) + '</a>';
+    }).join('');
+    return '<details class="note"><summary>Go deeper — the history</summary>'
+      + '<div class="note__body"><p>' + esc(d.note) + '</p>'
+      + (deeper ? '<ul class="note__deeper">' + deeper + '</ul>' : '')
+      + (sources ? '<p class="note__src"><span>Sources</span>' + sources + '</p>' : '')
+      + '</div></details>';
+  }
+
+  function renderEnding(d) {
+    var thread = state.choices.map(function (c) { return '<b>' + esc(c.tag) + '</b>'; }).join('<i>→</i>');
+    var html = '<div class="ending">'
+      + '<span class="ending__stamp">' + ic('star', 'icon') + 'Ending unlocked</span>'
+      + '<p class="ending__thread"><span>Your thread</span>' + (thread || '<b>No choices</b>') + '</p>';
+
+    if (d.compare) {
+      var c = d.compare;
+      html += '<section class="compare" aria-label="Our history and your thread">'
+        + '<p class="compare__title">Two timelines, side by side</p>'
+        + '<div class="compare__cols">'
+        + '<div class="compare__col compare__col--real"><span class="compare__k">Our history</span><p>' + esc(c.real) + '</p></div>'
+        + '<div class="compare__col compare__col--yours"><span class="compare__k">Your thread <em>fiction</em></span><p>' + esc(c.yours) + '</p></div>'
+        + '</div>';
+      if (c.bars && c.bars.length) {
+        html += '<div class="bars">';
+        c.bars.forEach(function (b) {
+          html += '<div class="bar">'
+            + '<p class="bar__label">' + esc(b.label) + '</p>'
+            + '<div class="bar__row"><span class="bar__k">Our history</span><span class="bar__track"><i class="bar__fill bar__fill--real" data-w="' + clamp(b.real, 0, 100) + '"></i></span><span class="bar__v">' + clamp(b.real, 0, 100) + '%</span></div>'
+            + '<div class="bar__row"><span class="bar__k">Your thread</span><span class="bar__track"><i class="bar__fill bar__fill--yours" data-w="' + clamp(b.yours, 0, 100) + '"></i></span><span class="bar__v">' + clamp(b.yours, 0, 100) + '%</span></div>'
+            + '</div>';
+        });
+        html += '</div>';
+      }
+      html += '<p class="compare__note">“Your thread” bars are fictional estimates for this alternate history, not historical data. “Our history”: the ancient Library’s own collection is not preserved; its works survive only through later copies.</p>'
+        + '</section>';
+    }
+
+    if (d.consequences && d.consequences.length) {
+      html += '<ul class="cons" aria-label="What your thread changed">';
+      d.consequences.forEach(function (x) {
+        html += '<li class="con">' + ic(x.i || 'star', 'con__ic') + '<span class="con__body"><b>' + esc(x.t) + '</b><em>' + esc(x.d) + '</em></span></li>';
+      });
+      html += '</ul>';
+    }
+
+    html += '<div class="ending__actions">'
+      + '<button type="button" class="btn btn--gold btn--sm" data-action="replay"><span>Replay this thread</span></button>'
+      + '<a class="btn btn--ghost btn--sm" href="index.php#scenarios"><span>All scenarios</span></a>'
+      + '</div></div>';
+    return html;
   }
 
   function renderStory(entering) {
@@ -201,37 +429,29 @@
     el.place.textContent = d.place;
     el.chapter.textContent = cur.chapter;
     el.title.textContent = d.title;
+    if (el.realm) el.realm.textContent = d.realm || '';
 
-    var paras = String(d.text).split(/\n+/).filter(function (p) { return p.trim().length; });
-    el.body.innerHTML = paras.map(function (p) { return '<p>' + esc(p.trim()) + '</p>'; }).join('');
-
-    el.note.innerHTML = d.note
-      ? '<details class="note"><summary>What really happened</summary><p>' + esc(d.note) + '</p></details>'
-      : '';
+    el.body.innerHTML = renderBeats(d);
+    if (el.facts) el.facts.innerHTML = renderFacts(d);
+    el.note.innerHTML = renderNote(d);
 
     if (cur.kind === 'node') {
       var html = '<p class="choices__label">What do you do?</p>';
       d.choices.forEach(function (c, idx) {
         html += '<button type="button" class="choice" data-pos="' + idx + '">'
           + '<span class="choice__key" aria-hidden="true">' + (idx === 0 ? 'A' : 'B') + '</span>'
+          + '<span class="choice__glyph" aria-hidden="true">' + ic(c.icon || 'arrow') + '</span>'
           + '<span class="choice__body">'
           + '<span class="choice__label">' + esc(c.label) + '</span>'
           + '<span class="choice__hint">' + esc(c.hint) + '</span>'
           + '</span>'
-          + '<svg class="choice__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>'
+          + '<span class="choice__tag">' + esc(c.tag) + '</span>'
+          + '<span class="choice__arrow" aria-hidden="true">' + ic('arrow') + '</span>'
           + '</button>';
       });
       el.choices.innerHTML = html;
     } else {
-      var thread = state.choices.map(function (c) { return '<b>' + esc(c.tag) + '</b>'; }).join('<i>→</i>');
-      el.choices.innerHTML = '<div class="ending">'
-        + '<span class="ending__stamp"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.4 6.1L21 9.6l-4.8 4.2L17.6 21 12 17.7 6.4 21l1.4-7.2L3 9.6l6.6-.5z"/></svg>Ending unlocked</span>'
-        + '<p class="ending__thread"><span>Your thread</span>' + (thread || '<b>No choices</b>') + '</p>'
-        + '<div class="ending__actions">'
-        + '<button type="button" class="btn btn--gold btn--sm" data-action="replay"><span>Replay this thread</span></button>'
-        + '<a class="btn btn--ghost btn--sm" href="index.php#scenarios"><span>All scenarios</span></a>'
-        + '</div>'
-        + '</div>';
+      el.choices.innerHTML = renderEnding(d);
     }
 
     /* Meter */
@@ -241,14 +461,19 @@
     el.meterBar.innerHTML = seg;
     fillMeter(knowledge());
 
+    /* Sound + narration for this scene */
+    if (snd && typeof snd.setMood === 'function') snd.setMood(d.mood || 'ending');
+    setNarrationTrack(d);
+
     /* Staggered entrance */
     window.clearTimeout(enterTimer);
     el.story.classList.remove('is-enter');
     if (entering) {
-      var risers = [el.head, el.meter].concat($$('p', el.body)).concat([el.note]);
-      if (el.choices.firstElementChild) risers.push(el.choices.firstElementChild);
-      if (cur.kind === 'node') risers = risers.concat($$('.choice', el.choices));
+      var risers = [el.head, el.facts].concat($$('.beat', el.body)).concat([el.note]);
+      if (cur.kind === 'ending') risers = risers.concat([$('.ending', el.choices)]);
+      else risers = risers.concat($$('.choice', el.choices));
       risers.forEach(function (node, idx) {
+        if (!node) return;
         node.setAttribute('data-rise', '');
         node.style.setProperty('--i', idx);
       });
@@ -256,7 +481,17 @@
       el.story.classList.add('is-enter');
       enterTimer = window.setTimeout(function () {
         el.story.classList.remove('is-enter');
-      }, 1600);
+      }, 1700);
+    }
+
+    if (cur.kind === 'ending') {
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          $$('.bar__fill', el.choices).forEach(function (f) {
+            f.style.width = (f.getAttribute('data-w') || '0') + '%';
+          });
+        });
+      });
     }
   }
 
@@ -282,6 +517,7 @@
      Map state
      --------------------------------------------------------------------- */
   function renderMap() {
+    if (!el.mapSvg) return;
     var k = knowledge();
     var cur = currentNode();
     var reached = {};
@@ -293,10 +529,9 @@
     });
 
     $$('.region', el.mapSvg).forEach(function (region) {
-      var key = region.getAttribute('data-region');
-      var rule = REGION_RULES[key];
+      var rule = parseInt(region.getAttribute('data-rule'), 10);
       var lvl = 0;
-      if (rule !== undefined) {
+      if (!isNaN(rule)) {
         if (k >= rule) lvl = 1;
         if (k >= rule + 2) lvl = 2;
       }
@@ -304,18 +539,79 @@
       region.classList.toggle('is-strong', lvl >= 2);
     });
 
+    var litCities = { alexandria: true };
     $$('.route', el.mapSvg).forEach(function (path) {
-      path.classList.toggle('is-on', !!reached[path.getAttribute('data-to')]);
+      var on = !!reached[path.getAttribute('data-to')];
+      path.classList.toggle('is-on', on);
+      if (on) {
+        var city = path.getAttribute('data-city');
+        if (city) litCities[city] = true;
+      }
     });
-
     $$('.city', el.mapSvg).forEach(function (city) {
-      var id = city.getAttribute('data-city');
-      if (id === 'alexandria') { city.classList.add('is-on'); return; }
-      city.classList.toggle('is-on', !!reached[id]);
+      city.classList.toggle('is-on', !!litCities[city.getAttribute('data-city')]);
     });
 
-    el.mapRipple.classList.toggle('is-on', ripple);
-    el.mapYear.textContent = cur.data.year;
+    $$('.map__realm', el.mapSvg).forEach(function (g) {
+      g.classList.toggle('is-on', g.getAttribute('data-realm') === cur.data.year);
+    });
+
+    if (el.mapRipple) el.mapRipple.classList.toggle('is-on', ripple);
+    if (el.mapYear) el.mapYear.textContent = cur.data.year;
+
+    /* Reset region pick when the scene changes */
+    $$('.region.is-picked', el.mapSvg).forEach(function (r) { r.classList.remove('is-picked'); });
+    if (el.mapHint) el.mapHint.textContent = mapHintDefault;
+  }
+
+  function selectRegion(region) {
+    if (!el.mapHint || !region) return;
+    var wasPicked = region.classList.contains('is-picked');
+    $$('.region.is-picked', el.mapSvg).forEach(function (r) { r.classList.remove('is-picked'); });
+    if (wasPicked) {
+      el.mapHint.textContent = mapHintDefault;
+      return;
+    }
+    region.classList.add('is-picked');
+    var label = region.getAttribute('data-label') || '';
+    var note = region.getAttribute('data-note') || '';
+    /* notes often already start with the region name ("Greece — ...") */
+    el.mapHint.textContent = note.indexOf(label) === 0 ? note : label + ' — ' + note;
+    sound('tick');
+  }
+
+  /* ---------------------------------------------------------------------
+     Who held Alexandria strip
+     --------------------------------------------------------------------- */
+  function renderRealmStrip() {
+    if (!el.realmStrip) return;
+    var cur = currentNode();
+    var y = cur.data.yearNum;
+    var currentBtn = null;
+
+    $$('.period', el.realmStrip).forEach(function (btn) {
+      btn.classList.remove('is-selected');
+      var s = parseInt(btn.getAttribute('data-start'), 10);
+      var e = parseInt(btn.getAttribute('data-end'), 10);
+      var on = typeof y === 'number' && y >= s && y < e;
+      btn.classList.toggle('is-current', on);
+      if (on) { btn.setAttribute('aria-current', 'true'); currentBtn = btn; }
+      else btn.removeAttribute('aria-current');
+    });
+
+    if (el.realmInfo) {
+      if (currentBtn) {
+        var years = $('.period__years', currentBtn);
+        el.realmInfo.textContent = currentBtn.getAttribute('data-name') + ' (' + (years ? years.textContent : '') + ') — ' + currentBtn.getAttribute('data-note');
+      } else {
+        el.realmInfo.textContent = 'Today — the Arab Republic of Egypt. The periods above show who ruled Alexandria before.';
+      }
+    }
+
+    if (currentBtn && el.realmStrip.scrollWidth > el.realmStrip.clientWidth + 4) {
+      var target = currentBtn.offsetLeft - (el.realmStrip.clientWidth - currentBtn.offsetWidth) / 2;
+      el.realmStrip.scrollLeft = Math.max(0, target);
+    }
   }
 
   /* ---------------------------------------------------------------------
@@ -423,6 +719,7 @@
     renderStory(entering);
     renderRail();
     renderMap();
+    renderRealmStrip();
     renderTree(entering);
     saveState();
     syncRemote();
@@ -439,6 +736,7 @@
   function runTransition(opts) {
     clearTimers();
     busy = true;
+    sound('shift');
 
     var swap = opts.swap || function () {};
     var done = opts.done || function () {};
@@ -486,6 +784,11 @@
     try { el.title.focus({ preventScroll: true }); } catch (err) { el.title.focus(); }
   }
 
+  function afterSwap() {
+    focusStory();
+    startNarration();
+  }
+
   /* ---------------------------------------------------------------------
      Decisions
      --------------------------------------------------------------------- */
@@ -500,6 +803,9 @@
     var rect = btn.getBoundingClientRect();
     var ox = rect.left + rect.width / 2;
     var oy = rect.top + rect.height / 2;
+
+    stopNarration();
+    sound('choice');
 
     /* Mark the chosen option before the veil covers it */
     $$('.choice', el.choices).forEach(function (b) {
@@ -528,13 +834,19 @@
         state.choices.push(makeRecord(cur.index, pos));
         renderAll(true);
       },
-      done: focusStory
+      done: function () {
+        if (currentNode().kind === 'ending') sound('chime');
+        afterSwap();
+      }
     });
   }
 
   function revisit(index) {
     if (busy) return;
     if (index < 0 || index >= state.choices.length || !S.nodes[index]) return;
+
+    stopNarration();
+    sound('back');
 
     runTransition({
       eyebrow: 'The thread rewinds',
@@ -546,12 +858,15 @@
         state.choices = state.choices.slice(0, index);
         renderAll(true);
       },
-      done: focusStory
+      done: afterSwap
     });
   }
 
   function replay() {
     if (busy) return;
+
+    stopNarration();
+    sound('back');
 
     runTransition({
       eyebrow: 'A new thread',
@@ -561,7 +876,7 @@
         state.choices = [];
         renderAll(true);
       },
-      done: focusStory
+      done: afterSwap
     });
   }
 
@@ -569,12 +884,13 @@
      Map zoom and pan
      --------------------------------------------------------------------- */
   var MAP_W = 900;
-  var MAP_H = 560;
+  var MAP_H = 753;
   var MIN_K = 1;
   var MAX_K = 4;
   var view = { k: 1, x: 0, y: 0 };
 
   function applyMap() {
+    if (!el.mapViewport) return;
     el.mapViewport.setAttribute('transform', 'translate(' + view.x.toFixed(2) + ' ' + view.y.toFixed(2) + ') scale(' + view.k.toFixed(3) + ')');
   }
 
@@ -609,9 +925,16 @@
   function initMap() {
     if (!el.mapSvg || !el.mapViewport) return;
 
+    /* Map size comes from the SVG itself (Natural Earth extent). */
+    var vb = el.mapSvg.viewBox && el.mapSvg.viewBox.baseVal;
+    if (vb && vb.width && vb.height) { MAP_W = vb.width; MAP_H = vb.height; }
+
     var pointers = new Map();
     var drag = null;
     var pinch = null;
+    var down = null;
+    var lastDrag = 0;
+    var tapTarget = null;   /* real target of pointerdown (pointer capture retargets click) */
 
     function pinchInfo() {
       var pts = Array.from(pointers.values());
@@ -625,6 +948,8 @@
     el.mapSvg.addEventListener('pointerdown', function (e) {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      down = { x: e.clientX, y: e.clientY, target: e.target, moved: false };
+      tapTarget = e.target;
       try { el.mapSvg.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
       el.mapSvg.classList.add('is-grabbing');
 
@@ -634,12 +959,14 @@
       } else if (pointers.size === 2) {
         drag = null;
         pinch = pinchInfo();
+        if (down) down.moved = true;
       }
     });
 
     el.mapSvg.addEventListener('pointermove', function (e) {
       if (!pointers.has(e.pointerId)) return;
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) down.moved = true;
 
       if (pointers.size >= 2) {
         var now = pinchInfo();
@@ -679,8 +1006,34 @@
       }
     }
 
-    el.mapSvg.addEventListener('pointerup', endPointer);
-    el.mapSvg.addEventListener('pointercancel', endPointer);
+    el.mapSvg.addEventListener('pointerup', function (e) {
+      if (down && down.moved) lastDrag = Date.now();
+      endPointer(e);
+      down = null;
+    });
+    el.mapSvg.addEventListener('pointercancel', function (e) {
+      if (down && down.moved) lastDrag = Date.now();
+      endPointer(e);
+      down = null;
+    });
+
+    /* Click or tap a zone to read about the real region under it. A drag never counts. */
+    el.mapSvg.addEventListener('click', function (e) {
+      var target = tapTarget || e.target;
+      tapTarget = null;
+      if (Date.now() - lastDrag < 280) return;
+      if (!target || !target.closest) return;
+      var reg = target.closest('.region');
+      if (reg) selectRegion(reg);
+    });
+
+    el.mapSvg.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      var target = e.target;
+      if (!target || !target.classList || !target.classList.contains('region')) return;
+      e.preventDefault();
+      selectRegion(target);
+    });
 
     el.mapSvg.addEventListener('wheel', function (e) {
       /* Let the page scroll when the map is at its resting zoom and the user scrolls down */
@@ -740,6 +1093,24 @@
       revisit(parseInt(btn.getAttribute('data-step'), 10));
     });
 
+    if (el.realmStrip) {
+      el.realmStrip.addEventListener('click', function (e) {
+        var target = e.target;
+        if (!target || !target.closest) return;
+        var btn = target.closest('.period');
+        if (!btn) return;
+        var was = btn.classList.contains('is-selected');
+        $$('.period', el.realmStrip).forEach(function (b) { b.classList.remove('is-selected'); });
+        if (was) return;
+        btn.classList.add('is-selected');
+        sound('tick');
+        if (el.realmInfo) {
+          var years = $('.period__years', btn);
+          el.realmInfo.textContent = btn.getAttribute('data-name') + ' (' + (years ? years.textContent : '') + ') — ' + btn.getAttribute('data-note');
+        }
+      });
+    }
+
     function treeNodeFrom(target) {
       if (!target || !target.closest) return null;
       var node = target.closest('.tnode--chosen');
@@ -776,6 +1147,7 @@
     var saved = loadState();
     if (saved) state = saved;
 
+    initNarration();
     initMap();
     bindEvents();
     renderAll(false);

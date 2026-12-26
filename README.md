@@ -5,7 +5,7 @@ An interactive alternate-history experience. This folder is a working prototype 
 - Repository: <https://github.com/Ahmadmuz/what-if>
 - Live preview: <https://ahmadmuz.github.io/what-if/> — a static export of the site served by GitHub Pages (GitHub Pages cannot run PHP). The PHP source on `main` is the version to upload to cPanel.
 
-- Stack: **PHP 8 + HTML + CSS + vanilla JavaScript + SVG + Canvas**. No Python, no AI image generation, no paid services, no external APIs, no third-party animation or icon library.
+- Stack: **PHP 8 + HTML + CSS + vanilla JavaScript + SVG + Canvas + Web Speech + Web Audio**. No Python, no AI image generation, no paid services, no external APIs, no third-party animation or icon library, no audio files.
 - Everything runs on ordinary **cPanel shared hosting**.
 - MySQL is optional and used only to remember a visitor's timeline across devices/sessions when local storage is cleared. The site renders and plays without it.
 
@@ -16,16 +16,22 @@ An interactive alternate-history experience. This folder is a working prototype 
 | File | What it does |
 | --- | --- |
 | `index.php` | Cinematic homepage: animated Alexandria-by-night hero (SVG + Canvas particles), kinetic title, scenario ticker, scenario cards, how-it-works steps, closing call to action |
-| `scenario.php` | Chapter I: story scenes, decisions, animated historical timeline rail, interactive SVG map (zoom, pan, territories, trade routes), branching decision tree, cinematic transition overlay |
-| `credits.php` | All asset credits, font licences and a vetted list of free historical asset sources |
-| `data/scenarios.php` | All scenario content in one place (cards, scenes, choices, scores, endings, routes) |
-| `includes/art.php` | Hand-written SVG artwork: hero scene, three card illustrations, map, small icons |
+| `scenario.php` | Chapter I: narrated scene beats, decisions, realm-period strip, interactive map of the Eastern Mediterranean, branching decision tree, cinematic transition overlay |
+| `credits.php` | All asset credits, font licences, base-map and data sources, narration and sound notes |
+| `data/scenarios.php` | All scenario content: cards, short narration beats, choices, scores, endings, figures, sourced stats, realm chronology, map regions and sea lanes |
+| `data/geo/mediterranean.php` | Generated base map: Natural Earth coastlines and rivers projected for the map |
+| `includes/art.php` | Hand-written SVG artwork: hero scene, three card illustrations, inline icon set and sprite |
+| `includes/geo.php` | Map projection helpers (latitude/longitude to SVG coordinates, curves, soft zones) |
+| `includes/map.php` | Renders the story map: real coastlines, rivers, cities, realm labels, fictional reach zones, sea lanes |
+| `tools/build-map-data.php` | One-time generator that converts Natural Earth GeoJSON into `data/geo/mediterranean.php` |
 | `includes/header.php`, `footer.php`, `bootstrap.php`, `db.php`, `config.php` | Shared page chrome, helpers, optional database connection |
 | `assets/css/whatif.css` | Design tokens, homepage and inner pages |
 | `assets/css/scenario.css` | Scenario layout, map, tree, overlay |
 | `assets/css/fonts.css`, `assets/fonts/` | Locally stored Cormorant Garamond and Inter (SIL OFL 1.1) |
 | `assets/js/core.js` | Homepage: header state, reveal on scroll, card spotlight, hero parallax, particle canvas |
-| `assets/js/scenario.js` | Scenario engine: state, story render, transition, map, tree |
+| `assets/js/scenario.js` | Scenario engine: state, story render, transition, map, tree, narration and sound hooks |
+| `assets/js/narration.js` | Narration engine: browser voice, voice choice, play/pause/replay, speed, sentence highlight, pronunciation list, recorded-audio track |
+| `assets/js/sound.js` | Procedural sound engine (Web Audio API): scene ambience, music pads, one-shot effects, master mute, independent volume sliders |
 | `api/timeline.php` | Optional JSON endpoint that saves/loads a timeline run (MySQL) |
 | `sql/schema.sql` | One table for optional timeline persistence |
 
@@ -59,6 +65,46 @@ The system is **CSS-first and progressively enhanced**. The server renders the w
    - New connections draw themselves with `pathLength="1"`, `stroke-dasharray: 1`, `stroke-dashoffset: 1 → 0`.
    - Each chosen node is a `role="button"` (click or Enter/Space). Clicking it rewinds the thread to that scene through the same cinematic transition; the rail's finished steps do the same.
 
+### Narration
+
+Narration is short: each scene is 3–4 beats of one or two sentences, not a wall of text. The engine is `assets/js/narration.js` and exposes `window.WhatifNarrator`.
+
+- **Voice:** the built-in browser voice (`SpeechSynthesis`). The page says plainly that it is a device voice, not a human recording. The voice list comes from the browser; the engine ranks better voices first (names with *Natural*, *Neural*, *Online*, *Google*, *Siri*, *Premium*, *Enhanced*, then the page language) and falls back to a local voice if an online voice fails.
+- **Controls:** on/off switch, play/pause/resume, replay from the first line, voice select, speed select (0.8×–1.3×). The sentence being read is highlighted and scrolled into view; the music ducks while the voice speaks.
+- **Moods:** each scene has a `mood` (`fire`, `crowd`, `treaty`, `press`, `ending`) that sets a slightly different rate, pitch and pause.
+- **Pronunciation:** a small spoken-only list respells names for the voice (Ptolemy, Hypatia, Pharos, Qaitbay, Ratdolt…). Captions keep the real spelling; a beat can also give its own `say` text.
+- **Recording swap:** give a scene (or a beat) an audio file and sentence times:
+  ```php
+  'audio' => ['src' => 'assets/audio/alexandria-48bc.mp3'],
+  'beats' => [ ['t' => 'First sentence.', 'start' => 0, 'end' => 3.4], ... ]
+  ```
+  `setTrack()` then plays that `<audio>` element instead of the browser voice. Line highlight, play/pause/replay, speed and ducking keep working. No other site code changes.
+- **Preference:** on/off, chosen voice and speed are stored in `localStorage` (`whatif.narration.v1`). Narration never starts before a click; if it was on, it starts with the first scene change.
+
+### Sound
+
+`assets/js/sound.js` (`window.WhatifSound`) makes all sound with the **Web Audio API**. No audio file is loaded anywhere.
+
+- **Layers:** a sea wash, wind, fire crackle, and a soft tone pad per scene mood (`home`, `fire`, `crowd`, `treaty`, `press`, `ending`), plus one-shot effects (`choice`, `shift`, `back`, `tick`, `chime`).
+- **Dock:** a small bar on every page lets the visitor turn sound on or off, open the mix panel (`Music` and `Effects` sliders, master mute) and see the state. The choice is saved in `localStorage` (`whatif.sound.v1`).
+- **Autoplay rule:** the audio context is created only after a real click or tap. Sound never starts on page load.
+- **Narration priority:** while the narrator is speaking, the engine lowers music and ambience (`setDuck(true)`) so the voice stays clear.
+
+### Accurate maps
+
+The story map (`includes/map.php`) uses **real geography from Natural Earth 1:50m** (public domain): land and river centrelines, clipped to longitude 8–44 and latitude 22–46.5 and drawn with a Mercator projection (`includes/geo.php`). `tools/build-map-data.php` builds `data/geo/mediterranean.php` from the GeoJSON. To rebuild:
+
+```bash
+curl -LO https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_land.geojson
+curl -LO https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_rivers_lake_centerlines.geojson
+php tools/build-map-data.php ne_50m_land.geojson ne_50m_rivers_lake_centerlines.geojson
+```
+
+- **No invented borders.** Real political borders for these periods are disputed and hard to verify, so the map draws **none**. It shows coastlines, rivers, real cities at their true latitude and longitude, and a text label for the realm that held the area in each year (checked against the sources listed on each scene). The period strip on the page shows the full chronology.
+- **Fictional overlay is labelled.** The soft golden &ldquo;reach of the Library&rdquo; zones and the glowing sea lanes are part of the alternate timeline. The legend says *fictional*. Sea lanes follow real sailing directions as latitude/longitude waypoints (Alexandria → Levant → Cyprus → Myra → Rhodes → Crete → Sicily → Puteoli → Rome, the Aegean, Constantinople, the Levant, Venice, the Red Sea route).
+- **Cities and regions** are data, not strings: `cities`, `regions`, `routes` and `periods` in `data/scenarios.php`, with each region clickable or keyboard-focusable to show a short, factual note.
+- **Ending comparison:** each ending shows documented history beside the alternate timeline as bars. Alternate numbers are marked as fictional estimates; documented numbers carry their source.
+
 ### State
 
 `state.choices` is an ordered list of decisions. Everything else is derived:
@@ -85,7 +131,10 @@ The system is **CSS-first and progressively enhanced**. The server renders the w
 | --- | --- | --- |
 | Cormorant Garamond (500–700, italic 500) | Google Fonts, stored locally | SIL OFL 1.1 — Christian Thalmann / Catharsis Fonts |
 | Inter (400–600) | Google Fonts, stored locally | SIL OFL 1.1 — Rasmus Andersson |
-| Hero scene, card art, map, icons, favicon, grain | Drawn for this project in `includes/art.php` | Original work, no restriction |
+| Hero scene, card art, icons, favicon, grain | Drawn for this project in `includes/art.php` | Original work, no restriction |
+| Map coastlines and rivers | Natural Earth 1:50m physical layers (land, rivers), via `nvkelso/natural-earth-vector` | Public domain |
+| Narration voice | Browser `SpeechSynthesis` (or a recorded track added by you) | None needed; browser-dependent |
+| Music and sound effects | Synthesised in `assets/js/sound.js` (Web Audio API) | Original work, no audio files |
 | JavaScript | Written for this project | No library |
 
 No icon library is loaded. **Nothing paid, nothing AI-generated.**
@@ -132,7 +181,17 @@ What was checked for this prototype:
   - mobile 390×844: no horizontal page overflow; tree scrolls inside its panel;
   - console: 0 errors, 0 warnings.
 
-Not covered by automated checks: real touch pinch gestures on a physical phone, and Safari/iOS rendering (the code uses standard APIs: `clip-path`, `pathLength`, Pointer Events, `IntersectionObserver`, CSS custom properties).
+Checks after the narration/map/sound upgrade (same headless Chrome setup, 1440×980 desktop and 390×844 mobile):
+
+- Map: 68 real coastline paths, 8 rivers, 12 cities, 10 zones, 6 sea lanes; realm labels change with the year (48 BC → 415 → 642 → 1486 → Today); period strip follows; click a zone → note shown, click again → cleared; drag at rest does nothing, zoom ×2 → scale 1.742, drag while zoomed moves the view, reset returns to identity; no console errors.
+- Narration: voice list filled, default voice picked, play → speaking + active beat highlighted, pause → paused, resume → speaking, automatic restart on the next scene, off → idle and controls hidden, settings saved. (Headless Chrome has no audible output; the test checks state and labels, not sound.)
+- Sound: dock on every page; after a real click → `AudioContext` state `running`, label &ldquo;Sound on&rdquo;; sliders save `{music, sfx, on}`; master mute works; zero console warnings.
+- Ending: &ldquo;The City of the Mind&rdquo;, compare bars 0 / 90 / 0 / 95, three consequences, thread tags.
+- Mobile 390×844: no horizontal page overflow on the story, narration controls, ending, home or credits; first choice is visible without scrolling; compare columns stack; period strip scrolls sideways; sound dock fits.
+- Reduced motion: instant scene swap, no transition class.
+- `php -l` on every PHP file: no syntax errors.
+
+Not covered by automated checks: real audible speech and sound quality on a human browser (voice availability and sound depend on the device), real touch pinch gestures on a physical phone, Safari/iOS rendering, and the live GitHub Pages copy beyond a basic load check (the code uses standard APIs: `clip-path`, `pathLength`, Pointer Events, `IntersectionObserver`, CSS custom properties, Web Speech, Web Audio).
 
 ---
 
@@ -183,4 +242,4 @@ CSS and JS links include a `?v=<filemtime>` stamp, so a browser fetches the new 
 3. Give each choice an `id`, `label`, `hint`, `tag`, `outcome`, `knowledge`, `routes` and `ripple`. `routes` refers to keys in that scenario's `routes` map.
 4. `scenario.php?slug=<new-slug>` plays it immediately; the homepage card, transition, map, tree and endings are driven by the data — no new JavaScript is needed.
 
-For a new map, copy `art_map()` in `includes/art.php`, replace the region paths, labels, city coordinates and route paths, and update `REGION_RULES` and `routes` to match.
+Map fields for a scenario: `cities` (name, `lat`, `lon`, `size`), `regions` (label, `lat`, `lon`, `rx`, `ry`, `rot`, `rule`, `note`), `routes` (`via` as `[lat, lon]` waypoints, `city` key to light up), `seas`, `islands`, `riversLabel`, `mapRealm` per scene and per ending, and `periods` (name, `start`, `end`, `note`). The base map (`data/geo/mediterranean.php`) covers the Eastern Mediterranean only; for another part of the world, change the bounding box in `tools/build-map-data.php` and rebuild.

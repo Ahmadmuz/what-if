@@ -26,9 +26,43 @@ require __DIR__ . '/includes/header.php';
             <section class="credit" data-reveal>
                 <h2>Artwork</h2>
                 <ul>
-                    <li><strong>Hero scene, card illustrations, map, icons and favicon</strong>: original SVG drawn for this project. No licence needed. Animation is pure CSS.</li>
+                    <li><strong>Hero scene, card illustrations, icons and favicon</strong>: original SVG drawn for this project. No licence needed. Animation is pure CSS.</li>
                     <li><strong>Grain texture</strong>: SVG noise filter drawn for this project.</li>
                 </ul>
+            </section>
+
+            <section class="credit credit--wide" data-reveal>
+                <h2>Base map</h2>
+                <p>The coastlines and rivers on the story map come from <strong>Natural Earth</strong>, 1:50m physical layers (land and rivers), public domain. Files were taken from the Natural Earth mirror on GitHub: <a href="https://github.com/nvkelso/natural-earth-vector" target="_blank" rel="noopener">nvkelso/natural-earth-vector</a>. The data was clipped to the Eastern Mediterranean and drawn in code by <code>tools/build-map-data.php</code>; the result is <code>data/geo/mediterranean.php</code>.</p>
+                <p>The map does <strong>not</strong> draw political borders. Real borders of these periods are disputed and cannot be checked well enough for a small site, so the map shows only real coastlines, real rivers and real cities at their true latitude and longitude. The soft golden &ldquo;reach&rdquo; zones and the glowing sea lanes are a <strong>fictional overlay</strong> for the alternate timeline. The realm label for each year comes from the standard chronology listed on each scene (Britannica, UCL Digital Egypt, Encyclopaedia Romana, Encyclopaedia Iranica, Treccani, The Met). Standard chronology is described on each scene, with links.</p>
+            </section>
+
+            <section class="credit credit--wide" data-reveal>
+                <h2>Narration</h2>
+                <p>Narration uses the <strong>speech voice built into your browser</strong> (the Web Speech API). It is a reading aid, not a professional human recording, and the interface says so. Some browsers send the text to an online voice service; if you choose a local voice, or if your browser has none, no text leaves your device. The voice list comes from your browser and operating system.</p>
+                <p>The narration engine has a separate track for <strong>recorded human voice</strong>. A scene can give an audio file and sentence times; play, pause, replay, speed, sentence highlight and music ducking then work with the recording. The engine code is in <code>assets/js/narration.js</code> and the steps are in the README.</p>
+            </section>
+
+            <section class="credit credit--wide" data-reveal>
+                <h2>Sound</h2>
+                <p>All music and sound effects are <strong>synthesised live in your browser</strong> with the Web Audio API. No audio file is loaded, so there is no recording licence to track. They start only after you turn sound on. The sound design is original to this project: a library ambience, a harbour wash, fire, wind, and soft tones for each scene mood.</p>
+            </section>
+
+            <section class="credit credit--wide" data-reveal>
+                <h2>Historical sources</h2>
+                <p>Each scene has a <em>Go deeper</em> panel with its own links. The main sources used for the facts and figures in Chapter I are:</p>
+                <ul>
+                    <li><strong>Encyclopaedia Britannica</strong> — <a href="https://www.britannica.com/topic/Library-of-Alexandria/The-fate-of-the-Library-of-Alexandria" target="_blank" rel="noopener">The fate of the Library of Alexandria</a>, <a href="https://www.britannica.com/biography/Saint-Theophilus-of-Alexandria" target="_blank" rel="noopener">Theophilus of Alexandria</a>, <a href="https://www.britannica.com/place/ancient-Egypt/Egypts-role-in-the-Byzantine-Empire" target="_blank" rel="noopener">Egypt in the Byzantine Empire</a>, <a href="https://www.britannica.com/place/al-Fustat-historical-city-Egypt" target="_blank" rel="noopener">al-Fustat</a>, <a href="https://www.britannica.com/topic/incunabula" target="_blank" rel="noopener">Incunabula</a>.</li>
+                    <li><strong>Encyclopaedia Romana</strong> (University of Chicago) — <a href="https://penelope.uchicago.edu/encyclopaedia_romana/greece/paganism/library.html" target="_blank" rel="noopener">Library of Alexandria</a>, <a href="https://penelope.uchicago.edu/encyclopaedia_romana/greece/paganism/hypatia.html" target="_blank" rel="noopener">Hypatia of Alexandria</a>.</li>
+                    <li><strong>UCL Digital Egypt</strong> — <a href="https://www.ucl.ac.uk/museums-static/digitalegypt/roman/background.html" target="_blank" rel="noopener">Roman and Byzantine Egypt</a>.</li>
+                    <li><strong>Encyclopaedia Iranica</strong> — <a href="https://iranicaonline.org/articles/egypt-iv" target="_blank" rel="noopener">Egypt iv. Persian rule</a>.</li>
+                    <li><strong>Berti &amp; Costa</strong> — <a href="https://static.perseus.tufts.edu/publications/Berti-Costa_Alexandria_Kentucky.pdf" target="_blank" rel="noopener">The Library of Alexandria</a> (PDF).</li>
+                    <li><strong>Library of Congress</strong> — <a href="https://www.loc.gov/item/13024091" target="_blank" rel="noopener">Hero, Pneumatica (1575)</a>.</li>
+                    <li><strong>Swiss National Museum</strong> — <a href="https://blog.nationalmuseum.ch/en/2017/05/book-printing-in-europe-3" target="_blank" rel="noopener">Book printing in Europe</a>.</li>
+                    <li><strong>Treccani</strong> — <a href="https://www.treccani.it/enciclopedia/erhard-ratdolt_(Dizionario-Biografico)" target="_blank" rel="noopener">Erhard Ratdolt</a>.</li>
+                    <li><strong>The Met</strong> — <a href="https://www.metmuseum.org/essays/the-art-of-the-mamluk-period-1250-1517" target="_blank" rel="noopener">The Art of the Mamluk Period</a>.</li>
+                </ul>
+                <p class="credit__note">Figures in the ending comparison show documented history next to the alternate timeline. Numbers in the alternate timeline are clearly marked as fictional estimates and are not facts.</p>
             </section>
 
             <section class="credit" data-reveal>

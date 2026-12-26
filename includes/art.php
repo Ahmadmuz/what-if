@@ -5,10 +5,20 @@
  */
 declare(strict_types=1);
 
-/** Small inline icon set (hand-drawn, no icon font or library). */
+require_once __DIR__ . '/geo.php';
+require_once __DIR__ . '/map.php';
+
+/** One inline icon (hand-drawn, no icon font or library). */
 function icon(string $name, string $class = 'icon'): string
 {
-    $paths = [
+    $body = icon_paths()[$name] ?? '';
+    return '<svg class="' . e($class) . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . $body . '</svg>';
+}
+
+/** Icon path data. The same set feeds icon() and the page sprite. */
+function icon_paths(): array
+{
+    return [
         'arrow'  => '<path d="M4 12h15M13 6l6 6-6 6"/>',
         'back'   => '<path d="M20 12H5M11 6l-6 6 6 6"/>',
         'plus'   => '<path d="M12 5v14M5 12h14"/>',
@@ -17,10 +27,42 @@ function icon(string $name, string $class = 'icon'): string
         'replay' => '<path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/>',
         'scroll' => '<path d="M7 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z"/><path d="M8 9h8M8 13h8M8 17h5"/>',
         'branch' => '<path d="M6 21V9a4 4 0 0 1 4-4h4"/><path d="M12 3l3 2-3 2"/><circle cx="6" cy="5" r="1.6"/><circle cx="18" cy="12" r="1.6"/><path d="M6 13c0 3 4 3 6 5"/>',
-        'star'   => '<path d="M12 3l2.4 6.1L21 9.6l-4.8 4.2L17.6 21 12 17.7 6.4 21l1.4-7.2L3 9.6l6.6-.5z"/>',
+        'star'    => '<path d="M12 3l2.4 6.1L21 9.6l-4.8 4.2L17.6 21 12 17.7 6.4 21l1.4-7.2L3 9.6l6.6-.5z"/>',
+        'flame'   => '<path d="M12 3c.8 3.8 4.6 5 4.6 9a4.6 4.6 0 0 1-9.2 0c0-1.8.8-2.9 1.8-3.8.3 1.4.9 2 1.8 2 0-2.8 1-5 1-7.2z"/>',
+        'wind'    => '<path d="M3 8h10.2a2.6 2.6 0 1 0-2.6-2.6M3 12h15a2.6 2.6 0 1 1-2.6 2.6M3 16h8"/>',
+        'clock'   => '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.2V12l3.2 2"/>',
+        'teacher' => '<path d="M3 8.4 12 4l9 4.4-9 4.2z"/><path d="M6.8 10.6v4.2c0 1.5 2.3 2.6 5.2 2.6s5.2-1.1 5.2-2.6v-4.2"/>',
+        'book'    => '<path d="M4 5.8C6.4 4.2 9.4 4.2 12 5.6c2.6-1.4 5.6-1.4 8 0V19c-2.4-1.4-5.4-1.4-8 0-2.6-1.4-5.6-1.4-8 0z"/><path d="M12 5.6V19"/>',
+        'crowd'   => '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="8.6" r="2.4"/><path d="M3 20c0-3 2.7-5 6-5s6 2 6 5M15 15.4c3 .2 5 2 5 4.6"/>',
+        'key'     => '<circle cx="15.5" cy="8.5" r="3.8"/><path d="M12.8 11.2 4 20v.6h3.2v-2h2v-1.8l1.9-1.9"/>',
+        'ship'    => '<path d="M3 15.2h18l-2 5H5z"/><path d="M5.5 15.2 8 10.5h8l2.5 4.7"/><path d="M12 3.5v12M12 4.2 8.6 7.6H12zM12 4.2l3.4 3.4H12z"/>',
+        'wave'    => '<path d="M2 12.2c2.4 0 2.4-2 4.8-2s2.4 2 4.8 2 2.4-2 4.8-2 2.4 2 4.8 2M2 17c2.4 0 2.4-2 4.8-2s2.4 2 4.8 2 2.4-2 4.8-2 2.4 2 4.8 2"/>',
+        'gear'    => '<circle cx="12" cy="12" r="3.1"/><path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.4 5.4l1.8 1.8M16.8 16.8l1.8 1.8M18.6 5.4l-1.8 1.8M7.2 16.8l-1.8 1.8"/>',
+        'press'   => '<path d="M4 6h16M8 6v4M16 6v4M6 10h12v3H6zM8 13v3h8v-3M4 20h16M12 2.8v3.2"/>',
+        'lock'    => '<rect x="5.5" y="10.8" width="13" height="9.4" rx="1"/><path d="M8.4 10.8V8a3.6 3.6 0 0 1 7.2 0v2.8"/>',
+        'gate'    => '<path d="M4 21V9L12 3l8 6v12M8.2 21v-7.2a3.8 3.8 0 0 1 7.6 0V21M3 21h18"/>',
+        'shield'  => '<path d="M12 3 19.5 5.8v5.8c0 4.7-3.1 7.8-7.5 8.9-4.4-1.1-7.5-4.2-7.5-8.9V5.8z"/>',
+        'scales'  => '<path d="M12 4v16M7.4 20h9.2M5 8h14M5 8l-2.8 5.6a3 3 0 0 0 5.6 0zM19 8l-2.8 5.6a3 3 0 0 0 5.6 0z"/>',
+        'arch'    => '<path d="M5 21V10.4a7 7 0 0 1 14 0V21M9.2 21v-8a2.8 2.8 0 0 1 5.6 0v8M3 21h18"/>',
+        'crown'   => '<path d="M4.5 18h15M4.5 18 3 8.8l4.8 4L12 6l4.2 6.8 4.8-4L19.5 18"/>',
+        'eye'     => '<path d="M2.2 12S6 6 12 6s9.8 6 9.8 6-3.8 6-9.8 6-9.8-6-9.8-6z"/><circle cx="12" cy="12" r="2.6"/>',
+        'play'    => '<path d="M8 5.2 19 12 8 18.8z"/>',
+        'pause'   => '<path d="M8.5 5.5v13M15.5 5.5v13"/>',
+        'sound-on'  => '<path d="M4 9.5h3.4L12 5.5v13l-4.6-4H4z"/><path d="M15.4 9a4.2 4.2 0 0 1 0 6M18 6.6a7.6 7.6 0 0 1 0 10.8"/>',
+        'sound-off' => '<path d="M4 9.5h3.4L12 5.5v13l-4.6-4H4z"/><path d="M16 9.5l4.6 5M20.6 9.5l-4.6 5"/>',
+        'mix'     => '<path d="M4 7h10M18 7h2M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="16" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/>',
+        'info'    => '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.4M12 7.8v.2"/>',
     ];
-    $body = $paths[$name] ?? '';
-    return '<svg class="' . e($class) . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . $body . '</svg>';
+}
+
+/** Hidden sprite so scripts can render the same icons with <use href="#ic-name">. */
+function icon_sprite(): string
+{
+    $out = '<svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><defs>';
+    foreach (icon_paths() as $name => $body) {
+        $out .= '<symbol id="ic-' . e($name) . '" viewBox="0 0 24 24">' . $body . '</symbol>';
+    }
+    return $out . '</defs></svg>';
 }
 
 /** Homepage hero: Alexandria by night. Class hooks are animated in CSS. */
@@ -256,117 +298,3 @@ function art_card(string $type): string
     return (string) ob_get_clean();
 }
 
-/**
- * Interactive map of the Eastern Mediterranean (stylised, not survey grade).
- * Region paths are highlighted by scenario.js. Zoom/pan transforms #mapViewport.
- */
-function art_map(array $scenario): string
-{
-    $regions = [
-        'africa'     => 'M270,404 L392,372 L440,392 L420,430 L392,470 L360,520 L300,540 L268,520 L276,462 Z',
-        'italia'     => 'M150,70 L205,86 L225,130 L236,170 L258,205 L284,246 L300,270 L276,276 L254,248 L238,282 L228,320 L212,352 L196,356 L188,312 L170,268 L158,214 L146,150 Z',
-        'graecia'    => 'M300,70 L420,64 L452,96 L448,132 L430,150 L436,186 L414,222 L396,252 L372,286 L350,254 L338,222 L352,196 L326,178 L306,146 L292,110 Z',
-        'asia'       => 'M446,150 L560,138 L660,146 L730,168 L722,206 L660,232 L580,246 L500,238 L456,214 L440,180 Z',
-        'levant'     => 'M722,206 L760,214 L786,250 L784,320 L762,372 L736,398 L716,378 L708,330 L700,290 L706,250 Z',
-        'aegyptvs'   => 'M640,392 L700,372 L742,380 L760,398 L744,426 L716,436 L684,446 L660,478 L628,540 L572,540 L596,470 L604,430 L620,408 Z',
-        'cyrenaica'  => 'M470,386 L540,368 L600,378 L636,396 L620,420 L568,436 L492,468 L420,486 L392,470 L440,428 Z',
-        'arabia'     => 'M760,400 L820,392 L900,412 L900,560 L740,560 L780,480 L764,440 Z',
-    ];
-
-    $labels = [
-        'africa'    => [318, 468, 0],
-        'italia'    => [196, 200, 0],
-        'graecia'   => [366, 168, 0],
-        'asia'      => [578, 194, 0],
-        'levant'    => [746, 300, 82],
-        'aegyptvs'  => [648, 474, 0],
-        'cyrenaica' => [498, 424, 0],
-    ];
-
-    $cities = [
-        'alexandria'     => [668, 404, 'Alexandria', 'start', 12, 5],
-        'athens'         => [402, 242, 'Athens', 'start', 9, 3],
-        'rome'           => [214, 216, 'Rome', 'start', 9, 3],
-        'venice'         => [226, 146, 'Venice', 'start', 9, 3],
-        'constantinople' => [458, 160, 'Constantinople', 'start', 9, 3],
-    ];
-
-    $grid = '';
-    for ($gx = 150; $gx < 900; $gx += 150) {
-        $grid .= '<line x1="' . $gx . '" y1="0" x2="' . $gx . '" y2="560"/>';
-    }
-    for ($gy = 140; $gy < 560; $gy += 140) {
-        $grid .= '<line x1="0" y1="' . $gy . '" x2="900" y2="' . $gy . '"/>';
-    }
-
-    ob_start(); ?>
-    <svg id="mapSvg" class="map" viewBox="0 0 900 560" role="img" aria-labelledby="mapTitle" aria-describedby="mapHint">
-        <title id="mapTitle">Map of the Eastern Mediterranean</title>
-        <defs>
-            <radialGradient id="m-sea" cx=".5" cy=".46" r=".68">
-                <stop offset="0" stop-color="#17242d"/><stop offset=".7" stop-color="#0d151b"/><stop offset="1" stop-color="#080d11"/>
-            </radialGradient>
-            <linearGradient id="m-land" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#3d3120"/><stop offset="1" stop-color="#231b11"/>
-            </linearGradient>
-            <radialGradient id="m-vignette" cx=".5" cy=".5" r=".75">
-                <stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/>
-            </radialGradient>
-        </defs>
-
-        <rect width="900" height="560" fill="url(#m-sea)"/>
-        <g class="map__grid" stroke="#c9a25c" stroke-width=".6" opacity=".10"><?= $grid ?></g>
-        <text class="map__sea-name" x="420" y="352" text-anchor="middle">MARE NOSTRVM</text>
-
-        <g id="mapViewport">
-            <g class="map__regions">
-                <?php foreach ($regions as $key => $d): ?>
-                    <path class="region" id="region-<?= e($key) ?>" data-region="<?= e($key) ?>" d="<?= $d ?>"/>
-                <?php endforeach; ?>
-                <ellipse class="region region--island" data-region="crete" cx="470" cy="312" rx="32" ry="10" transform="rotate(8 470 312)"/>
-                <ellipse class="region region--island" data-region="cyprus" cx="712" cy="284" rx="20" ry="8" transform="rotate(-14 712 284)"/>
-            </g>
-
-            <g class="map__region-labels">
-                <?php foreach ($labels as $key => $l): ?>
-                    <text x="<?= $l[0] ?>" y="<?= $l[1] ?>" text-anchor="middle"<?= $l[2] ? ' transform="rotate(' . $l[2] . ' ' . $l[0] . ' ' . $l[1] . ')"' : '' ?>><?= strtoupper(e($key === 'aegyptvs' ? 'Aegyptvs' : $key)) ?></text>
-                <?php endforeach; ?>
-            </g>
-
-            <g class="map__routes">
-                <?php foreach ($scenario['routes'] as $to => $route): ?>
-                    <path class="route" data-to="<?= e($to) ?>" d="<?= e($route['path']) ?>"/>
-                <?php endforeach; ?>
-            </g>
-
-            <g class="map__ripple" id="mapRipple" aria-hidden="true">
-                <circle class="map-pulse" cx="668" cy="404" r="14"/>
-                <circle class="map-pulse map-pulse--b" cx="668" cy="404" r="14"/>
-            </g>
-
-            <g class="map__cities">
-                <?php foreach ($cities as $id => $c): ?>
-                    <g class="city city--<?= e($id) ?>" data-city="<?= e($id) ?>">
-                        <circle class="city__dot" cx="<?= $c[0] ?>" cy="<?= $c[1] ?>" r="<?= $id === 'alexandria' ? 5 : 3.2 ?>"/>
-                        <circle class="city__halo" cx="<?= $c[0] ?>" cy="<?= $c[1] ?>" r="<?= $id === 'alexandria' ? 12 : 8 ?>"/>
-                        <text x="<?= $c[0] + $c[4] ?>" y="<?= $c[1] + $c[5] ?>" text-anchor="<?= $c[3] ?>"><?= e($c[2]) ?></text>
-                    </g>
-                <?php endforeach; ?>
-            </g>
-        </g>
-
-        <rect width="900" height="560" fill="url(#m-vignette)" pointer-events="none"/>
-
-        <g class="map__compass" transform="translate(836 78)" pointer-events="none">
-            <circle r="26" fill="none" stroke="#d9a94e" stroke-width="1" opacity=".45"/>
-            <circle r="18" fill="none" stroke="#d9a94e" stroke-width=".6" opacity=".3"/>
-            <path d="M0,-26 L5,-4 L0,0 L-5,-4 Z" fill="#e0b25c"/>
-            <path d="M0,26 L5,4 L0,0 L-5,4 Z" fill="#8a6a36"/>
-            <path d="M-26,0 L-4,-5 L0,0 L-4,5 Z" fill="#8a6a36"/>
-            <path d="M26,0 L4,-5 L0,0 L4,5 Z" fill="#8a6a36"/>
-            <text y="-32" text-anchor="middle">N</text>
-        </g>
-    </svg>
-    <?php
-    return (string) ob_get_clean();
-}
