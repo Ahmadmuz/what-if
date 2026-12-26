@@ -36,7 +36,8 @@ $metaDesc  = $metaDesc ?? 'WHAT IF? is an interactive history journal. Step into
             <span class="brand__word">WHAT IF<span class="brand__q">?</span></span>
             <span class="brand__sub">An interactive history journal</span>
         </a>
-        <nav class="site-nav" aria-label="Main">
+        <button type="button" class="site-head__menu" id="navToggle" aria-expanded="false" aria-controls="siteNav" aria-label="Open menu"><span class="site-head__menu-txt">Menu</span></button>
+        <nav class="site-nav" id="siteNav" aria-label="Main">
             <a href="index.php#chapters"<?= nav_active('scenarios', $active) ?>>Chapters</a>
             <a href="index.php#method"<?= nav_active('how', $active) ?>>Method</a>
             <a href="credits.php"<?= nav_active('credits', $active) ?>>Sources &amp; credits</a>
