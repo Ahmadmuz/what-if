@@ -93,6 +93,21 @@ Date: 26 December 2026. Scope: Stage 5, **Eras I, II, III, IV, V and VI and the 
 - **Tests added** (`tools/qa/phase7-data.php`): for every authored note in Eras II, III and IV, it starts with "Documented history: " or "Fiction on a documented setting: "; every scene lists at least one source with a title and an http(s) URL; all 69 unique source URLs answer HTTP 2xx (curl_multi in the test); the count of authored notes checked is 54. The data suite grew from 2497 to 2799 checks.
 - **Limits**: open sources only, not a historian's review; the eight "fiction on a documented setting" notes with broad backgrounds were read and kept; some new sources were read through search extracts, not full text; the picture captions were checked against the downloaded pictures but not yet looked at on a phone or with a screen reader. Full list in `docs/history-check.md` sections 6 and 7.
 
+### Step 10: Final stale-text sweep (26 December 2026)
+
+- **Scope**: stale text only. No rule, engine file, choice, ending or picture changed.
+- **Stale lines found and fixed**:
+  - `data/timeline/alexandria/era-5.php`, `e5-ledger` note ended "The next era is an outline for a later stage and not playable yet." It now ends "This ledger scene closes Era V."
+  - `data/timeline/alexandria/era-5.php`, `e5-ledger` deeper line said Era VI "is an outline for a later stage and not playable yet". It now says "Era V ends here. The two questions left open on this card open the first scenes of Era VI." The end card moves into Era VI like the other era cards.
+  - `data/timeline/alexandria/era-6.php`, `e6-threshold` deeper line said the three saga endings "are not built yet". It now says "They are the questions the three saga endings answer in the finale." The scene note now says the three questions are "answered in the finale" instead of "left for the three endings".
+  - `assets/js/scenario.js`: dead outline helpers (`outlineEras`, `outlineRange`, `outlineSoon`) and the planned/outline fallback sentences were removed. The status text is simply "Live"; the last-card fallback reads "This is the end of the playable thread."; the saved-thread note reads "This thread is complete and saved." No page now says an era is outlined, planned or in preparation.
+  - `assets/js/scenario.js` and `scenario.php`: the era ruler now shows a seventh row for the finale, `Finale: The Last Choice`, marked "Live" and labelled "after 4026 · three endings". The ruler uses seven columns on desktop. The era panel text says one thread crosses six eras, then enters the finale and reaches one of three endings.
+  - `README.md`: title changed from "visual animation prototype" to "an interactive history journal"; the intro now describes Chapter I, the six eras and the finale; the stale line "the six eras (I live, II and III planned, IV to VI outlines)" now says "the six eras (I to VI, all live)"; "prototype" headings and the stale "four hand-written choice diagrams" line were corrected.
+  - Stale code comments in `era-3.php`, `era-4.php`, `era-6.php` and `eras.php` were corrected to match the built eras and finale.
+- **Checked and left**: the site title "WHAT IF? — An interactive history journal" and the meta description describe a finished interactive history journal; `index.php` marks only Chapter II (The Armada) and Chapter III (Rome) as "in preparation", which is true because those chapters are not built; the `credits.php` phase history is a record of work, not a claim that the game is unfinished; the 404 page says an unknown chapter does not exist, which is true; `finale.php` "hands that are not yet born" is fiction.
+- **Tests added**: `tools/qa/phase7-data.php` gained 3 checks (2799 to 2802): the timeline pack has page text to check; no timeline page text says an era, the finale or an ending is not playable, not built, coming later, an outline, in preparation, a beta, work in progress or a later stage; none of the 17 exact stale phrases found in this sweep appears in any site page, data file, script or README. `tools/qa/phase7-browser.mjs` now expects 7 ruler rows (six eras plus the finale) and checks the finale is Live, named The Last Choice and shows three endings; the PHP browser suite is 121 and the static browser suite is 125.
+- **Numbers**: data suite 2802; full local run **8913 checks, 0 failed**. The live browser run is 125.
+
 ## 2. Numbers (from `tools/qa/phase7-content.mjs`)
 
 | Measure | Era I | Era II | Era III | Era IV | Era V | Era VI |
@@ -137,13 +152,13 @@ Environment: PHP 8.4.23, Node 24.22.1, MariaDB 10.11.7 on port 3307, PHP server 
 | --- | --- |
 | `php -l` every changed PHP file, `node --check` every changed JS/MJS file | clean |
 | `tools/qa/phase7-content.mjs` | 5420 / 5420 |
-| `tools/qa/phase7-data.php` (includes 41 picture source-URL checks and 69 era source-URL checks) | 2799 / 2799 |
+| `tools/qa/phase7-data.php` (includes 41 picture source-URL checks and 69 era source-URL checks) | 2802 / 2802 |
 | `tools/qa/phase7-timeline.mjs` | 77 / 77 |
 | `tools/test-threads.php` no database | 4 / 4 |
 | `tools/test-threads.php` with MariaDB | 24 / 24 |
-| `tools/qa/phase7-browser.mjs` PHP | 120 / 120 |
-| `tools/qa/phase7-browser.mjs` static | 124 / 124 |
-| `tools/qa/phase7-browser.mjs` static, live GitHub Pages | 124 / 124 |
+| `tools/qa/phase7-browser.mjs` PHP | 121 / 121 |
+| `tools/qa/phase7-browser.mjs` static | 125 / 125 |
+| `tools/qa/phase7-browser.mjs` static, live GitHub Pages | 125 / 125 |
 | `tools/test-backend.php` (no DB, port 8095) | 38 / 38 |
 | `tools/test-backend-db.php` | 97 / 97 |
 | `tools/qa/phase6-1-csrf.mjs` PHP + MariaDB | 37 / 37 |
@@ -153,7 +168,7 @@ Environment: PHP 8.4.23, Node 24.22.1, MariaDB 10.11.7 on port 3307, PHP server 
 | `tools/qa/phase6-a11y.mjs` | 27 / 27 |
 | `tools/qa/phase6-audio.mjs` | 37 / 37 |
 
-Total local run: **8908 checks, 0 failed** (the live browser run of 124 is the same suite as the static browser run). Previous records: 992 after Stages 1 to 4, 2608 after Era I, 2481 after Era II, 3245 after Era III, 4024 after Era IV, 4961 after Era V, 5912 after Era VI, 6994 after the finale, 8606 after the pictures.
+Total local run: **8913 checks, 0 failed** (the live browser run of 125 is the same suite as the static browser run). Previous records: 992 after Stages 1 to 4, 2608 after Era I, 2481 after Era II, 3245 after Era III, 4024 after Era IV, 4961 after Era V, 5912 after Era VI, 6994 after the finale, 8606 after the pictures, 8908 after the history check.
 
 New coverage in the content suite for Era VI: Era VI counts and targets; data validity for all 19 scenes and 54 choices; all 19 scenes reachable; the Era VI end-card checks (a lead open on the thread, “Next, you will see”); the Era V to Era VI carry (both carried leads kept open across the boundary; `e6-keeper` opens when `machine-keeper` is open, `e6-open` when only `open-ledger` is open, `e6-light` when both are answered; Continue names Era VI); every answer to `machine-keeper` and `open-ledger` is set by a choice and each lead resolves with three different outcomes; the three archive scenes exclude each other; each answer to a carried lead changes later options (`e6-light`, `e6-mind`); the cure choice changes `e6-drought`; an open ledger opens `e6-stars.lottery`; machine readers open `e6-memory.trust`; the book of edits opens `e6-threshold.school`; only the last card has a `final` line; the last card names the last choice and the three endings (good, middle, bad where humanity ends) as not built; no Continue that leads nowhere; every run ends Era VI with exactly `last-choice`, `human-thread`, `machine-limit` open; all three are opened at `e6-threshold`; the next line is tied to `human-thread`; the five Alexandria endings are unchanged and no saga ending exists; Eras V and VI name no real country; per-era lead accounting (Era VI resolves 5 of the 8 opened and leaves 3); every end-of-era thread fits well under the 64 KB save cap (widest 28692 bytes); declared facts fit the 320 fact cap (316). New coverage in the engine, data and browser suites: all six eras live and none outlined; Era VI has scenes and is the last live era; register has 16 diagrams; a full six-era run in the browser from the chapter ending to the last card, including closing Era V into Era VI, the three open leads, the last-choice line, the thread note, and reload back to the last card.
 
@@ -174,6 +189,7 @@ No test was removed or weakened. The checks that described “Era VI has no cont
 - `tools/qa/phase7-timeline.mjs` (finale): finale block added (descriptor, rule per ending, tie-break, entering each route, ending recorded, save and resume). Nothing existing was removed; `nextEra` after Era VI is still null.
 - `tools/qa/phase7-browser.mjs`: era ruler check now expects all six eras Live and none outlined. Closing the Era V card now moves into Era VI, so the old “Era VI is an outline, not playable yet” checks at that point were replaced by a full Era VI flow: opening on `e6-keeper`, both carried leads open, answering them opens `e6-open` and then `e6-light`, a full run to “The Ledger of the Distant Future”, the last card with three open leads and its next line tied to `human-thread`, close to the last-choice line naming the three endings as not built with no Continue, the thread note, reload back to the last card.
 
+- **Step 10 (stale-text sweep)**: no test was removed or weakened. `tools/qa/phase7-browser.mjs` changed the ruler check from "6 eras" to "6 eras and the finale" (7 rows), added the finale-row check and made the outline check also reject "preparation"; `tools/qa/phase7-data.php` gained the 3 stale-text checks above. No other suite or test changed.
 - **Step 9 (history check)**: no test was removed or weakened. Added the note-prefix, source-present and 69 source-URL checks above to `tools/qa/phase7-data.php`. The content suite first failed on `e4-bulaq` because the new Bibliotheca Alexandrina URL was written as http rather than https; the URL was changed to https and the suite passes.
 - **Step 8 (pictures)**: no test was removed or weakened. Added the picture checks above to `tools/qa/phase7-data.php`; the existing register checks now count 60 images and the per-picture variant checks cover the new files. First failure: the new scene-plate check ran over the Chapter I legacy scenes, which carry no `plate` or `image` keys in the pack (the browser UI supplies their pictures); the check now applies only where the key exists, which is what "no scene references an image id not in the register" means. No production bug.
 
@@ -198,3 +214,4 @@ No test was removed or weakened. The checks that described “Era VI has no cont
 2. A play-through on the live site of one run for each ending (good, middle, bad): the rule picks the route, and the bad ending stays restrained.
 3. History follow-ups only: a specialist read of the eight broad "fiction on a documented setting" notes named in `docs/history-check.md`, and a check of the sources read through search extracts. No open factual error is known after the pass.
 4. Apply `sql/migrations/phase7-threads.sql` on cPanel if not done yet (no schema change in this step; `leads` is stored inside the thread JSON; the fact cap is code-only and rose from 320 to 360 for the finale; the 64 KB save cap is unchanged).
+5. Chapters II and III are still marked "In preparation" on the homepage and have no content; Chapter I with its six eras and finale is complete and playable. Also a human look at the new finale row in the era ruler on desktop and phone.

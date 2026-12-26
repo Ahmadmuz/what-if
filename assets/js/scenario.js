@@ -708,26 +708,6 @@
       + '</div></section>';
   }
 
-  /* The eras after the last playable one are outlines: name them as outlines,
-     never as playable. Empty when every era is live. */
-  function outlineEras() {
-    return (PACK.eras || []).filter(function (e) { return e.status === 'outline'; });
-  }
-  function outlineRange() {
-    var outs = outlineEras();
-    if (!outs.length) return '';
-    if (outs.length === 1) return 'Era ' + outs[0].numeral;
-    return 'Eras ' + outs[0].numeral + ' to ' + outs[outs.length - 1].numeral;
-  }
-  function outlineSoon() {
-    var outs = outlineEras();
-    if (!outs.length) return '';
-    var one = outs.length === 1;
-    var names = outs.map(function (e) { return 'Era ' + e.numeral + ': ' + e.title; });
-    var joined = one ? names[0] : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
-    return outlineRange() + (one ? ' is an outline' : ' are outlines') + ' for a later stage: ' + joined + (one ? '. It is not playable yet. These open leads wait for it.' : '. They are not playable yet. These open leads wait for them.');
-  }
-
   /* The last card of the run: one per ending. Closing line, thread summary,
      and a way back to the start and to the timeline. No Continue anywhere. */
   function finaleCardHtml(em, era) {
@@ -808,12 +788,7 @@
         : 'Continue into Era ' + esc(next.numeral || '') + ': ' + esc(next.title || '');
       html += '<div class="ending__actions"><button type="button" class="btn btn--ink btn--sm" data-era-next><span>' + nextLabel + '</span>' + ic('arrow') + '</button></div></div>';
     } else {
-      var later = '';
-      (PACK.eras || []).forEach(function (e) { if (e.id === (era.next || '')) later = e; });
-      var soon = card.final ? esc(card.final)
-        : (later && later.status === 'planned'
-          ? 'Era ' + esc(later.numeral) + ' is in preparation. These open leads wait for it.'
-          : (outlineSoon() || 'This is the end of the playable thread.'));
+      var soon = card.final ? esc(card.final) : 'This is the end of the playable thread.';
       html += '<div class="ending__actions"><p class="era-end__soon">' + soon + '</p></div></div>';
     }
     return html;
@@ -2113,8 +2088,8 @@
     if (window.WHATIF_SIGNED_IN) tRemotePull();
   }
 
-  function tStatusText(era) {
-    return era.status === 'live' ? 'Live' : (era.status === 'planned' ? 'In preparation' : 'Outlined for a later phase');
+  function tStatusText() {
+    return 'Live';
   }
 
   function renderThreads() {
@@ -2128,8 +2103,18 @@
         + '<span class="era__num" aria-hidden="true">' + esc(era.numeral) + '</span>'
         + '<span class="era__body"><span class="era__title">' + esc(era.title) + '</span>'
         + '<span class="era__span">' + esc(era.span) + '</span>'
-        + '<span class="era__state">' + esc(tStatusText(era)) + '</span></span></li>';
+        + '<span class="era__state">' + esc(tStatusText()) + '</span></span></li>';
     });
+    var fin = PACK.finale;
+    if (fin) {
+      var finOn = curEra === fin.id;
+      var finSpan = (fin.span ? fin.span + ' · ' : '') + 'three endings';
+      html += '<li class="era era--live era--finale' + (finOn ? ' is-current' : '') + '"' + (finOn ? ' aria-current="true"' : '') + '>'
+        + '<span class="era__num" aria-hidden="true">' + esc(fin.numeral) + '</span>'
+        + '<span class="era__body"><span class="era__title">' + esc(fin.title) + '</span>'
+        + '<span class="era__span">' + esc(finSpan) + '</span>'
+        + '<span class="era__state">' + esc(tStatusText()) + '</span></span></li>';
+    }
     el.eraRuler.innerHTML = html;
 
     var docs = tAll();
@@ -2155,15 +2140,11 @@
     }
     if (el.threadsNote) {
       var msg = '';
-      var later = null;
-      if (cur && cur.status === 'ended' && !next) {
-        (PACK.eras || []).forEach(function (e) { if (e.id === ((TL.currentEra(PACK, cur) || {}).next || '')) later = e; });
-      }
       var finRoute = (cur && cur.status === 'ended' && cur.eraId === (PACK.finale && PACK.finale.id) && TL.finaleEnding) ? TL.finaleEnding(PACK, cur) : null;
       if (tNotice) msg = tNotice;
       else if (finRoute) msg = 'This thread is complete and saved. Its finale: ' + finRoute.label + ', ' + finRoute.title + '.';
       else if (cur && cur.status === 'ended' && next && next.finale) msg = 'This thread is saved. Continue into the finale: ' + next.title + '.';
-      else if (cur && cur.status === 'ended' && !next) msg = (later && later.status === 'planned') ? 'Era ' + later.numeral + ': ' + later.title + ' is in preparation. This thread is saved, and its open leads wait for it.' : (outlineRange() ? outlineRange() + (outlineEras().length === 1 ? ' is an outline' : ' are outlines') + ' for a later stage. This thread is complete and saved.' : 'This thread is complete and saved.');
+      else if (cur && cur.status === 'ended' && !next) msg = 'This thread is complete and saved.';
       else if (docs.length) msg = window.WHATIF_SIGNED_IN ? 'Saved in this browser and to your account.' : 'Saved in this browser only.';
       el.threadsNote.textContent = msg;
     }
