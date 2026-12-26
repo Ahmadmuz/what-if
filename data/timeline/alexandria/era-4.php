@@ -30,14 +30,14 @@ return [
                 'The printer asks for the school’s Greek texts and for the book of engines. He says a machine can print a hundred copies of a page in a day, and that buyers for both would fill his shop.',
                 'The agent waits at the customs house for an answer. The book of engines is on its shelf; the Greek texts are beside it.',
             ],
-            'note' => 'Documented history: movable-type printing spread from Mainz across Europe in the second half of the fifteenth century, and Venice became a major printing city, including the first printed edition of Euclid in 1482. The letter and its agent are fiction. This scene answers the lead “press-letter” carried out of Era III.',
+            'note' => 'Documented history: movable-type printing spread from Mainz across Europe in the second half of the fifteenth century, and Venice became a major printing city, including the first printed edition of Euclid (in Latin) in 1482. The letter and its agent are fiction. This scene answers the lead “press-letter” carried out of Era III.',
             'deeper' => [
                 'Printing turned a book from a thing copied one at a time into a thing made in hundreds. Whoever holds the drawings holds what the printed page can build.',
                 'How you answer changes the options in “The Printed Page”: texts you let the press set come back as proofs the school can reprint and correct.',
             ],
             'sources' => [
                 ['t' => 'Wikipedia: Printing press', 'u' => 'https://en.wikipedia.org/wiki/Printing_press'],
-                ['t' => 'Wikipedia: Johannes Gutenberg', 'u' => 'https://en.wikipedia.org/wiki/Johannes_Gutenberg'],
+                ['t' => 'Wikipedia: Erhard Ratdolt', 'u' => 'https://en.wikipedia.org/wiki/Erhard_Ratdolt'],
             ],
             'effects' => ['leads' => ['resolve' => [['id' => 'press-letter', 'outcome' => 'The Venetian printer’s letter asked for the school’s Greek texts and for the book of engines. The school sent word back across the sea.']]]],
             'choices' => [
@@ -155,14 +155,14 @@ return [
                 'A student says a copied book costs as much as a donkey and a printed one costs as much as a meal. The teachers look at the shelf of hand-copied textbooks behind him.',
                 'The school must decide what to do with the new letters: learn them, buy them, or go on as before.',
             ],
-            'note' => 'Documented history: the first printed edition of Euclid was printed in Venice in 1482, and printed books became cheaper than manuscripts across Europe before 1500. Arabic-script printing was rare before the eighteenth century, so a small Arabic press in Alexandria here is fiction.',
+            'note' => 'Documented history: the first printed edition of Euclid (in Latin) was printed in Venice in 1482, and printed books became cheaper than manuscripts across Europe before 1500. Arabic-script printing was rare before the eighteenth century, so a small Arabic press in Alexandria here is fiction.',
             'deeper' => [
                 'A cheap book changes who can own one. A school that prints its own lessons no longer needs a scribe for every copy.',
                 'The third option appears only if your thread sent texts, drawings or both to the Venetian press.',
             ],
             'sources' => [
                 ['t' => 'Wikipedia: Printing press', 'u' => 'https://en.wikipedia.org/wiki/Printing_press'],
-                ['t' => 'Wikipedia: Johannes Gutenberg', 'u' => 'https://en.wikipedia.org/wiki/Johannes_Gutenberg'],
+                ['t' => 'Wikipedia: Erhard Ratdolt', 'u' => 'https://en.wikipedia.org/wiki/Erhard_Ratdolt'],
             ],
             'choices' => [
                 [
@@ -215,9 +215,9 @@ return [
                 'In the customs house the price of pepper has doubled in a season. The Venetian galleys that used to come every year have not arrived.',
                 'The harbour lives on the sea road to the south. The school is asked what it can teach and draw to keep the port in the trade.',
             ],
-            'note' => 'Documented history: Vasco da Gama reached Calicut in India by the Cape route in 1498, and the new sea road lengthened the old spice routes through Egypt and the Red Sea trade. The customs figures and the request to the school are fiction.',
+            'note' => 'Documented history: Vasco da Gama reached Calicut in India by the Cape route in 1498, and the new sea road gave Europe a route to the spices of Asia that did not pass through Egypt and the Red Sea. The customs figures and the request to the school are fiction.',
             'deeper' => [
-                'A new trade route can shrink a city that lived on an old one. The centuries after 1498 are when the Atlantic ports grew and the old spice road lost its lead.',
+                'A new trade route can shrink a city that lived on an old one. After 1498 the Atlantic ports grew, and the old spice road through Egypt faced new competition.',
                 'The lead opened here (“cape-charts”) is answered by “The Chart from the Indian Ocean”.',
             ],
             'sources' => [
@@ -280,13 +280,13 @@ return [
                 'The chart marks capes, shoals and soundings in a hand nobody in the customs house can read. Two pilots look at it and argue about what the numbers mean.',
                 'The merchant offers to sell it. The school can copy it, keep its owner here, or hand it to the harbour office.',
             ],
-            'note' => 'Documented history: pilots of the Indian Ocean, many of them Arab and Gujarati, drew route charts with soundings and compass directions, and these charts were prized in Red Sea and Arabian ports around 1500. The merchant and this chart are fiction. This scene answers the lead “cape-charts”.',
+            'note' => 'Documented history: pilots of the Indian Ocean included many Arabs and Gujaratis, and European visitors around 1500 reported that they carried charts and compasses and knew the soundings and sailing directions of the Red Sea and the Indian Ocean. No such chart from that time has survived. The merchant and this chart are fiction. This scene answers the lead “cape-charts”.',
             'deeper' => [
                 'A chart is a conversation between pilots who never meet. Copying one adds the school’s name to the line of hands that made it.',
             ],
             'sources' => [
                 ['t' => 'Wikipedia: Vasco da Gama', 'u' => 'https://en.wikipedia.org/wiki/Vasco_da_Gama'],
-                ['t' => 'Wikipedia: Spice trade', 'u' => 'https://en.wikipedia.org/wiki/Spice_trade'],
+                ['t' => 'The History of Cartography, Vol. 2, Book 1: Cartography in the Traditional Islamic and South Asian Societies (chapter 18)', 'u' => 'https://press.uchicago.edu/books/hoc/HOC_V2_B1/HOC_VOLUME2_Book1_chapter18.pdf'],
             ],
             'effects' => ['leads' => ['resolve' => [['id' => 'cape-charts', 'outcome' => 'The chart from the Indian Ocean was copied in the customs house, with a key for pilots who could not read its first hand.']]]],
             'choices' => [
@@ -341,7 +341,7 @@ return [
                 'A surveyor from the new governor is writing down every plot of land and every rent in the city, and every land deed, to know what the province is worth.',
                 'The school’s lands are held by an old deed. A clerk says the deed was written under the old rulers and must be read again by the new law.',
             ],
-            'note' => 'Documented history: the Ottoman sultan Selim I conquered the Mamluk sultanate and took Cairo in 1517, and Egypt became an Ottoman province governed by a pasha from Cairo. A land and tax survey followed, and old waqf endowments had to be confirmed under Ottoman law. The surveyor and the school’s deed are fiction.',
+            'note' => 'Documented history: the Ottoman sultan Selim I conquered the Mamluk sultanate and took Cairo in 1517, and Egypt became an Ottoman province governed by a pasha from Cairo. A land and tax survey followed. The surveyor and the school’s deed are fiction.',
             'deeper' => [
                 'A new empire brings new registers. In a province governed by records, a deed that is not written in the right book can be taken away.',
                 'The lead opened here (“tax-register”) is answered by “The Surveyor’s Mark”.',
@@ -405,7 +405,7 @@ return [
                 'Beside the school’s deed the mark says “waqf”, and then a single stroke has been drawn through the word.',
                 'The clerk says a struck-out word can mean a mistake, or it can mean the land has been counted as taxable. He asks the school to bring its papers.',
             ],
-            'note' => 'Fiction on a documented setting: Ottoman land registers recorded plots, rents and the status of waqf endowments, and old deeds had to be proved or confirmed by the new administration. The struck-out word and the clerk are invented. This scene answers the lead “tax-register”.',
+            'note' => 'Fiction on a documented setting: after the conquest the Ottomans made a new survey of Egypt’s lands, which sorted land into four classes: the sultan’s domain, fiefs, land for the army and lands settled on religious foundations. The struck-out word and the clerk are invented. This scene answers the lead “tax-register”.',
             'deeper' => [
                 'A register that has crossed out one word decides whether a school pays tax on its land for the next three centuries.',
             ],
@@ -472,8 +472,8 @@ return [
                 'Printed maps let every school in the world look at the same picture of the world at the same time, and argue with it.',
             ],
             'sources' => [
-                ['t' => 'Wikipedia: Printing press', 'u' => 'https://en.wikipedia.org/wiki/Printing_press'],
-                ['t' => 'Wikipedia: Spice trade', 'u' => 'https://en.wikipedia.org/wiki/Spice_trade'],
+                ['t' => 'Wikipedia: Abraham Ortelius', 'u' => 'https://en.wikipedia.org/wiki/Abraham_Ortelius'],
+                ['t' => 'Wikipedia: Theatrum Orbis Terrarum', 'u' => 'https://en.wikipedia.org/wiki/Theatrum_Orbis_Terrarum'],
             ],
             'choices' => [
                 [
@@ -524,13 +524,14 @@ return [
                 'They carry printed books, a telescope in a leather case and a list of terms. They call the terms a treaty, and ask for a consul of their own to judge their people and settle their taxes.',
                 'Coffee now arrives at the customs house in sacks with northern seals on them. The governor’s clerk asks the school to read the northern terms.',
             ],
-            'note' => 'Documented history: English and Dutch merchants traded with Egypt in the seventeenth century, coffee became a major article of that trade, and European states obtained trade terms (capitulations) and consuls in Ottoman ports. The scroll and the school’s request are fiction.',
+            'note' => 'Documented history: English and Dutch merchants traded with Egypt in the seventeenth century, coffee from Yemen became a major article of Egypt’s trade, and European states obtained trade terms (capitulations) and consuls in Ottoman ports. The scroll and the school’s request are fiction.',
             'deeper' => [
                 'A consul’s bench is a small piece of another state’s law inside the city. Once a port grants one, every later treaty builds on it.',
                 'The lead opened here (“northern-consul”) is answered by “The Coffee House by the Customs House”.',
             ],
             'sources' => [
                 ['t' => 'Wikipedia: Levant Company', 'u' => 'https://en.wikipedia.org/wiki/Levant_Company'],
+                ['t' => 'Mehmet Bulut: The Dutch Merchants and their Activities between the Atlantic and Levant during the Mercantilist Ages', 'u' => 'https://www.levantineheritage.com/pdf/bulut.pdf'],
                 ['t' => 'Wikipedia: Capitulation (treaty)', 'u' => 'https://en.wikipedia.org/wiki/Capitulation_(treaty)'],
                 ['t' => 'Wikipedia: Coffeehouse', 'u' => 'https://en.wikipedia.org/wiki/Coffeehouse'],
             ],
@@ -590,13 +591,14 @@ return [
                 'Two streets away, a coffee house has opened in the quarter. Merchants, clerks and students sit on benches with small cups and talk about prices, ships and the stars.',
                 'The governor’s clerk asks the school what a coffee house is: a market, a school, or a trouble to the quarter.',
             ],
-            'note' => 'Documented history: coffee houses spread through Ottoman cities, including Cairo and Alexandria, in the sixteenth and seventeenth centuries and became places where merchants and scholars met; coffee was a major article of the northern trade with Egypt. The underlined clause and this coffee house are fiction. This scene answers the lead “northern-consul”.',
+            'note' => 'Documented history: coffee houses spread through Ottoman cities, including Cairo, in the sixteenth and seventeenth centuries and became places where merchants and scholars met; coffee from Yemen was a major article of Egypt’s trade. The underlined clause and this coffee house are fiction. This scene answers the lead “northern-consul”.',
             'deeper' => [
                 'A coffee house is a room where news, prices and ideas are traded like goods. The school decides whether to sit in it.',
             ],
             'sources' => [
                 ['t' => 'Wikipedia: Coffeehouse', 'u' => 'https://en.wikipedia.org/wiki/Coffeehouse'],
                 ['t' => 'Wikipedia: Levant Company', 'u' => 'https://en.wikipedia.org/wiki/Levant_Company'],
+                ['t' => 'Mehmet Bulut: The Dutch Merchants and their Activities between the Atlantic and Levant during the Mercantilist Ages', 'u' => 'https://www.levantineheritage.com/pdf/bulut.pdf'],
             ],
             'effects' => ['leads' => ['resolve' => [['id' => 'northern-consul', 'outcome' => 'The scroll’s one underlined line read: the coffee tax is fixed for seven years and is paid at the quay. The school took the scroll to the customs house and the tax was written into the port’s book.']]]],
             'choices' => [
@@ -651,9 +653,9 @@ return [
                 'He asks the school for manuscript copies of works worth printing, and for readers who can check the proofs. He says printed books will be cheaper in Cairo and in the provinces.',
                 'Some master copyists in the city say a press puts them out of work. The governor says the sultan’s court in Istanbul is watching to see whether the press is useful.',
             ],
-            'note' => 'Documented history: Ibrahim Muteferrika set up the first Ottoman printing press in Constantinople in 1727, printing with Arabic-script type; it printed its first books in 1729 and later maps and works of geography and science. Some calligraphers and copyists objected. The school’s manuscripts and proofs are fiction.',
+            'note' => 'Documented history: Ibrahim Muteferrika set up the first press in the Ottoman Empire to print with Arabic-script type for a Muslim readership, in Constantinople (Istanbul) in 1727. It printed its first books in 1729 and later maps and works of geography, history and science. Some calligraphers and copyists objected. The school’s manuscripts and proofs are fiction.',
             'deeper' => [
-                'Arabic-script printing took three centuries from Gutenberg to reach Istanbul. Once a press prints in the city’s own script, the cost of a school book falls again.',
+                'Arabic-script printing took nearly three centuries from Gutenberg to reach Istanbul. Once a press prints in the city’s own script, the cost of a school book falls again.',
                 'The lead opened here (“press-type”) is answered by “The Printed Plates”.',
             ],
             'sources' => [
@@ -716,13 +718,13 @@ return [
                 'The manuscript came from a merchant in the capital who had bought it from an Alexandrian family. The catalogue title was the book of engines, printed at last.',
                 'The printed plates are not all correct. One lever is drawn the wrong way round, and a pump is missing a valve.',
             ],
-            'note' => 'Documented history: the Istanbul press of Ibrahim Muteferrika printed works of geography, history and science, and printed technical plates travelled widely in the eighteenth century, including descriptions of pumps and steam machines. The parcel and the plates are fiction. This scene answers the lead “press-type”.',
+            'note' => 'Documented history: the Istanbul press of Ibrahim Muteferrika printed works of geography, history and science, including Katip Çelebi’s world atlas Cihannüma in 1732. The parcel and the plates are fiction. This scene answers the lead “press-type”.',
             'deeper' => [
                 'A printed drawing that is wrong can be copied wrong a thousand times. Correcting a plate is now a job for the school.',
             ],
             'sources' => [
                 ['t' => 'Wikipedia: Ibrahim Muteferrika', 'u' => 'https://en.wikipedia.org/wiki/Ibrahim_Muteferrika'],
-                ['t' => 'Wikipedia: Steam engine', 'u' => 'https://en.wikipedia.org/wiki/Steam_engine'],
+                ['t' => 'Wikipedia: Printing press', 'u' => 'https://en.wikipedia.org/wiki/Printing_press'],
             ],
             'effects' => ['leads' => ['resolve' => [['id' => 'press-type', 'outcome' => 'The engine book was printed at the press in the capital from a manuscript bought from an Alexandrian family. The school had the printed plates in its hands.']]]],
             'choices' => [
@@ -968,7 +970,7 @@ return [
                 'Someone has brought to the printing room a rubbing of the stone at Rashid, with its three scripts, and asks whether it should be printed.',
                 'The army is talking about leaving. The press, the type and the paper are here, and whoever stays will decide what they print.',
             ],
-            'note' => 'Documented history: the French commission in Egypt printed Arabic-language news sheets and proclamations, and copied the inscriptions of the Rosetta Stone, found at Rashid in 1799. The school’s teachers and this printing room are fiction. This scene appears only in threads that chose to print the news sheet.',
+            'note' => 'Documented history: the French commission in Egypt brought a printing press with Arabic type and printed Arabic-language proclamations, and its scholars copied the inscriptions of the Rosetta Stone, found at Rashid in 1799. The school’s teachers and this printing room are fiction. This scene appears only in threads that chose to print the news sheet.',
             'deeper' => [
                 'A press that prints news can print anything else too: a grammar, a stone’s inscription, a list of school books. The habit of printing is what stays.',
             ],
@@ -1030,7 +1032,7 @@ return [
                 'A letter asks the old school for its books, its star tables and its book of engines. The ruler wants a printed course for every new school and a list of who may enter them.',
                 'On the quay a steam engine sits in a crate from England, addressed to the works at Bulaq. The road to Suez is being surveyed beside it.',
             ],
-            'note' => 'Documented history: Muhammad Ali, ruler of Egypt from 1805 to 1848, founded the Bulaq press in 1822, opened new schools and hospitals, built the Mahmudiyya canal to Alexandria and introduced steam-powered works; steam navigation and the surveying of a canal to the Red Sea followed. The letter and the crate on the quay are fiction.',
+            'note' => 'Documented history: Muhammad Ali, ruler of Egypt from 1805 to 1848, founded the Bulaq press, which opened in 1821 and printed its first book in 1822. He opened new schools and hospitals, built the Mahmudiyya canal to Alexandria (opened in 1820) and brought steam navigation to Egypt. The letter and the crate on the quay are fiction.',
             'deeper' => [
                 'A ruler who prints and teaches can make a city a centre of learning again, and can decide who is allowed into it.',
                 'Two leads open here and are carried out of Era IV: “steam-road” and “school-charter”.',
@@ -1038,6 +1040,8 @@ return [
             'sources' => [
                 ['t' => 'Wikipedia: Muhammad Ali of Egypt', 'u' => 'https://en.wikipedia.org/wiki/Muhammad_Ali_of_Egypt'],
                 ['t' => 'Wikipedia: Bulaq Press', 'u' => 'https://en.wikipedia.org/wiki/Bulaq_Press'],
+                ['t' => 'Bibliotheca Alexandrina: The Bulaq Press', 'u' => 'https://www.bibalex.org/bulaqpress/en/bulaq.htm'],
+                ['t' => 'BULAC: Méhémet Ali, fondateur de l’Égypte moderne', 'u' => 'https://bulac.hypotheses.org/30746'],
                 ['t' => 'Wikipedia: Suez Canal', 'u' => 'https://en.wikipedia.org/wiki/Suez_Canal'],
             ],
             'effects' => ['leads' => ['open' => [
@@ -1099,7 +1103,7 @@ return [
             ],
             'note' => 'Documented history: by 1850 steam engines, railways and steamships were changing trade and travel, telegraph lines were spreading, and a canal from the Mediterranean to the Red Sea was being surveyed before the Suez Canal opened in 1869. This ledger scene is the fiction that closes Era IV.',
             'deeper' => [
-                'Era IV ends here. The two questions left open on this card point toward Eras V and VI, which are outlines for later stages and not playable yet.',
+                'Era IV ends here. The two questions left open on this card open the first scenes of Era V.',
             ],
             'sources' => [
                 ['t' => 'Wikipedia: Steam engine', 'u' => 'https://en.wikipedia.org/wiki/Steam_engine'],

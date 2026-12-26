@@ -294,6 +294,47 @@ foreach ($legacy['scenes'] as $ls) {
 }
 ck('8 unique scene-scoped choice ids', count(array_unique($newIds)) === 8, (string) count(array_unique($newIds)));
 
+/* ---------------- History pass: Eras II, III and IV ---------------- */
+/* Every authored scene note in these eras starts with the prefix the fiction
+   rule requires, every scene lists its sources, and every source URL answers. */
+$histEras = ['era-2', 'era-3', 'era-4'];
+$histNotes = 0;
+$histUrls = [];
+foreach ($pack['scenes'] as $sc) {
+    if (!in_array($sc['eraId'], $histEras, true)) { continue; }
+    if (empty($sc['note'])) { continue; }
+    $histNotes++;
+    $okPrefix = str_starts_with($sc['note'], 'Documented history: ') || str_starts_with($sc['note'], 'Fiction on a documented setting: ');
+    ck("era note {$sc['id']} starts with the required prefix", $okPrefix, substr($sc['note'], 0, 40));
+    $srcs = $sc['sources'] ?? [];
+    ck("era note {$sc['id']} lists at least one source", count($srcs) >= 1, (string) count($srcs));
+    foreach ($srcs as $src) {
+        $u = (string) ($src['u'] ?? '');
+        ck("era note {$sc['id']} source has a title and an http(s) URL", ($src['t'] ?? '') !== '' && (str_starts_with($u, 'https://') || str_starts_with($u, 'http://')));
+        if ($u !== '') { $histUrls[$u] = ($histUrls[$u] ?? 0) + 1; }
+    }
+}
+ck('history pass covers 54 authored notes in Eras II, III and IV', $histNotes === 54, (string) $histNotes);
+$hm = curl_multi_init();
+$hh = [];
+foreach (array_keys($histUrls) as $u) {
+    $ch = curl_init($u);
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 5,
+        CURLOPT_CONNECTTIMEOUT => 15, CURLOPT_TIMEOUT => 30, CURLOPT_USERAGENT => 'WHATIF-history-check/1.0 (link check)',
+    ]);
+    curl_multi_add_handle($hm, $ch);
+    $hh[$u] = $ch;
+}
+do { $status = curl_multi_exec($hm, $running); if ($running) { curl_multi_select($hm, 1.0); } } while ($running && $status === CURLM_OK);
+foreach ($hh as $u => $ch) {
+    $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    ck("era source URL answers 2xx: $u", $code >= 200 && $code < 300, (string) $code);
+    curl_multi_remove_handle($hm, $ch);
+}
+curl_multi_close($hm);
+ck('Era II to IV source URLs are all answered in this run', count($histUrls) >= 45, (string) count($histUrls));
+
 /* ---------------- Docs ---------------- */
 $doc = $root . '/docs/image-register.md';
 ck('docs/image-register.md exists', is_file($doc));

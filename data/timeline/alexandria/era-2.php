@@ -29,14 +29,14 @@ return [
                 'They write to one another. Each letter asks the same thing: where do we go on with the work?',
                 'A room near the old archive stands empty. Someone has swept it, in case.',
             ],
-            'note' => 'Documented history: Hypatia taught in Alexandria until her death in 415 AD, and students came to her from several cities. This scene and the letter between her students are fiction. It answers the lead “teachers-students” carried out of Era I.',
+            'note' => 'Documented history: Hypatia taught in Alexandria until her death in 415 AD, and students came to her from across the Mediterranean. This scene and the letter between her students are fiction. It answers the lead “teachers-students” carried out of Era I.',
             'deeper' => [
                 'Her students did not vanish. Some of them carried the teaching on, and letters between students and teachers are part of how learning moved in this period.',
                 'How you answer here changes which scenes Era II offers later: a gathered school can train doctors and keep a public bench; students left in the East bring back texts and doctors with them.',
             ],
             'sources' => [
                 ['t' => 'Wikipedia: Hypatia', 'u' => 'https://en.wikipedia.org/wiki/Hypatia'],
-                ['t' => 'Britannica: Hypatia', 'u' => 'https://www.britannica.com/biography/Hypatia'],
+                ['t' => 'MacTutor: Hypatia of Alexandria', 'u' => 'https://mathshistory.st-andrews.ac.uk/Biographies/Hypatia/'],
             ],
             'effects' => ['leads' => ['resolve' => [['id' => 'teachers-students', 'outcome' => 'The students wrote to one another and chose where to go. The teacher’s school had a future, on terms they set themselves.']]]],
             'choices' => [
@@ -100,7 +100,7 @@ return [
             ],
             'sources' => [
                 ['t' => 'Wikipedia: Great Library of Alexandria', 'u' => 'https://en.wikipedia.org/wiki/Great_Library_of_Alexandria'],
-                ['t' => 'Britannica: Library of Alexandria, fate', 'u' => 'https://www.britannica.com/topic/Library-of-Alexandria/The-fate-of-the-Library-of-Alexandria'],
+                ['t' => 'Wikipedia: Library of Alexandria', 'u' => 'https://en.wikipedia.org/wiki/Library_of_Alexandria'],
             ],
             'effects' => ['leads' => ['resolve' => [['id' => 'eastern-crate', 'outcome' => 'The crate from the East was opened at the school gate. It held eastern copies of books the school had lost.']]]],
             'choices' => [
@@ -155,13 +155,13 @@ return [
                 'The teachers argue about the language of the first lesson. Greek opens the old books; the town speech opens the families.',
                 'A visitor from the East asks for a short grammar he can take home with him.',
             ],
-            'note' => 'Fiction on a documented setting: Greek remained the language of learning in Alexandria for centuries, while Coptic and Arabic grew around it. The grammar lesson and the visitor are invented.',
+            'note' => 'Fiction on a documented setting: Greek remained the language of learning in Alexandria for centuries, while Coptic grew as the language of Christian Egypt and Arabic came with the conquest of 641. The grammar lesson and the visitor are invented.',
             'deeper' => [
                 'A crate from the East that your thread accepted, or copied, opens a third option here: write the grammar for readers who do not know Greek.',
             ],
             'sources' => [
                 ['t' => 'Wikipedia: Coptic language', 'u' => 'https://en.wikipedia.org/wiki/Coptic_language'],
-                ['t' => 'Britannica: Library of Alexandria, fate', 'u' => 'https://www.britannica.com/topic/Library-of-Alexandria/The-fate-of-the-Library-of-Alexandria'],
+                ['t' => 'Wikipedia: Languages of Egypt', 'u' => 'https://en.wikipedia.org/wiki/Languages_of_Egypt'],
             ],
             'choices' => [
                 [
@@ -328,13 +328,13 @@ return [
                 'They ask the school for teachers who can check a copy against a Greek original. They offer, in return, to take the city’s students in hard years.',
                 'A monk says the school’s books are as safe in the desert as anywhere in the empire.',
             ],
-            'note' => 'Documented history: Christian monastic communities in Egypt, including the Nitrian desert, ran scriptoria and copied books in Coptic. The request to this school is fiction. This scene appears only in threads that kept the Egyptian formula.',
+            'note' => 'Documented history: Christian monastic communities in Egypt, including those of the Nitrian desert (Wadi al-Natrun), kept libraries and copied books, many of them in Coptic. The request to this school is fiction. This scene appears only in threads that kept the Egyptian formula.',
             'deeper' => [
                 'This scene answers the lead “unsettled-see”: the bishop who would not sign the council kept his city, and the desert strengthened his church’s learning.',
             ],
             'sources' => [
-                ['t' => 'Wikipedia: Coptic Orthodox Church', 'u' => 'https://en.wikipedia.org/wiki/Coptic_Orthodox_Church'],
-                ['t' => 'Wikipedia: Coptic language', 'u' => 'https://en.wikipedia.org/wiki/Coptic_language'],
+                ['t' => 'Wikipedia: Nitrian Desert', 'u' => 'https://en.wikipedia.org/wiki/Nitrian_Desert'],
+                ['t' => 'HMML: Where We’re Working: Dayr Anbā Maqār, Egypt', 'u' => 'https://hmml.org/stories/where-we-re-working-dayr-anba--maqar-eqypt'],
             ],
             'effects' => ['leads' => ['resolve' => [['id' => 'unsettled-see', 'outcome' => 'The bishop who refused the council’s formula kept his see, and the desert monasteries became the school’s second home.']]]],
             'choices' => [
@@ -433,7 +433,7 @@ return [
                 'Students sent East in the first year of Era II open a third option: send doctors out to the eastern towns that took them in.',
             ],
             'sources' => [
-                ['t' => 'Britannica: Library of Alexandria, fate', 'u' => 'https://www.britannica.com/topic/Library-of-Alexandria/The-fate-of-the-Library-of-Alexandria'],
+                ['t' => 'PubMed: Medical education in late antiquity from Alexandria to Montpellier', 'u' => 'https://pubmed.ncbi.nlm.nih.gov/21560587/'],
                 ['t' => 'Wikipedia: Alexandria', 'u' => 'https://en.wikipedia.org/wiki/Alexandria'],
             ],
             'choices' => [
@@ -487,13 +487,13 @@ return [
                 'The school must choose how to meet it. The benches are empty; the shelves are full.',
                 'A clerk from the harbour office asks whether the school will keep a light in its upper window for the grain boats.',
             ],
-            'note' => 'Documented history: the Plague of Justinian reached Egypt in 541 and returned in later waves, and it weakened cities and their institutions for generations. This scene shows it through lamps, empty benches and closed doors. The people and the choice are fiction.',
+            'note' => 'Documented history: the Plague of Justinian reached Egypt in 541 and later waves struck again through the sixth, seventh and eighth centuries. This scene shows it through lamps, empty benches and closed doors. The people and the choice are fiction.',
             'deeper' => [
                 'After this scene, the words “plague of Justinian” vanish from the story: what follows is one school’s recovery. The lead opened here (“the-beacons”) is answered later by the harbour records.',
             ],
             'sources' => [
                 ['t' => 'Wikipedia: Plague of Justinian', 'u' => 'https://en.wikipedia.org/wiki/Plague_of_Justinian'],
-                ['t' => 'Britannica: Justinian I', 'u' => 'https://www.britannica.com/biography/Justinian-I'],
+                ['t' => 'Wikipedia: Justinian I', 'u' => 'https://en.wikipedia.org/wiki/Justinian_I'],
             ],
             'effects' => ['leads' => ['open' => [[
                 'id' => 'the-beacons',
@@ -549,7 +549,7 @@ return [
                 'The new governor sends a clerk to count the school’s books. The clerk writes in a language the teachers do not read.',
                 'The city is not burning. The schools may stay open, if they choose how.',
             ],
-            'note' => 'Documented history: the Sasanian Persian empire conquered Egypt in 619 during its long war with the Roman Empire, and held it until about 629. The school’s choices and the clerk are fiction.',
+            'note' => 'Documented history: the Sasanian Persian empire took Alexandria in 619 and held Egypt by 621 during its long war with the Roman Empire, and kept it until about 629. The school’s choices and the clerk are fiction.',
             'deeper' => [
                 'This is a survival moment: no army reaches the shelves in this scene. The story stays with the doors, the treaty and the counting of books.',
                 'The clerk’s ledger is the lead opened here; it is answered by “The Harbour Clerks” after the Persians leave.',
@@ -809,7 +809,7 @@ return [
                 'A letter arrives in Alexandria from the head of the house. He asks for Greek texts, and for people who can read them aloud.',
                 'For the first time in centuries, a new centre of knowledge is being built, and it is not in Egypt.',
             ],
-            'note' => 'Documented history: under the Abbasid caliphs, especially al-Ma’mun (reigned 813 to 833), the House of Wisdom in Baghdad supported large-scale translation of Greek, Persian and Indian learning into Arabic. The letter to Alexandria is fiction.',
+            'note' => 'Documented history: under the Abbasid caliphs, especially al-Ma’mun (reigned 813 to 833), the House of Wisdom in Baghdad was part of a large translation movement that turned Greek, Persian and Indian learning into Arabic. The letter to Alexandria is fiction.',
             'deeper' => [
                 'Translation in Baghdad is one of the great rescues of ancient learning. Greek medicine, mathematics and astronomy reached later ages through Arabic books.',
                 'The lead “translators” opens here, and the choice sets the shape of the school for the next century.',
@@ -937,13 +937,13 @@ return [
                 'The school can sign, or lend the masters to another scriptorium, or train its own scribes in both languages.',
                 'The paper is cheap now. The question is who does the work, and who decides what the books say.',
             ],
-            'note' => 'Fiction on a documented setting: copying and translating contracts existed in the book trade of the Islamic world in the tenth century, and hospitals (bimaristans) in Egypt kept medical libraries. The contract and the merchant are invented.',
+            'note' => 'Fiction on a documented setting: copying and translation were paid work in the book trade of the Islamic world in the tenth century, and hospitals (bimaristans) kept medical libraries. The contract and the merchant are invented.',
             'deeper' => [
                 'This scene appears only in threads that entered the Baghdad translation world in 832. Threads that kept the school out of it see other scenes instead.',
             ],
             'sources' => [
                 ['t' => 'Wikipedia: Hunayn ibn Ishaq', 'u' => 'https://en.wikipedia.org/wiki/Hunayn_ibn_Ishaq'],
-                ['t' => 'Wikipedia: History of paper', 'u' => 'https://en.wikipedia.org/wiki/History_of_paper'],
+                ['t' => 'Wikipedia: Bimaristan', 'u' => 'https://en.wikipedia.org/wiki/Bimaristan'],
             ],
             'choices' => [
                 [
@@ -1001,7 +1001,7 @@ return [
             'sources' => [
                 ['t' => 'Wikipedia: Fatimid conquest of Egypt', 'u' => 'https://en.wikipedia.org/wiki/Fatimid_conquest_of_Egypt'],
                 ['t' => 'Wikipedia: Al-Azhar University', 'u' => 'https://en.wikipedia.org/wiki/Al-Azhar_University'],
-                ['t' => 'Britannica: al-Fustat', 'u' => 'https://www.britannica.com/place/al-Fustat-historical-city-Egypt'],
+                ['t' => 'Wikipedia: Cairo', 'u' => 'https://en.wikipedia.org/wiki/Cairo'],
             ],
             /* Both leads opened at the last turning point are carried into Era III. */
             'effects' => ['leads' => ['open' => [

@@ -173,7 +173,7 @@ Age ratings follow `docs/content-policy.md`: **G** for a general audience, **PG*
 - **Subject card catalogue of a university library, Graz** (`e5-card-catalogue`): Real photograph of a library card catalogue. Era V is an invented modern world.
 - **A double octuple newspaper press** (`e5-newspaper-press`): Printed illustration from a 1911 dictionary, not a photograph. Era V is an invented modern world.
 - **Steam turbine generator set, Technical Museum Vienna** (`e5-turbine-generator`): Real photograph of a steam turbine generator set. Era V is an invented modern world.
-- **Al-Qamus al-Muhit, volume 1 (Bulaq, 1872)** (`e4-bulaq-book`): Real cover of a book printed at the Bulaq Press in 1872.
+- **Al-Qamus al-Muhit, volume 1 (Bulaq, 1872)** (`e4-bulaq-book`): Real cover of a dictionary printed at the Bulaq Press in 1872, shown in a black-and-white reproduction.
 - **Phases of the Moon, from al-Biruni’s Kitab al-Tafhim** (`e3-biruni-moon`): Real manuscript page of al-Biruni’s astronomy, copied later.
-- **The Elephant Clock, from al-Jazari’s Book of Ingenious Mechanical Devices** (`e3-jazari-clock`): Real folio from an illustrated manuscript of machines, now in the Metropolitan Museum of Art.
-- **Upper cover of a Koran with Persian translation, Arabic manuscript on paper** (`e2-paper-quran`): Real book cover from the British Library’s digitised collections.
+- **The Elephant Clock, from al-Jazari’s Book of Ingenious Mechanical Devices** (`e3-jazari-clock`): Real folio from al-Jazari’s book of machines, copied in 1315, now in the Metropolitan Museum of Art. It is a later book, not the book of Hero.
+- **Upper cover of a Koran with Persian translation, Arabic manuscript on paper** (`e2-paper-quran`): Real 17th-century binding of a Koran manuscript copied on paper, from the British Library’s digitised collections.

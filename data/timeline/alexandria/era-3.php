@@ -30,7 +30,7 @@ return [
                 'The keeper says the room was built with the library and has never been opened. Through a gap in the plaster you can see the ends of wooden chests.',
                 'He holds the key to a side passage that was bricked over. He asks what the school wants him to do with it.',
             ],
-            'note' => 'Documented history: the Fatimid caliph al-Hakim founded the Dar al-Hikma (House of Knowledge) in Cairo around 1004, and the Fatimid court kept a very large library. The room with no door and its keeper are fiction. This scene answers the lead “cairo-vault” carried out of Era II.',
+            'note' => 'Documented history: the Fatimid caliph al-Hakim founded the Dar al-Hikma (House of Knowledge) in Cairo in 1004 or 1005 (sources differ), and the Fatimid court kept a very large library. The room with no door and its keeper are fiction. This scene answers the lead “cairo-vault” carried out of Era II.',
             'deeper' => [
                 'The Fatimid court in Cairo gathered books, instruments and scholars, and the Dar al-Hikma is one of the places where that learning was kept and taught.',
                 'How you answer changes the options in “The House of Knowledge”: a vault you catalogued or shared gives the school older books to lend to a new scholar.',
@@ -93,14 +93,14 @@ return [
                 'A bookseller in Cairo says a family in the city has one, brought from Damascus in a chest. He wants a buyer before the month is out.',
                 'The book is a hand’s breadth thick. The first page shows a machine that turns in a circle, driven by steam.',
             ],
-            'note' => 'Documented history: Hero of Alexandria, who worked in the first century AD, wrote books about machines, including the steam-driven device called the aeolipile, and those books survived through later copies. The bookseller and the family are fiction. This scene answers the lead “lost-book” carried out of Era II.',
+            'note' => 'Documented history: Hero of Alexandria, who probably worked in the first century AD (scholars place him between about 150 BC and AD 250), wrote books about machines, including the steam-driven device called the aeolipile, and those books survived through later copies. The bookseller and the family are fiction. This scene answers the lead “lost-book” carried out of Era II.',
             'deeper' => [
                 'A book can go on being copied for a thousand years after its first owner. A copy that a school can lend and repeat is how a machine is kept alive.',
                 'How you answer changes the options in “The Dark Room” and “The Flooded Fields”: a book you bought or copied can be built from, not only read.',
             ],
             'sources' => [
                 ['t' => 'Wikipedia: Hero of Alexandria', 'u' => 'https://en.wikipedia.org/wiki/Hero_of_Alexandria'],
-                ['t' => 'Britannica: Library of Alexandria, fate', 'u' => 'https://www.britannica.com/topic/Library-of-Alexandria/The-fate-of-the-Library-of-Alexandria'],
+                ['t' => 'Wikipedia: Aeolipile', 'u' => 'https://en.wikipedia.org/wiki/Aeolipile'],
             ],
             'effects' => ['leads' => ['resolve' => [['id' => 'lost-book', 'outcome' => 'The book of engines was found in a Cairo house. The family had kept it for three generations without reading past the first page.']]]],
             'choices' => [
@@ -155,9 +155,9 @@ return [
                 'A scholar who lives in the city has finished a long book on light. He says light enters the eye from the object, and that sight is not rays leaving the eye.',
                 'The head of the House of Knowledge asks the school to try the claim. If the test fails, the book will be laughed out of Cairo.',
             ],
-            'note' => 'Documented history: al-Hakim founded the Dar al-Hikma in Cairo around 1004, and Ibn al-Haytham, who lived in Cairo in the early eleventh century, wrote the Book of Optics and argued that light reaches the eye from the object. The trial and the school’s role are fiction.',
+            'note' => 'Documented history: al-Hakim founded the Dar al-Hikma in Cairo in 1004 or 1005 (sources differ), and Ibn al-Haytham, who lived in Cairo in the early eleventh century, wrote the Book of Optics and argued that light reaches the eye from the object. The trial and the school’s role are fiction.',
             'deeper' => [
-                'The Book of Optics became one of the most copied books of science in the medieval world, in Arabic and later in Latin.',
+                'The Book of Optics became one of the most influential books on optics in the medieval world. It was translated into Latin at the end of the twelfth century.',
                 'The lead opened here (“optics-test”) is answered by “The Dark Room” a few pages on: the school has to run the test and decide who sees it.',
             ],
             'sources' => [
@@ -220,7 +220,7 @@ return [
                 'On the wall inside, the flame appears upside down, and it moves when the candle is moved. A second candle shows two flames, both upside down.',
                 'Everyone in the room can see it. The question is what to do with a thing that anybody can check.',
             ],
-            'note' => 'Documented history: the Book of Optics, completed in 1021, describes light travelling in straight lines and explains the camera obscura effect, where an image falls upside down through a small hole. The room and the people here are fiction. This scene answers the lead “optics-test”.',
+            'note' => 'Documented history: the Book of Optics, written between 1011 and 1021, describes light travelling in straight lines and explains the camera obscura effect, where an image falls upside down through a small hole. The room and the people here are fiction. This scene answers the lead “optics-test”.',
             'deeper' => [
                 'A test that anyone can repeat is worth more than a clever argument. The school now has one, and it changes what the school can settle.',
             ],
@@ -283,7 +283,7 @@ return [
                 'The House of Knowledge keeps a copy of that old table. Its numbers were written more than fifty years ago.',
                 'A new table takes years of clear nights. It can be done with students, paper, and a roof.',
             ],
-            'note' => 'Documented history: astronomers in Cairo and the wider Islamic world kept tables of star positions and checked them by observation, and sighting tubes were used for this work. This table and the teacher are fiction. This scene appears only in threads where the school showed the light test in public or built a sighting tube.',
+            'note' => 'Documented history: astronomers in Cairo and the wider Islamic world kept tables of star positions and checked them by observation. This table and the teacher are fiction. This scene appears only in threads where the school showed the light test in public or built a sighting tube.',
             'deeper' => [
                 'A table of stars checked by observation is the kind of work that ships, farmers and builders all ask for later.',
                 'This scene appears only if the school showed the dark room test or built a sighting tube.',
@@ -340,14 +340,14 @@ return [
                 'The captains ask for a walled quarter near the harbour, with a warehouse and a church of their own. They say their ships will come every year, if they have a home here.',
                 'News has come that an army from the West took Jerusalem this summer. The city is glad of the grain trade and afraid of the flag that trades.',
             ],
-            'note' => 'Documented history: the First Crusade took Jerusalem in 1099, and Italian maritime cities such as Pisa, Genoa and Venice traded with Alexandria and obtained warehouses (fondacos) and privileges there in the twelfth century. The meeting and the charter are fiction.',
+            'note' => 'Documented history: the First Crusade took Jerusalem in 1099, and Italian maritime cities such as Pisa, Genoa and Venice traded with Alexandria and obtained warehouses (fondacos) and privileges there in the twelfth and early thirteenth centuries. The meeting and the charter are fiction.',
             'deeper' => [
                 'The Latin trade changed the harbour: new goods, new languages and new quarrels about weights, taxes and law.',
                 'The lead opened here (“latin-charter”) is answered by “The Charter in the Customs House”.',
             ],
             'sources' => [
                 ['t' => 'Wikipedia: First Crusade', 'u' => 'https://en.wikipedia.org/wiki/First_Crusade'],
-                ['t' => 'Wikipedia: Fondaco', 'u' => 'https://en.wikipedia.org/wiki/Fondaco'],
+                ['t' => 'Journal of European Economic History: Pisa and the trade routes to the Near East in the late Middle Ages', 'u' => 'https://jeeh.it/documents/5535/2-1987-pisa-and-the-trade-routes-to-the-near-east-in-the-late-middle-ages.pdf'],
             ],
             'effects' => ['leads' => ['open' => [[
                 'id' => 'latin-charter',
@@ -410,7 +410,7 @@ return [
                 'A port works on paper before it works on goods: weights, taxes and a place where quarrels can end.',
             ],
             'sources' => [
-                ['t' => 'Wikipedia: Fondaco', 'u' => 'https://en.wikipedia.org/wiki/Fondaco'],
+                ['t' => 'Journal of European Economic History: Pisa and the trade routes to the Near East in the late Middle Ages', 'u' => 'https://jeeh.it/documents/5535/2-1987-pisa-and-the-trade-routes-to-the-near-east-in-the-late-middle-ages.pdf'],
                 ['t' => 'Wikipedia: Alexandria', 'u' => 'https://en.wikipedia.org/wiki/Alexandria'],
             ],
             'effects' => ['leads' => ['resolve' => [['id' => 'latin-charter', 'outcome' => 'The copy of the Latin charter was found in the customs house. It set the price of grain, the weights and the tax, in two languages.']]]],
@@ -466,7 +466,7 @@ return [
                 'A letter offers the school a share of that money. In return its teachers will teach the law of the new ruler’s rite, and the list of books in the deed must be taught in full.',
                 'The court’s doctor, a Jewish physician from the city, also sends a note: he asks for the school’s Greek medical books, and offers his own notes on fevers.',
             ],
-            'note' => 'Documented history: Saladin ended the Fatimid caliphate in 1171 and founded the Ayyubid dynasty; he and his successors endowed madrasas in Cairo. A Jewish physician and scholar, Maimonides (Musa ibn Maymun), lived in Cairo from the 1160s and served the Ayyubid court as a doctor. The letter and the school’s share are fiction.',
+            'note' => 'Documented history: Saladin ended the Fatimid caliphate in 1171 and founded the Ayyubid dynasty; he and his successors endowed madrasas in Cairo. A Jewish physician and scholar, Maimonides (Musa ibn Maymun), settled in Fustat, old Cairo, around 1168 and served as a physician at the Ayyubid court. The letter and the school’s share are fiction.',
             'deeper' => [
                 'Endowments paid for most of the colleges of Cairo for centuries. They tied learning to rents, to a teaching list, and to the ruler who signed the deed.',
                 'The lead opened here (“madrasa-list”) is answered by one of three scenes, depending on your answer: “The Deed and the Missing Book”, “The Ward by the Canal”, or “The Free Lecture”.',
@@ -717,7 +717,7 @@ return [
                 'The sultan’s engineers have a plan: open the dikes and flood the fields between the army and the capital. For that they need canals measured, levels set and gates that work.',
                 'A rider brings the school a request for surveyors and instruments. The same rider says the fighting is a week’s ride from Cairo.',
             ],
-            'note' => 'Documented history: during the Fifth Crusade, the Ayyubid sultan al-Kamil flooded the Nile Delta between the crusader army and Cairo, and the crusaders were trapped at Damietta in 1221. The letter to the school and the brass key are fiction.',
+            'note' => 'Documented history: during the Fifth Crusade, the Ayyubid sultan al-Kamil opened the dams and let the Nile flood the land in front of the crusader army as it marched on Cairo; the trapped crusaders made peace and gave up Damietta in 1221. The letter to the school and the brass key are fiction.',
             'deeper' => [
                 'A flood is a weapon that leaves fields under water for years. The story stays with the maps, the sluices and the key.',
                 'The lead opened here (“damietta-key”) is answered by “The Brass Key” after the army goes home.',
@@ -725,7 +725,7 @@ return [
             'sources' => [
                 ['t' => 'Wikipedia: Fifth Crusade', 'u' => 'https://en.wikipedia.org/wiki/Fifth_Crusade'],
                 ['t' => 'Wikipedia: Siege of Damietta (1218–1219)', 'u' => 'https://en.wikipedia.org/wiki/Siege_of_Damietta_(1218%E2%80%931219)'],
-                ['t' => 'Wikipedia: Nilometer', 'u' => 'https://en.wikipedia.org/wiki/Nilometer'],
+                ['t' => 'Wikipedia: Al-Kamil', 'u' => 'https://en.wikipedia.org/wiki/Al-Kamil'],
             ],
             'effects' => ['leads' => ['open' => [[
                 'id' => 'damietta-key',
@@ -784,13 +784,14 @@ return [
                 'A woodcut on the key matches the seal on one gate in the canal map. The gate is shut, and its hinges are new.',
                 'An engineer from the sultan’s office says the gate must be opened in a week, when the water is low. He asks whether the school wants to be there.',
             ],
-            'note' => 'Fiction on a documented setting: floods, dikes and sluice gates managed the Delta in this period, and the Ayyubid state kept engineers for them. The key, the gate and the engineer are invented. This scene answers the lead “damietta-key”.',
+            'note' => 'Fiction on a documented setting: floods, dikes and sluice gates were used to manage the Nile Delta in this period, and the flooding of 1221 during the Fifth Crusade shows how they could be used in war. The key, the gate and the engineer are invented. This scene answers the lead “damietta-key”.',
             'deeper' => [
                 'Water levels written down year after year are the beginning of a record that farmers and engineers both need.',
             ],
             'sources' => [
                 ['t' => 'Wikipedia: Nilometer', 'u' => 'https://en.wikipedia.org/wiki/Nilometer'],
                 ['t' => 'Wikipedia: Fifth Crusade', 'u' => 'https://en.wikipedia.org/wiki/Fifth_Crusade'],
+                ['t' => 'Wikipedia: Al-Kamil', 'u' => 'https://en.wikipedia.org/wiki/Al-Kamil'],
             ],
             'effects' => ['leads' => ['resolve' => [['id' => 'damietta-key', 'outcome' => 'The brass key opened a sluice gate on the river branch. The engineer who had given it never came back, and the school stood at the gate when it was opened.']]]],
             'choices' => [
@@ -971,13 +972,14 @@ return [
                 'The knights hold the customs house and the warehouses. A message comes to the school’s quarter: each street may pay a sum to be left standing.',
                 'The school has the morning to choose. The shelves are full, the harbour gate is a short walk away, and the Cypriot ships will not stay for ever.',
             ],
-            'note' => 'Documented history: Peter I of Cyprus and his fleet took and sacked Alexandria in October 1365, and the city paid a ransom and rebuilt its trade slowly. This scene shows the attack through shutters, bells and a ransom message; no violence is shown. The message to the school is fiction.',
+            'note' => 'Documented history: Peter I of Cyprus and his fleet took and sacked Alexandria in October 1365. His army pillaged the city for three days, took captives and withdrew. This scene shows the attack through shutters, bells and a ransom message; no violence is shown. The message to the school is fiction.',
             'deeper' => [
-                'The raid of 1365 took goods and books out of Alexandria and left the harbour poorer for years. What a school saves, and what it pays to keep, is the question here.',
+                'The raid of 1365 took goods and captives out of Alexandria, and churches, mosques and possibly the library were damaged. What a school saves, and what it pays to keep, is the question here.',
                 'The lead opened here (“sack-list”) is answered by “What the Knights Took”. Two longer questions also open here, about a Venetian merchant and a pilot from the western sea; they are still open when Era III ends.',
             ],
             'sources' => [
                 ['t' => 'Wikipedia: Peter I of Cyprus', 'u' => 'https://en.wikipedia.org/wiki/Peter_I_of_Cyprus'],
+                ['t' => 'Wikipedia: Alexandrian Crusade', 'u' => 'https://en.wikipedia.org/wiki/Alexandrian_Crusade'],
                 ['t' => 'Wikipedia: Alexandria', 'u' => 'https://en.wikipedia.org/wiki/Alexandria'],
                 ['t' => 'Wikipedia: Mamluk Sultanate', 'u' => 'https://en.wikipedia.org/wiki/Mamluk_Sultanate'],
             ],
@@ -1038,12 +1040,13 @@ return [
                 'It names a small brass chest with three locks. The school kept its sighting tubes and its small instruments in it.',
                 'A merchant who trades with Cyprus says the chest was sold to a ship’s captain. He can ask after it, for a price.',
             ],
-            'note' => 'Fiction on a documented setting: the sack of 1365 took goods and people from Alexandria, and ransoms and goods were traced afterwards through merchants and port records. The roll and the brass chest are invented. This scene answers the lead “sack-list”.',
+            'note' => 'Fiction on a documented setting: the sack of 1365 took goods and captives from Alexandria, and reprisals followed against Christian merchants in Egypt and Syria. The roll and the brass chest are invented. This scene answers the lead “sack-list”.',
             'deeper' => [
                 'Instruments are harder to replace than books. A brass chest that travels away with a ship is a question with a return address.',
             ],
             'sources' => [
                 ['t' => 'Wikipedia: Peter I of Cyprus', 'u' => 'https://en.wikipedia.org/wiki/Peter_I_of_Cyprus'],
+                ['t' => 'Wikipedia: Alexandrian Crusade', 'u' => 'https://en.wikipedia.org/wiki/Alexandrian_Crusade'],
                 ['t' => 'Wikipedia: Alexandria', 'u' => 'https://en.wikipedia.org/wiki/Alexandria'],
             ],
             'effects' => ['leads' => ['resolve' => [['id' => 'sack-list', 'outcome' => 'The ransom roll named a small brass chest with three locks. The knights had taken it from the school with the sighting tubes inside.']]]],
@@ -1101,7 +1104,7 @@ return [
             ],
             'note' => 'Documented history: around 1450 Johannes Gutenberg printed with movable metal type in Mainz, and by then European ships were sailing farther down the African coast and into the Atlantic. This ledger scene is the fiction that closes Era III.',
             'deeper' => [
-                'Era III ends here. The two questions left open on this card point toward Eras IV to VI, which are outlined for a later stage and not playable yet.',
+                'Era III ends here. The two questions left open on this card open the first scenes of Era IV.',
             ],
             'sources' => [
                 ['t' => 'Wikipedia: Johannes Gutenberg', 'u' => 'https://en.wikipedia.org/wiki/Johannes_Gutenberg'],
