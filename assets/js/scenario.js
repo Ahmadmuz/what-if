@@ -1,12 +1,25 @@
 /* ==========================================================================
    WHAT IF? — scenario engine (no libraries)
-   - story rendering from window.WHATIF_SCENARIO (short beats + visuals)
+
+   - story rendering from window.WHATIF_SCENARIO (short beats + picture plates)
    - voice narration through window.WhatifNarrator (sentence highlight)
    - sound mood + effects through window.WhatifSound
-   - decision state (localStorage + optional MySQL sync)
-   - cinematic transition overlay
-   - Natural Earth map: reach zones, real lanes, realm labels, zoom and pan
-   - branching decision tree with drawn connections and revisit
+   - decision state (localStorage + optional MySQL mirror)
+   - branching tree + readable decision log + persistent run history
+   - scene transitions (delegates to window.WhatifCine when present)
+   - map (delegates to window.WhatifMap when present; inline fallback otherwise)
+
+   Decisions are data-driven. Every decision comes from data/scenarios.php:
+     choice = { id, label, hint, tag, icon, outcome, knowledge, routes, ripple,
+                echo? }          echo = one line shown at the ending (falls back to outcome)
+     ending = { id, min, ..., requires? [choiceId], excludes? [choiceId],
+                kicker?, epilogue? }
+   Ending rule (deterministic):
+     1. The first ending whose optional `requires` (all chosen) / `excludes`
+        (none chosen) match wins, in data order.
+     2. Otherwise the first ending without requires/excludes whose `min` is
+        reached (knowledge >= min) wins, in data order.
+     3. Otherwise the last ending in the data is used.
    ========================================================================== */
 (function () {
   'use strict';
@@ -16,6 +29,8 @@
 
   var ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
   var STORE_KEY = 'whatif.timeline.' + S.slug + '.v1';
+  var HIST_KEY = 'whatif.history.' + S.slug + '.v1';
+  var MAX_HISTORY = 20;
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   var narrator = window.WhatifNarrator || null;
   var snd = window.WhatifSound || null;
@@ -30,13 +45,14 @@
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function esc(s) {
-    return String(s).replace(/[&<>"]/g, function (ch) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (ch) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch];
     });
   }
   function ic(name, cls) {
     return '<svg class="' + (cls || 'ic') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#ic-' + esc(name) + '"/></svg>';
   }
+  function signed(n) { return (n > 0 ? '+' : '') + n; }
 
   var el = {
     story: $('.story'),
@@ -67,6 +83,8 @@
     realmInfo: $('#realmInfo'),
     treeSvg: $('#treeSvg'),
     treePanel: $('#treePanel'),
+    treeBody: $('#treeBody'),
+    treeScroll: $('#treeScroll'),
     treeToggle: $('#treeToggle'),
     cine: $('#cine'),
     cineYear: $('#cineYear'),
@@ -94,23 +112,27 @@
   var timers = [];
   var enterTimer = 0;
   var storeOk = true;
+  var pendingRunRecord = false;   /* true only when a choice has just completed a run */
+  var logBox = null;              /* decision log + earlier runs, created inside #treeBody */
 
   function makeRecord(nodeIndex, pos) {
-    var c = S.nodes[nodeIndex].choices[pos];
+    var node = S.nodes[nodeIndex];
+    var c = node.choices[pos];
     return {
       node: nodeIndex,
       pos: pos,
       id: c.id,
       label: c.label,
       tag: c.tag,
-      knowledge: c.knowledge,
-      routes: c.routes || [],
+      knowledge: typeof c.knowledge === 'number' ? c.knowledge : 0,
+      routes: Array.isArray(c.routes) ? c.routes.slice() : [],
       ripple: !!c.ripple,
-      outcome: c.outcome
+      outcome: c.outcome || '',
+      echo: c.echo || c.outcome || ''
     };
   }
 
-  /* Rebuild records from saved ids so the stored data can never go stale. */
+  /* Rebuild records from saved ids so stored data can never go stale. */
   function normalizeChoices(ids) {
     var out = [];
     if (!Array.isArray(ids)) return out;
@@ -125,6 +147,13 @@
     }
     return out;
   }
+
+  function knowledgeOf(choices) {
+    var k = 0;
+    (choices || []).forEach(function (c) { k += c.knowledge || 0; });
+    return k;
+  }
+  function knowledge() { return knowledgeOf(state.choices); }
 
   function saveState() {
     if (!storeOk) return;
@@ -147,6 +176,42 @@
     } catch (err) {
       return null;
     }
+  }
+
+  /* ---- Run history (separate optional key; never breaks the timeline) ---- */
+  function readHistory() {
+    try {
+      var raw = window.localStorage.getItem(HIST_KEY);
+      if (!raw) return [];
+      var data = JSON.parse(raw);
+      var runs = data && Array.isArray(data.runs) ? data.runs : (Array.isArray(data) ? data : []);
+      return runs.filter(function (r) {
+        return r && typeof r.endingId === 'string' && Array.isArray(r.choiceIds);
+      }).slice(0, MAX_HISTORY);
+    } catch (err) {
+      return [];
+    }
+  }
+
+  function recordRun(endingData) {
+    try {
+      var ids = state.choices.map(function (c) { return c.id; });
+      var entry = {
+        endingId: endingData.id,
+        endingTitle: endingData.title,
+        knowledge: knowledge(),
+        choiceIds: ids,
+        at: Date.now()
+      };
+      var list = readHistory();
+      if (list.length && list[0].endingId === entry.endingId && list[0].choiceIds.join(',') === ids.join(',')) {
+        list[0].at = entry.at;           /* same run finished again: refresh, do not duplicate */
+      } else {
+        list.unshift(entry);
+      }
+      if (list.length > MAX_HISTORY) list = list.slice(0, MAX_HISTORY);
+      window.localStorage.setItem(HIST_KEY, JSON.stringify({ v: 1, runs: list }));
+    } catch (err) { /* storage full or blocked: history is optional */ }
   }
 
   /* Optional MySQL sync through api/timeline.php (fails silently). */
@@ -183,25 +248,47 @@
   }
 
   /* ---------------------------------------------------------------------
-     Derived values
+     Endings
      --------------------------------------------------------------------- */
-  function stepCount() { return state.choices.length; }
-
-  function knowledge() {
-    var k = 0;
-    state.choices.forEach(function (c) { k += c.knowledge || 0; });
-    return k;
+  function endingMatches(e, ids) {
+    var i;
+    if (Array.isArray(e.requires) && e.requires.length) {
+      for (i = 0; i < e.requires.length; i++) {
+        if (ids.indexOf(e.requires[i]) < 0) return false;
+      }
+    }
+    if (Array.isArray(e.excludes) && e.excludes.length) {
+      for (i = 0; i < e.excludes.length; i++) {
+        if (ids.indexOf(e.excludes[i]) >= 0) return false;
+      }
+    }
+    return true;
   }
 
-  function endingFor(k) {
-    for (var i = 0; i < S.endings.length; i++) {
-      if (k >= S.endings[i].min) return S.endings[i];
+  function endingFor(k, ids) {
+    var list = S.endings || [];
+    if (!list.length) return {};
+    if (!ids) ids = state.choices.map(function (c) { return c.id; });
+    var i, e;
+
+    /* 1. Conditional endings (requires / excludes), in data order. */
+    for (i = 0; i < list.length; i++) {
+      e = list[i];
+      if (!e.requires && !e.excludes) continue;
+      if (endingMatches(e, ids)) return e;
     }
-    return S.endings[S.endings.length - 1];
+    /* 2. Knowledge thresholds, in data order. */
+    for (i = 0; i < list.length; i++) {
+      e = list[i];
+      if (e.requires || e.excludes) continue;
+      if (typeof e.min !== 'number' || k >= e.min) return e;
+    }
+    /* 3. Safe fallback. */
+    return list[list.length - 1];
   }
 
   function currentNode() {
-    var i = stepCount();
+    var i = state.choices.length;
     if (i < S.nodes.length) {
       return { kind: 'node', index: i, data: S.nodes[i], chapter: 'Decision ' + (i + 1) + ' of ' + S.nodes.length };
     }
@@ -329,7 +416,7 @@
     var segs = $$('i', el.meterBar);
     var on = clamp(Math.round(k), 0, segs.length);
     segs.forEach(function (s, i) { s.classList.toggle('is-on', i < on); });
-    el.meterVal.textContent = (k > 0 ? '+' : '') + k;
+    el.meterVal.textContent = signed(k);
   }
 
   function renderPlate(p) {
@@ -391,11 +478,32 @@
       + '</div></details>';
   }
 
+  /* One line per decision: what your choice did. Fiction, marked as such. */
+  function renderEchoes() {
+    if (!state.choices.length) return '';
+    var items = state.choices.map(function (c, i) {
+      var node = S.nodes[c.node] || {};
+      return '<li class="echo">'
+        + '<span class="echo__step" aria-hidden="true">' + (ROMAN[i] || (i + 1)) + '</span>'
+        + '<span class="echo__body">'
+        + '<span class="echo__meta">' + esc(node.yearShort || '') + ' · ' + esc(c.label) + ' <span class="echo__delta">' + esc(signed(c.knowledge || 0)) + '</span></span>'
+        + '<span class="echo__text">' + esc(c.echo || c.outcome || '') + '</span>'
+        + '</span></li>';
+    }).join('');
+    return '<section class="echoes" aria-label="What your decisions did in this thread">'
+      + '<p class="echoes__title">What your decisions did <em>your thread, fiction</em></p>'
+      + '<ol class="echoes__list">' + items + '</ol>'
+      + '</section>';
+  }
+
   function renderEnding(d) {
     var thread = state.choices.map(function (c) { return '<b>' + esc(c.tag) + '</b>'; }).join('<i>→</i>');
     var html = '<div class="ending">'
       + '<span class="ending__stamp">' + ic('star', 'icon') + 'Ending unlocked</span>'
+      + (d.kicker ? '<p class="ending__kicker">' + esc(d.kicker) + '</p>' : '')
       + '<p class="ending__thread"><span>Your thread</span>' + (thread || '<b>No choices</b>') + '</p>';
+
+    html += renderEchoes();
 
     if (d.compare) {
       var c = d.compare;
@@ -428,8 +536,12 @@
       html += '</ul>';
     }
 
+    if (d.epilogue) {
+      html += '<p class="ending__epilogue">' + esc(d.epilogue) + '</p>';
+    }
+
     html += '<div class="ending__actions">'
-      + '<button type="button" class="btn btn--gold btn--sm" data-action="replay"><span>Replay this thread</span></button>'
+      + '<button type="button" class="btn btn--ink btn--sm" data-action="replay"><span>Replay this thread</span>' + ic('arrow') + '</button>'
       + '<a class="btn btn--ghost btn--sm" href="index.html#chapters"><span>All chapters</span></a>'
       + '</div></div>';
     return html;
@@ -452,24 +564,29 @@
     if (cur.kind === 'node') {
       var html = '<p class="choices__label">What do you do?</p>';
       d.choices.forEach(function (c, idx) {
-        html += '<button type="button" class="choice" data-pos="' + idx + '">'
+        var delta = typeof c.knowledge === 'number' ? c.knowledge : 0;
+        html += '<button type="button" class="choice" data-pos="' + idx + '" data-delta="' + delta + '">'
           + '<span class="choice__key" aria-hidden="true">' + (idx === 0 ? 'A' : 'B') + '</span>'
           + '<span class="choice__glyph" aria-hidden="true">' + ic(c.icon || 'arrow') + '</span>'
           + '<span class="choice__body">'
           + '<span class="choice__label">' + esc(c.label) + '</span>'
           + '<span class="choice__hint">' + esc(c.hint) + '</span>'
           + '</span>'
-          + '<span class="choice__tag">' + esc(c.tag) + '</span>'
+          + '<span class="choice__tag">' + esc(c.tag) + ' <span class="choice__delta" aria-label="' + esc('Knowledge ' + signed(delta)) + '">' + esc(signed(delta)) + '</span></span>'
           + '<span class="choice__arrow" aria-hidden="true">' + ic('arrow') + '</span>'
           + '</button>';
       });
       el.choices.innerHTML = html;
     } else {
       el.choices.innerHTML = renderEnding(d);
+      if (pendingRunRecord) {
+        pendingRunRecord = false;
+        recordRun(d);
+      }
     }
 
     /* Meter */
-    var max = S.maxKnowledge;
+    var max = S.maxKnowledge || 0;
     var seg = '';
     for (var i = 0; i < max; i++) seg += '<i></i>';
     el.meterBar.innerHTML = seg;
@@ -481,31 +598,38 @@
 
     /* Staggered entrance */
     window.clearTimeout(enterTimer);
-    el.story.classList.remove('is-enter');
-    if (entering) {
-      var risers = [el.head, el.facts].concat($$('.beat', el.body)).concat([el.note]);
-      if (cur.kind === 'ending') risers = risers.concat([$('.ending', el.choices)]);
-      else risers = risers.concat($$('.choice', el.choices));
-      risers.forEach(function (node, idx) {
-        if (!node) return;
-        node.setAttribute('data-rise', '');
-        node.style.setProperty('--i', idx);
-      });
-      void el.story.offsetWidth;
-      el.story.classList.add('is-enter');
-      enterTimer = window.setTimeout(function () {
-        el.story.classList.remove('is-enter');
-      }, 1700);
+    if (el.story) {
+      el.story.classList.remove('is-enter');
+      if (entering && !reduceMotion.matches) {
+        var risers = [el.head, el.facts].concat($$('.beat', el.body)).concat([el.note]);
+        if (cur.kind === 'ending') risers = risers.concat([$('.ending', el.choices)]);
+        else risers = risers.concat($$('.choice', el.choices));
+        risers.forEach(function (node, idx) {
+          if (!node) return;
+          node.setAttribute('data-rise', '');
+          node.style.setProperty('--i', idx);
+        });
+        void el.story.offsetWidth;
+        el.story.classList.add('is-enter');
+        enterTimer = window.setTimeout(function () {
+          el.story.classList.remove('is-enter');
+        }, 1700);
+      }
     }
 
     if (cur.kind === 'ending') {
-      requestAnimationFrame(function () {
+      var fills = $$('.bar__fill', el.choices);
+      if (reduceMotion.matches) {
+        fills.forEach(function (f) { f.style.width = (f.getAttribute('data-w') || '0') + '%'; });
+      } else {
         requestAnimationFrame(function () {
-          $$('.bar__fill', el.choices).forEach(function (f) {
-            f.style.width = (f.getAttribute('data-w') || '0') + '%';
+          requestAnimationFrame(function () {
+            fills.forEach(function (f) {
+              f.style.width = (f.getAttribute('data-w') || '0') + '%';
+            });
           });
         });
-      });
+      }
     }
   }
 
@@ -513,7 +637,7 @@
      Timeline rail
      --------------------------------------------------------------------- */
   function renderRail() {
-    var step = Math.min(stepCount(), S.nodes.length);
+    var step = Math.min(state.choices.length, S.nodes.length);
     var buttons = $$('.rail-step', el.railSteps);
     buttons.forEach(function (btn, i) {
       var isDone = i < step;
@@ -528,391 +652,69 @@
   }
 
   /* ---------------------------------------------------------------------
-     Map state
+     Map
      --------------------------------------------------------------------- */
-  function renderMap() {
-    if (!el.mapSvg) return;
-    var k = knowledge();
-    var cur = currentNode();
-    var reached = {};
-    var ripple = false;
+  var mapApi = null;
+  var mapApiOn = false;
 
+  function mapSceneState() {
+    var reached = [];
+    var seen = {};
+    var ripple = false;
     state.choices.forEach(function (c) {
-      (c.routes || []).forEach(function (r) { reached[r] = true; });
+      (c.routes || []).forEach(function (r) {
+        if (!seen[r]) { seen[r] = true; reached.push(r); }
+      });
       if (c.ripple) ripple = true;
     });
-
-    $$('.region', el.mapSvg).forEach(function (region) {
-      var rule = parseInt(region.getAttribute('data-rule'), 10);
-      var lvl = 0;
-      if (!isNaN(rule)) {
-        if (k >= rule) lvl = 1;
-        if (k >= rule + 2) lvl = 2;
-      }
-      region.classList.toggle('is-lit', lvl >= 1);
-      region.classList.toggle('is-strong', lvl >= 2);
-    });
-
-    var litCities = { alexandria: true };
-    $$('.route', el.mapSvg).forEach(function (path) {
-      var on = !!reached[path.getAttribute('data-to')];
-      path.classList.toggle('is-on', on);
-      if (on) {
-        var city = path.getAttribute('data-city');
-        if (city) litCities[city] = true;
-      }
-    });
-    $$('.city', el.mapSvg).forEach(function (city) {
-      city.classList.toggle('is-on', !!litCities[city.getAttribute('data-city')]);
-    });
-
-    $$('.map__realm', el.mapSvg).forEach(function (g) {
-      g.classList.toggle('is-on', g.getAttribute('data-realm') === cur.data.year);
-    });
-
-    if (el.mapRipple) el.mapRipple.classList.toggle('is-on', ripple);
-    if (el.mapYear) el.mapYear.textContent = cur.data.year;
-
-    /* Reset region pick when the scene changes */
-    $$('.region.is-picked', el.mapSvg).forEach(function (r) { r.classList.remove('is-picked'); });
-    if (el.mapHint) el.mapHint.textContent = mapHintDefault;
-  }
-
-  function selectRegion(region) {
-    if (!el.mapHint || !region) return;
-    var wasPicked = region.classList.contains('is-picked');
-    $$('.region.is-picked', el.mapSvg).forEach(function (r) { r.classList.remove('is-picked'); });
-    if (wasPicked) {
-      el.mapHint.textContent = mapHintDefault;
-      return;
-    }
-    region.classList.add('is-picked');
-    var label = region.getAttribute('data-label') || '';
-    var note = region.getAttribute('data-note') || '';
-    /* notes often already start with the region name ("Greece — ...") */
-    el.mapHint.textContent = note.indexOf(label) === 0 ? note : label + ' — ' + note;
-    sound('tick');
-  }
-
-  /* ---------------------------------------------------------------------
-     Who held Alexandria strip
-     --------------------------------------------------------------------- */
-  function renderRealmStrip() {
-    if (!el.realmStrip) return;
     var cur = currentNode();
-    var y = cur.data.yearNum;
-    var currentBtn = null;
-
-    $$('.period', el.realmStrip).forEach(function (btn) {
-      btn.classList.remove('is-selected');
-      var s = parseInt(btn.getAttribute('data-start'), 10);
-      var e = parseInt(btn.getAttribute('data-end'), 10);
-      var on = typeof y === 'number' && y >= s && y < e;
-      btn.classList.toggle('is-current', on);
-      if (on) { btn.setAttribute('aria-current', 'true'); currentBtn = btn; }
-      else btn.removeAttribute('aria-current');
-    });
-
-    if (el.realmInfo) {
-      if (currentBtn) {
-        var years = $('.period__years', currentBtn);
-        el.realmInfo.textContent = currentBtn.getAttribute('data-name') + ' (' + (years ? years.textContent : '') + ') — ' + currentBtn.getAttribute('data-note');
-      } else {
-        el.realmInfo.textContent = 'Today — the Arab Republic of Egypt. The periods above show who ruled Alexandria before.';
-      }
-    }
-
-    if (currentBtn && el.realmStrip.scrollWidth > el.realmStrip.clientWidth + 4) {
-      var target = currentBtn.offsetLeft - (el.realmStrip.clientWidth - currentBtn.offsetWidth) / 2;
-      el.realmStrip.scrollLeft = Math.max(0, target);
-    }
+    return {
+      year: cur.data.year,
+      knowledge: knowledge(),
+      routes: reached,
+      ripple: ripple
+    };
   }
 
-  /* ---------------------------------------------------------------------
-     Branching tree
-     --------------------------------------------------------------------- */
-  var T = { stepW: 172, startX: 86, rootX: 34, midY: 160, upY: 88, downY: 232, h: 320 };
-
-  function renderTree(entering) {
-    var n = S.nodes.length;
-    var choices = state.choices;
-    var width = T.startX + n * T.stepW + 122;
-    var svg = el.treeSvg;
-
-    /* Empty state: a short note instead of an empty chart */
-    if (!choices.length) {
-      svg.setAttribute('viewBox', '0 0 640 96');
-      svg.setAttribute('width', 640);
-      svg.setAttribute('height', 96);
-      svg.setAttribute('aria-label', 'Your branching tree is empty. Make a decision to draw the first line.');
-      svg.innerHTML = '<text class="tnode__year" x="24" y="52" style="font-size:13px;letter-spacing:.14em">YOUR THREAD STARTS AT 48 BC.</text>'
-        + '<text class="tnode__tag" x="24" y="74" style="font-size:12px;letter-spacing:.02em;fill:#7a6d5b">Make a decision and the first line will be drawn here.</text>';
-      return;
-    }
-    var lastNew = entering ? choices.length - 1 : -1;
-    var out = [];
-
-    out.push('<defs><linearGradient id="tGold" x1="0" y1="0" x2="1" y2="0">'
-      + '<stop offset="0" stop-color="#1f1a15"/><stop offset=".55" stop-color="#8e2f1d"/><stop offset="1" stop-color="#8e2f1d"/>'
-      + '</linearGradient></defs>');
-
-    /* Root */
-    out.push('<g class="tnode tnode--root" aria-hidden="true">'
-      + '<circle cx="' + T.rootX + '" cy="' + T.midY + '" r="6" fill="#f2ead9" stroke="#1f1a15" stroke-width="1.4"/>'
-      + '<text x="' + T.rootX + '" y="' + (T.midY + 26) + '" text-anchor="middle" class="tnode__year">START</text>'
-      + '</g>');
-
-    function pt(i) {
-      return { x: T.startX + i * T.stepW, y: choices[i].pos === 0 ? T.upY : T.downY };
-    }
-    function curve(a, b) {
-      var dx = Math.max(42, (b.x - a.x) * 0.5);
-      return 'M' + a.x + ',' + a.y + ' C' + (a.x + dx) + ',' + a.y + ' ' + (b.x - dx) + ',' + b.y + ' ' + b.x + ',' + b.y;
-    }
-
-    for (var i = 0; i < choices.length; i++) {
-      var c = choices[i];
-      var node = S.nodes[i];
-      var parent = i === 0 ? { x: T.rootX + 6, y: T.midY } : pt(i - 1);
-      var p = pt(i);
-      var isNew = i === lastNew;
-      var newCls = isNew ? ' is-new' : '';
-      var linkCls = isNew ? '' : ' is-drawn';
-      var newAttr = isNew ? ' data-new="1"' : '';
-      var ghostPos = c.pos === 0 ? 1 : 0;
-      var g = { x: p.x, y: ghostPos === 0 ? T.upY : T.downY };
-      var ghost = node.choices[ghostPos];
-
-      /* Ghost branch: the path not taken */
-      out.push('<path class="tlink tlink--ghost' + linkCls + '"' + newAttr + ' pathLength="1" d="' + curve(parent, g) + '"/>');
-      out.push('<g class="tnode tnode--ghost' + newCls + '" data-step="' + i + '" aria-hidden="true">'
-        + '<circle class="tnode__ring" cx="' + g.x + '" cy="' + g.y + '" r="12"/>'
-        + '<text class="tnode__tag" x="' + g.x + '" y="' + (g.y + 32) + '" text-anchor="middle">' + esc(String(ghost.tag).toUpperCase()) + '</text>'
-        + '</g>');
-
-      /* Chosen branch */
-      out.push('<path class="tlink tlink--chosen' + linkCls + '"' + newAttr + ' pathLength="1" d="' + curve(parent, p) + '"/>');
-      out.push('<g class="tnode tnode--chosen' + newCls + '" data-step="' + i + '" role="button" tabindex="0"'
-        + ' aria-label="Decision ' + (i + 1) + ': ' + esc(c.label) + '. Take it again.">'
-        + '<circle class="tnode__halo" cx="' + p.x + '" cy="' + p.y + '" r="23"/>'
-        + '<circle class="tnode__dot" cx="' + p.x + '" cy="' + p.y + '" r="15"/>'
-        + '<text class="tnode__num" x="' + p.x + '" y="' + (p.y + 5) + '" text-anchor="middle">' + (ROMAN[i] || String(i + 1)) + '</text>'
-        + '<text class="tnode__year" x="' + p.x + '" y="' + (p.y - 24) + '" text-anchor="middle">' + esc(node.yearShort) + '</text>'
-        + '<text class="tnode__tag" x="' + p.x + '" y="' + (p.y + 33) + '" text-anchor="middle">' + esc(String(c.tag).toUpperCase()) + '</text>'
-        + '</g>');
-    }
-
-    /* Ending node once the last decision is made */
-    if (choices.length >= n) {
-      var end = endingFor(knowledge());
-      var from = pt(choices.length - 1);
-      var e = { x: T.startX + choices.length * T.stepW, y: T.midY };
-      var eNew = entering && lastNew === choices.length - 1;
-      out.push('<path class="tlink tlink--chosen' + (eNew ? '' : ' is-drawn') + '"' + (eNew ? ' data-new="1"' : '') + ' pathLength="1" d="' + curve(from, e) + '"/>');
-      out.push('<g class="tnode tnode--ending' + (eNew ? ' is-new' : '') + '" aria-hidden="true">'
-        + '<circle class="tnode__halo tnode__halo--ending" cx="' + e.x + '" cy="' + e.y + '" r="25"/>'
-        + '<circle class="tnode__dot" cx="' + e.x + '" cy="' + e.y + '" r="18"/>'
-        + '<path class="tnode__glyph" transform="translate(' + e.x + ' ' + e.y + ') scale(1.15)" d="M0,-7 L2,-2 L7,-2 L3,1.5 L4.5,7 L0,3.5 L-4.5,7 L-3,1.5 L-7,-2 L-2,-2 Z"/>'
-        + '<text class="tnode__tag tnode__tag--ending" x="' + e.x + '" y="' + (e.y + 40) + '" text-anchor="middle">' + esc(end.title) + '</text>'
-        + '</g>');
-    }
-
-    svg.setAttribute('viewBox', '0 0 ' + width + ' ' + T.h);
-    svg.setAttribute('width', width);
-    svg.setAttribute('height', T.h);
-    svg.setAttribute('aria-label', 'Branching tree of your decisions: ' + (state.choices.map(function (c) { return c.tag; }).join(' to ') || 'no decisions yet'));
-    svg.innerHTML = out.join('');
-
-    if (entering) {
-      var fresh = $$('.tlink[data-new]', svg);
-      if (reduceMotion.matches) {
-        fresh.forEach(function (p) { p.classList.add('is-drawn'); });
-      } else {
-        requestAnimationFrame(function () {
-          requestAnimationFrame(function () {
-            fresh.forEach(function (p) { p.classList.add('is-drawn'); });
-          });
+  function initMapModule() {
+    mapApi = window.WhatifMap || null;
+    if (mapApi && typeof mapApi.init === 'function' && el.mapSvg) {
+      try {
+        mapApi.init({
+          svg: '#mapSvg',
+          viewport: '#mapViewport',
+          hint: '#mapHint',
+          onPick: function () { sound('tick'); }
         });
+        mapApiOn = true;
+        return;
+      } catch (err) {
+        mapApiOn = false;
       }
     }
+    initMapFallback();
   }
 
-  /* ---------------------------------------------------------------------
-     Full render
-     --------------------------------------------------------------------- */
-  function renderAll(entering) {
-    renderStory(entering);
-    renderRail();
-    renderMap();
-    renderRealmStrip();
-    renderTree(entering);
-    saveState();
-    syncRemote();
-  }
-
-  /* ---------------------------------------------------------------------
-     Cinematic transition
-     --------------------------------------------------------------------- */
-  function clearTimers() {
-    timers.forEach(function (t) { window.clearTimeout(t); });
-    timers = [];
-  }
-
-  function runTransition(opts) {
-    clearTimers();
-    busy = true;
-    sound('shift');
-
-    var swap = opts.swap || function () {};
-    var done = opts.done || function () {};
-    var ox = typeof opts.ox === 'number' ? opts.ox : window.innerWidth / 2;
-    var oy = typeof opts.oy === 'number' ? opts.oy : window.innerHeight * 0.5;
-
-    el.cineEyebrow.textContent = opts.eyebrow || 'The thread shifts';
-    el.cineYear.textContent = opts.year || '';
-    el.cineCaption.textContent = opts.caption || '';
-
-    if (reduceMotion.matches) {
-      swap();
-      window.setTimeout(function () { busy = false; done(); }, 0);
-      return;
-    }
-
-    el.cine.style.setProperty('--ox', ox + 'px');
-    el.cine.style.setProperty('--oy', oy + 'px');
-    el.cine.classList.remove('is-open', 'is-closing');
-    el.cine.setAttribute('aria-hidden', 'false');
-    document.body.classList.add('is-shifting');
-    void el.cine.offsetWidth;
-    el.cine.classList.add('is-active');
-
-    requestAnimationFrame(function () {
-      requestAnimationFrame(function () { el.cine.classList.add('is-open'); });
-    });
-
-    /* 1. veil grows from the chosen button and covers the page
-       2. page content swaps behind the veil
-       3. veil closes to the centre and shows the new scene        */
-    timers.push(window.setTimeout(function () { swap(); }, 780));
-    timers.push(window.setTimeout(function () { el.cine.classList.add('is-closing'); }, 1320));
-    timers.push(window.setTimeout(function () {
-      el.cine.classList.remove('is-active', 'is-open', 'is-closing');
-      el.cine.setAttribute('aria-hidden', 'true');
-      document.body.classList.remove('is-shifting');
-      busy = false;
-      done();
-    }, 2080));
-  }
-
-  function focusStory() {
-    if (!el.title) return;
-    try { el.title.focus({ preventScroll: true }); } catch (err) { el.title.focus(); }
-  }
-
-  function afterSwap() {
-    focusStory();
-    startNarration();
-  }
-
-  /* ---------------------------------------------------------------------
-     Decisions
-     --------------------------------------------------------------------- */
-  function choose(pos, btn) {
-    if (busy) return;
-    var cur = currentNode();
-    if (cur.kind !== 'node') return;
-
-    var picked = cur.data.choices[pos];
-    if (!picked) return;
-
-    var rect = btn.getBoundingClientRect();
-    var ox = rect.left + rect.width / 2;
-    var oy = rect.top + rect.height / 2;
-
-    stopNarration();
-    sound('choice');
-
-    /* Mark the chosen option before the veil covers it */
-    $$('.choice', el.choices).forEach(function (b) {
-      if (b === btn) b.classList.add('is-chosen');
-      else b.classList.add('is-dimmed');
-      b.disabled = true;
-    });
-
-    var nextIdx = cur.index + 1;
-    var nextK = knowledge() + picked.knowledge;
-    var bigYear;
-    if (nextIdx < S.nodes.length) {
-      bigYear = S.nodes[nextIdx].yearShort;
-    } else {
-      bigYear = 'The present';
-      void endingFor(nextK);
-    }
-
-    runTransition({
-      eyebrow: 'The thread shifts',
-      year: bigYear,
-      caption: picked.outcome,
-      ox: ox,
-      oy: oy,
-      swap: function () {
-        state.choices.push(makeRecord(cur.index, pos));
-        renderAll(true);
-      },
-      done: function () {
-        if (currentNode().kind === 'ending') sound('chime');
-        afterSwap();
+  function renderMap() {
+    var st = mapSceneState();
+    if (mapApiOn && mapApi && typeof mapApi.setScene === 'function') {
+      try {
+        mapApi.setScene(st);
+        return;
+      } catch (err) {
+        mapApiOn = false;
       }
-    });
+    }
+    renderMapFallback(st);
   }
 
-  function revisit(index) {
-    if (busy) return;
-    if (index < 0 || index >= state.choices.length || !S.nodes[index]) return;
-
-    stopNarration();
-    sound('back');
-
-    runTransition({
-      eyebrow: 'The thread rewinds',
-      year: S.nodes[index].yearShort,
-      caption: 'Choose again — the line will bend from here',
-      ox: window.innerWidth / 2,
-      oy: window.innerHeight * 0.55,
-      swap: function () {
-        state.choices = state.choices.slice(0, index);
-        renderAll(true);
-      },
-      done: afterSwap
-    });
-  }
-
-  function replay() {
-    if (busy) return;
-
-    stopNarration();
-    sound('back');
-
-    runTransition({
-      eyebrow: 'A new thread',
-      year: '48 BC',
-      caption: 'The pen is back in your hand',
-      swap: function () {
-        state.choices = [];
-        renderAll(true);
-      },
-      done: afterSwap
-    });
-  }
-
-  /* ---------------------------------------------------------------------
-     Map zoom and pan
-     --------------------------------------------------------------------- */
+  /* ---- Inline fallback map (used only when window.WhatifMap is absent) ---- */
   var MAP_W = 900;
   var MAP_H = 753;
   var MIN_K = 1;
   var MAX_K = 4;
   var view = { k: 1, x: 0, y: 0 };
+  var fallbackMapReady = false;
 
   function applyMap() {
     if (!el.mapViewport) return;
@@ -947,8 +749,67 @@
     return { x: (clientX - r.left) * (MAP_W / r.width), y: (clientY - r.top) * (MAP_H / r.height) };
   }
 
-  function initMap() {
-    if (!el.mapSvg || !el.mapViewport) return;
+  function selectRegionFallback(region) {
+    if (!el.mapHint || !region) return;
+    var wasPicked = region.classList.contains('is-picked');
+    $$('.region.is-picked', el.mapSvg).forEach(function (r) { r.classList.remove('is-picked'); });
+    if (wasPicked) {
+      el.mapHint.textContent = mapHintDefault;
+      return;
+    }
+    region.classList.add('is-picked');
+    var label = region.getAttribute('data-label') || '';
+    var note = region.getAttribute('data-note') || '';
+    /* notes often already start with the region name ("Greece — ...") */
+    el.mapHint.textContent = note.indexOf(label) === 0 ? note : label + ' — ' + note;
+    sound('tick');
+  }
+
+  function renderMapFallback(st) {
+    if (!el.mapSvg) return;
+    var k = st.knowledge;
+    var reached = {};
+    st.routes.forEach(function (r) { reached[r] = true; });
+
+    $$('.region', el.mapSvg).forEach(function (region) {
+      var rule = parseInt(region.getAttribute('data-rule'), 10);
+      var lvl = 0;
+      if (!isNaN(rule)) {
+        if (k >= rule) lvl = 1;
+        if (k >= rule + 2) lvl = 2;
+      }
+      region.classList.toggle('is-lit', lvl >= 1);
+      region.classList.toggle('is-strong', lvl >= 2);
+    });
+
+    var litCities = { alexandria: true };
+    $$('.route', el.mapSvg).forEach(function (path) {
+      var on = !!reached[path.getAttribute('data-to')];
+      path.classList.toggle('is-on', on);
+      if (on) {
+        var city = path.getAttribute('data-city');
+        if (city) litCities[city] = true;
+      }
+    });
+    $$('.city', el.mapSvg).forEach(function (city) {
+      city.classList.toggle('is-on', !!litCities[city.getAttribute('data-city')]);
+    });
+
+    $$('.map__realm', el.mapSvg).forEach(function (g) {
+      g.classList.toggle('is-on', g.getAttribute('data-realm') === st.year);
+    });
+
+    if (el.mapRipple) el.mapRipple.classList.toggle('is-on', !!st.ripple);
+    if (el.mapYear) el.mapYear.textContent = st.year;
+
+    /* Reset region pick when the scene changes */
+    $$('.region.is-picked', el.mapSvg).forEach(function (r) { r.classList.remove('is-picked'); });
+    if (el.mapHint) el.mapHint.textContent = mapHintDefault;
+  }
+
+  function initMapFallback() {
+    if (!el.mapSvg || !el.mapViewport || fallbackMapReady) return;
+    fallbackMapReady = true;
 
     /* Map size comes from the SVG itself (Natural Earth extent). */
     var vb = el.mapSvg.viewBox && el.mapSvg.viewBox.baseVal;
@@ -1049,7 +910,7 @@
       if (Date.now() - lastDrag < 280) return;
       if (!target || !target.closest) return;
       var reg = target.closest('.region');
-      if (reg) selectRegion(reg);
+      if (reg) selectRegionFallback(reg);
     });
 
     el.mapSvg.addEventListener('keydown', function (e) {
@@ -1057,7 +918,7 @@
       var target = e.target;
       if (!target || !target.classList || !target.classList.contains('region')) return;
       e.preventDefault();
-      selectRegion(target);
+      selectRegionFallback(target);
     });
 
     el.mapSvg.addEventListener('wheel', function (e) {
@@ -1090,6 +951,443 @@
     }
 
     applyMap();
+  }
+
+  /* ---------------------------------------------------------------------
+     Who held Alexandria strip
+     --------------------------------------------------------------------- */
+  function renderRealmStrip() {
+    if (!el.realmStrip) return;
+    var cur = currentNode();
+    var y = cur.data.yearNum;
+    var currentBtn = null;
+
+    $$('.period', el.realmStrip).forEach(function (btn) {
+      btn.classList.remove('is-selected');
+      var s = parseInt(btn.getAttribute('data-start'), 10);
+      var e = parseInt(btn.getAttribute('data-end'), 10);
+      var on = typeof y === 'number' && y >= s && y < e;
+      btn.classList.toggle('is-current', on);
+      if (on) { btn.setAttribute('aria-current', 'true'); currentBtn = btn; }
+      else btn.removeAttribute('aria-current');
+    });
+
+    if (el.realmInfo) {
+      if (currentBtn) {
+        var years = $('.period__years', currentBtn);
+        el.realmInfo.textContent = currentBtn.getAttribute('data-name') + ' (' + (years ? years.textContent : '') + ') — ' + currentBtn.getAttribute('data-note');
+      } else {
+        el.realmInfo.textContent = 'Today — the Arab Republic of Egypt. The periods above show who ruled Alexandria before.';
+      }
+    }
+
+    if (currentBtn && el.realmStrip.scrollWidth > el.realmStrip.clientWidth + 4) {
+      var target = currentBtn.offsetLeft - (el.realmStrip.clientWidth - currentBtn.offsetWidth) / 2;
+      el.realmStrip.scrollLeft = Math.max(0, target);
+    }
+  }
+
+  /* ---------------------------------------------------------------------
+     Branching tree
+     --------------------------------------------------------------------- */
+  var T = { stepW: 172, startX: 86, rootX: 34, midY: 160, upY: 88, downY: 232, h: 320 };
+
+  function renderTree(entering) {
+    var svg = el.treeSvg;
+    if (!svg) return;
+    var n = S.nodes.length;
+    var choices = state.choices;
+    var width = T.startX + n * T.stepW + 122;
+
+    /* Empty state: a short note instead of an empty chart */
+    if (!choices.length) {
+      svg.setAttribute('viewBox', '0 0 640 96');
+      svg.setAttribute('width', 640);
+      svg.setAttribute('height', 96);
+      svg.setAttribute('aria-label', 'Your branching tree is empty. Make a decision to draw the first line.');
+      svg.innerHTML = '<text class="tnode__year" x="24" y="52" style="font-size:13px;letter-spacing:.14em">YOUR THREAD STARTS AT ' + esc(String(S.nodes[0] ? S.nodes[0].yearShort : '')) + '.</text>'
+        + '<text class="tnode__tag" x="24" y="74" style="font-size:12px;letter-spacing:.02em;fill:#7a6d5b">Make a decision and the first line will be drawn here.</text>';
+      return;
+    }
+
+    var lastNew = entering ? choices.length - 1 : -1;
+    var out = [];
+
+    out.push('<defs><linearGradient id="tGold" x1="0" y1="0" x2="1" y2="0">'
+      + '<stop offset="0" stop-color="#1f1a15"/><stop offset=".55" stop-color="#8e2f1d"/><stop offset="1" stop-color="#8e2f1d"/>'
+      + '</linearGradient></defs>');
+
+    /* Root */
+    out.push('<g class="tnode tnode--root" aria-hidden="true">'
+      + '<circle cx="' + T.rootX + '" cy="' + T.midY + '" r="6" fill="#f2ead9" stroke="#1f1a15" stroke-width="1.4"/>'
+      + '<text x="' + T.rootX + '" y="' + (T.midY + 26) + '" text-anchor="middle" class="tnode__year">START</text>'
+      + '</g>');
+
+    function pt(i) {
+      return { x: T.startX + i * T.stepW, y: choices[i].pos === 0 ? T.upY : T.downY };
+    }
+    function curve(a, b) {
+      var dx = Math.max(42, (b.x - a.x) * 0.5);
+      return 'M' + a.x + ',' + a.y + ' C' + (a.x + dx) + ',' + a.y + ' ' + (b.x - dx) + ',' + b.y + ' ' + b.x + ',' + b.y;
+    }
+
+    for (var i = 0; i < choices.length; i++) {
+      var c = choices[i];
+      var node = S.nodes[i];
+      var parent = i === 0 ? { x: T.rootX + 6, y: T.midY } : pt(i - 1);
+      var p = pt(i);
+      var isNew = i === lastNew;
+      var newCls = isNew ? ' is-new' : '';
+      var linkCls = isNew ? '' : ' is-drawn';
+      var newAttr = isNew ? ' data-new="1"' : '';
+      var ghostPos = c.pos === 0 ? 1 : 0;
+      var g = { x: p.x, y: ghostPos === 0 ? T.upY : T.downY };
+      var ghost = node.choices[ghostPos];
+
+      if (ghost) {
+        /* Ghost branch: the path not taken */
+        out.push('<path class="tlink tlink--ghost' + linkCls + '"' + newAttr + ' pathLength="1" d="' + curve(parent, g) + '"/>');
+        out.push('<g class="tnode tnode--ghost' + newCls + '" data-step="' + i + '" aria-hidden="true">'
+          + '<circle class="tnode__ring" cx="' + g.x + '" cy="' + g.y + '" r="12"/>'
+          + '<text class="tnode__tag" x="' + g.x + '" y="' + (g.y + 32) + '" text-anchor="middle">' + esc(String(ghost.tag).toUpperCase()) + '</text>'
+          + '</g>');
+      }
+
+      /* Chosen branch */
+      out.push('<path class="tlink tlink--chosen' + linkCls + '"' + newAttr + ' pathLength="1" d="' + curve(parent, p) + '"/>');
+      out.push('<g class="tnode tnode--chosen' + newCls + '" data-step="' + i + '" role="button" tabindex="0"'
+        + ' aria-label="Decision ' + (i + 1) + ', ' + esc(node.yearShort) + ': ' + esc(c.label) + '. Take it again.">'
+        + '<circle class="tnode__halo" cx="' + p.x + '" cy="' + p.y + '" r="23"/>'
+        + '<circle class="tnode__dot" cx="' + p.x + '" cy="' + p.y + '" r="15"/>'
+        + '<text class="tnode__num" x="' + p.x + '" y="' + (p.y + 5) + '" text-anchor="middle">' + (ROMAN[i] || String(i + 1)) + '</text>'
+        + '<text class="tnode__year" x="' + p.x + '" y="' + (p.y - 24) + '" text-anchor="middle">' + esc(node.yearShort) + '</text>'
+        + '<text class="tnode__tag" x="' + p.x + '" y="' + (p.y + 33) + '" text-anchor="middle">' + esc(String(c.tag).toUpperCase()) + '</text>'
+        + '</g>');
+    }
+
+    /* Ending node once the last decision is made */
+    var total = S.nodes.length;
+    if (choices.length >= total) {
+      var end = endingFor(knowledge());
+      var from = pt(choices.length - 1);
+      var e = { x: T.startX + choices.length * T.stepW, y: T.midY };
+      var eNew = entering && lastNew === choices.length - 1;
+      out.push('<path class="tlink tlink--chosen' + (eNew ? '' : ' is-drawn') + '"' + (eNew ? ' data-new="1"' : '') + ' pathLength="1" d="' + curve(from, e) + '"/>');
+      out.push('<g class="tnode tnode--ending' + (eNew ? ' is-new' : '') + '" aria-hidden="true">'
+        + '<circle class="tnode__halo tnode__halo--ending" cx="' + e.x + '" cy="' + e.y + '" r="25"/>'
+        + '<circle class="tnode__dot" cx="' + e.x + '" cy="' + e.y + '" r="18"/>'
+        + '<path class="tnode__glyph" transform="translate(' + e.x + ' ' + e.y + ') scale(1.15)" d="M0,-7 L2,-2 L7,-2 L3,1.5 L4.5,7 L0,3.5 L-4.5,7 L-3,1.5 L-7,-2 L-2,-2 Z"/>'
+        + '<text class="tnode__tag tnode__tag--ending" x="' + e.x + '" y="' + (e.y + 40) + '" text-anchor="middle">' + esc(end.title || '') + '</text>'
+        + '</g>');
+    }
+
+    svg.setAttribute('viewBox', '0 0 ' + width + ' ' + T.h);
+    svg.setAttribute('width', width);
+    svg.setAttribute('height', T.h);
+    svg.setAttribute('aria-label', 'Branching tree of your decisions: ' + choices.map(function (c) { return c.tag; }).join(' to ') + (choices.length >= total ? '. Ending: ' + endingFor(knowledge()).title : ''));
+    svg.innerHTML = out.join('');
+
+    if (entering && el.treeScroll) {
+      /* keep the newest decision in view on narrow screens */
+      el.treeScroll.scrollLeft = el.treeScroll.scrollWidth;
+    }
+
+    if (entering) {
+      var fresh = $$('.tlink[data-new]', svg);
+      if (reduceMotion.matches) {
+        fresh.forEach(function (p) { p.classList.add('is-drawn'); });
+      } else {
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            fresh.forEach(function (p) { p.classList.add('is-drawn'); });
+          });
+        });
+      }
+    }
+  }
+
+  /* ---------------------------------------------------------------------
+     Decision log + earlier runs (readable text version of the timeline)
+     --------------------------------------------------------------------- */
+  function ensureLogBox() {
+    if (logBox || !el.treeBody) return;
+    logBox = document.createElement('div');
+    logBox.className = 'dlog';
+    logBox.id = 'gameLog';
+    var legend = $('.tree-legend', el.treeBody);
+    if (legend && legend.parentNode === el.treeBody) el.treeBody.insertBefore(logBox, legend);
+    else el.treeBody.appendChild(logBox);
+  }
+
+  function fmtDate(at) {
+    var d = new Date(at);
+    if (isNaN(d.getTime())) return '';
+    function p(n) { return n < 10 ? '0' + n : '' + n; }
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+
+  function renderLog() {
+    ensureLogBox();
+    if (!logBox) return;
+
+    var html = '<div class="dlog__block">'
+      + '<p class="dlog__title">Decision log</p>';
+    if (!state.choices.length) {
+      html += '<p class="dlog__empty">No decisions yet. Your chosen path will be listed here, step by step.</p>';
+    } else {
+      html += '<ol class="dlog__list">';
+      state.choices.forEach(function (c, i) {
+        var node = S.nodes[c.node] || {};
+        html += '<li class="dlog__item">'
+          + '<span class="dlog__num" aria-hidden="true">' + (i + 1) + '</span>'
+          + '<span class="dlog__body">'
+          + '<span class="dlog__year">' + esc(node.yearShort || '') + '</span>'
+          + '<span class="dlog__label">' + esc(c.label) + '</span>'
+          + '<span class="dlog__meta">' + esc(c.tag) + ' · <span class="dlog__delta">' + esc(signed(c.knowledge || 0)) + ' knowledge</span></span>'
+          + '</span>'
+          + '<button type="button" class="dlog__revisit" data-revisit="' + i + '" aria-label="' + esc('Change decision ' + (i + 1) + ', ' + (node.yearShort || '') + ': ' + c.label) + '">Change</button>'
+          + '</li>';
+      });
+      html += '</ol>';
+      if (state.choices.length >= S.nodes.length) {
+        var end = endingFor(knowledge());
+        html += '<p class="dlog__end"><span>Ending</span> ' + esc(end.title || '') + '</p>';
+      } else {
+        var nextNode = S.nodes[state.choices.length];
+        if (nextNode) html += '<p class="dlog__next"><span>Next</span> ' + esc(nextNode.yearShort) + ' · ' + esc(nextNode.title) + '</p>';
+      }
+    }
+    html += '</div>';
+
+    var runs = readHistory();
+    html += '<div class="dlog__block dlog__block--history"' + (runs.length ? '' : ' hidden') + '>'
+      + '<p class="dlog__title">Earlier threads on this device</p>'
+      + '<ol class="dlog__history">';
+    runs.slice(0, 5).forEach(function (r) {
+      html += '<li class="dlog__run"><span class="dlog__run-title">' + esc(r.endingTitle || r.endingId) + '</span>'
+        + '<span class="dlog__run-meta">' + esc(signed(typeof r.knowledge === 'number' ? r.knowledge : 0)) + ' knowledge · ' + esc(fmtDate(r.at)) + '</span></li>';
+    });
+    html += '</ol></div>';
+
+    logBox.innerHTML = html;
+  }
+
+  /* ---------------------------------------------------------------------
+     Full render
+     --------------------------------------------------------------------- */
+  function renderAll(entering) {
+    renderStory(entering);
+    renderRail();
+    renderMap();
+    renderRealmStrip();
+    renderTree(entering);
+    renderLog();
+    saveState();
+    syncRemote();
+  }
+
+  /* ---------------------------------------------------------------------
+     Scene transition (delegates to window.WhatifCine when present)
+     --------------------------------------------------------------------- */
+  function clearTimers() {
+    timers.forEach(function (t) { window.clearTimeout(t); });
+    timers = [];
+  }
+
+  function runTransition(opts) {
+    clearTimers();
+    if (busy) return;
+    busy = true;
+    sound('shift');
+
+    var swap = opts.swap || function () {};
+    var done = opts.done || function () {};
+    var ox = typeof opts.ox === 'number' ? opts.ox : window.innerWidth / 2;
+    var oy = typeof opts.oy === 'number' ? opts.oy : window.innerHeight * 0.5;
+    var swapped = false;
+    var finished = false;
+
+    function safeSwap() {
+      if (swapped) return;
+      swapped = true;
+      try { swap(); } catch (err) { /* a render error must not leave the veil open */ }
+    }
+    function finish() {
+      if (finished) return;
+      finished = true;
+      busy = false;
+      try { done(); } catch (err) { /* ignore */ }
+    }
+
+    /* Shared overlay text (used by the fallback; cine.js may show its own copy) */
+    if (el.cineEyebrow) el.cineEyebrow.textContent = opts.eyebrow || 'The thread shifts';
+    if (el.cineYear) el.cineYear.textContent = opts.year || '';
+    if (el.cineCaption) el.cineCaption.textContent = opts.caption || '';
+    if (el.cine) {
+      el.cine.style.setProperty('--ox', ox + 'px');
+      el.cine.style.setProperty('--oy', oy + 'px');
+      el.cine.setAttribute('aria-hidden', 'false');
+    }
+
+    /* 1. External film-like transition module */
+    var cine = window.WhatifCine;
+    if (cine && typeof cine.play === 'function' && el.cine) {
+      try {
+        cine.play({
+          eyebrow: opts.eyebrow || 'The thread shifts',
+          year: opts.year || '',
+          caption: opts.caption || '',
+          ox: ox,
+          oy: oy,
+          swap: safeSwap,
+          done: function () {
+            if (el.cine) el.cine.setAttribute('aria-hidden', 'true');
+            finish();
+          }
+        });
+        return;
+      } catch (err) {
+        /* fall through to the inline transition */
+      }
+    }
+
+    /* 2. Inline fallback transition */
+    if (reduceMotion.matches) {
+      safeSwap();
+      window.setTimeout(finish, 0);
+      return;
+    }
+
+    if (!el.cine) {
+      safeSwap();
+      window.setTimeout(finish, 0);
+      return;
+    }
+
+    el.cine.classList.remove('is-open', 'is-closing');
+    document.body.classList.add('is-shifting');
+    void el.cine.offsetWidth;
+    el.cine.classList.add('is-active');
+
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () { el.cine.classList.add('is-open'); });
+    });
+
+    /* veil grows from the chosen row, content swaps behind it, veil closes */
+    timers.push(window.setTimeout(safeSwap, 780));
+    timers.push(window.setTimeout(function () { el.cine.classList.add('is-closing'); }, 1320));
+    timers.push(window.setTimeout(function () {
+      el.cine.classList.remove('is-active', 'is-open', 'is-closing');
+      el.cine.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('is-shifting');
+      finish();
+    }, 2080));
+  }
+
+  function focusStory() {
+    if (!el.title) return;
+    try { el.title.focus({ preventScroll: true }); } catch (err) { el.title.focus(); }
+  }
+
+  function afterSwap() {
+    focusStory();
+    startNarration();
+  }
+
+  /* ---------------------------------------------------------------------
+     Decisions
+     --------------------------------------------------------------------- */
+  function choose(pos, btn) {
+    if (busy) return;
+    var cur = currentNode();
+    if (cur.kind !== 'node') return;
+
+    var picked = cur.data.choices[pos];
+    if (!picked) return;
+
+    var rect = btn && btn.getBoundingClientRect ? btn.getBoundingClientRect() : { left: window.innerWidth / 2, top: window.innerHeight / 2, width: 0, height: 0 };
+    var ox = rect.left + rect.width / 2;
+    var oy = rect.top + rect.height / 2;
+
+    stopNarration();
+    sound('choice');
+
+    /* Mark the chosen option before the veil covers it */
+    $$('.choice', el.choices).forEach(function (b) {
+      if (b === btn) b.classList.add('is-chosen');
+      else b.classList.add('is-dimmed');
+      b.disabled = true;
+    });
+
+    var nextIdx = cur.index + 1;
+    var nextK = knowledge() + (typeof picked.knowledge === 'number' ? picked.knowledge : 0);
+    var bigYear;
+    var willEnd = nextIdx >= S.nodes.length;
+    if (!willEnd) {
+      bigYear = S.nodes[nextIdx].yearShort;
+    } else {
+      bigYear = 'The present';
+      void nextK;
+    }
+
+    runTransition({
+      eyebrow: 'The thread shifts',
+      year: bigYear,
+      caption: picked.outcome || picked.label,
+      ox: ox,
+      oy: oy,
+      swap: function () {
+        state.choices.push(makeRecord(cur.index, pos));
+        pendingRunRecord = willEnd;
+        renderAll(true);
+      },
+      done: function () {
+        if (currentNode().kind === 'ending') sound('chime');
+        afterSwap();
+      }
+    });
+  }
+
+  function revisit(index) {
+    if (busy) return;
+    index = parseInt(index, 10);
+    if (isNaN(index) || index < 0 || index >= state.choices.length || !S.nodes[index]) return;
+
+    stopNarration();
+    sound('back');
+
+    runTransition({
+      eyebrow: 'The thread rewinds',
+      year: S.nodes[index].yearShort,
+      caption: 'Choose again — the line will bend from here',
+      ox: window.innerWidth / 2,
+      oy: window.innerHeight * 0.55,
+      swap: function () {
+        pendingRunRecord = false;
+        state.choices = state.choices.slice(0, index);
+        renderAll(true);
+      },
+      done: afterSwap
+    });
+  }
+
+  function replay() {
+    if (busy) return;
+
+    stopNarration();
+    sound('back');
+
+    runTransition({
+      eyebrow: 'A new thread',
+      year: (S.nodes[0] && S.nodes[0].yearShort) || '',
+      caption: 'The pen is back in your hand',
+      swap: function () {
+        pendingRunRecord = false;
+        state.choices = [];
+        renderAll(true);
+      },
+      done: afterSwap
+    });
   }
 
   /* ---------------------------------------------------------------------
@@ -1136,6 +1434,17 @@
       });
     }
 
+    if (el.treeBody) {
+      el.treeBody.addEventListener('click', function (e) {
+        var target = e.target;
+        if (!target || !target.closest) return;
+        var btn = target.closest('[data-revisit]');
+        if (btn && el.treeBody.contains(btn)) {
+          revisit(parseInt(btn.getAttribute('data-revisit'), 10));
+        }
+      });
+    }
+
     function treeNodeFrom(target) {
       if (!target || !target.closest) return null;
       var node = target.closest('.tnode--chosen');
@@ -1173,12 +1482,40 @@
     if (saved) state = saved;
 
     initNarration();
-    initMap();
+    initMapModule();
+    ensureLogBox();
     bindEvents();
     renderAll(false);
 
     if (!saved) restoreFromRemote();
   }
+
+  /* Small read-only hook for QA and future chapters (not required by the UI). */
+  window.WhatifGame = {
+    version: 2,
+    /** Pure evaluation of a list of choice ids; does not touch state or storage. */
+    preview: function (ids) {
+      var choices = normalizeChoices(ids || []);
+      var k = knowledgeOf(choices);
+      var e = endingFor(k, choices.map(function (c) { return c.id; }));
+      return {
+        steps: choices.length,
+        knowledge: k,
+        endingId: e.id || '',
+        endingTitle: e.title || '',
+        choiceIds: choices.map(function (c) { return c.id; })
+      };
+    },
+    state: function () {
+      var cur = currentNode();
+      return {
+        choices: state.choices.slice(),
+        knowledge: knowledge(),
+        endingId: cur.kind === 'ending' ? (cur.data.id || '') : null
+      };
+    },
+    history: readHistory
+  };
 
   init();
 })();

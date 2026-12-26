@@ -1,0 +1,182 @@
+/* ==========================================================================
+   WHAT IF? — scene transition ("the ink veil")
+   Owned by the audio/animation workstream. Loaded after scenario.css on the
+   chapter page. Uses only the shared tokens; animates clip-path, transform
+   and opacity (no blur, no filters), and turns into a cheap slide on small
+   screens. Reduced motion is handled in JS (immediate swap) and below.
+   ========================================================================== */
+
+.cine {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  pointer-events: none;
+  visibility: hidden;
+  overflow: hidden;
+}
+.cine.is-active { visibility: visible; }
+
+/* The ink veil: opens from the point you chose, closes to the centre. */
+.cine__veil {
+  position: absolute;
+  inset: 0;
+  background: var(--dark, #17130f);
+  -webkit-clip-path: circle(0 at var(--ox, 50%) var(--oy, 50%));
+  clip-path: circle(0 at var(--ox, 50%) var(--oy, 50%));
+  transition: clip-path .62s cubic-bezier(.65, 0, .2, 1), -webkit-clip-path .62s cubic-bezier(.65, 0, .2, 1);
+  will-change: clip-path;
+  backface-visibility: hidden;
+}
+.cine.is-open .cine__veil {
+  -webkit-clip-path: circle(150vmax at var(--ox, 50%) var(--oy, 50%));
+  clip-path: circle(150vmax at var(--ox, 50%) var(--oy, 50%));
+}
+.cine.is-closing .cine__veil {
+  -webkit-clip-path: circle(0 at 50% 50%);
+  clip-path: circle(0 at 50% 50%);
+}
+
+/* A faint paper-grain hairline border, like the edge of a film frame. */
+.cine__veil::after {
+  content: "";
+  position: absolute;
+  inset: 18px;
+  border: 1px solid rgba(242, 234, 217, .12);
+  opacity: 0;
+  transition: opacity .4s var(--ease, ease);
+}
+.cine.is-open .cine__veil::after { opacity: 1; transition-delay: .34s; }
+
+/* ---- Titles ----------------------------------------------------------------- */
+.cine__content {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 28px 24px;
+  color: var(--paper, #f2ead9);
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity .24s var(--ease, ease), transform .24s var(--ease, ease);
+}
+.cine.is-open:not(.is-closing) .cine__content {
+  opacity: 1;
+  transform: none;
+  transition: opacity .42s var(--ease, ease) .3s, transform .55s var(--ease, ease) .3s;
+}
+
+.cine__content::before,
+.cine__content::after {
+  content: "";
+  position: absolute;
+  left: 32px;
+  right: 32px;
+  height: 1px;
+  background: rgba(242, 234, 217, .2);
+  transform: scaleX(0);
+  transition: transform .2s var(--ease, ease);
+}
+.cine__content::before { top: 34px; }
+.cine__content::after { bottom: 34px; }
+.cine.is-open:not(.is-closing) .cine__content::before,
+.cine.is-open:not(.is-closing) .cine__content::after {
+  transform: scaleX(1);
+  transition: transform .7s var(--ease, ease) .28s;
+}
+.cine.is-closing .cine__content::before,
+.cine.is-closing .cine__content::after { transform: scaleX(0); }
+
+.cine__eyebrow {
+  font-family: var(--sans, "Inter", sans-serif);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  color: var(--ochre-2, #d2a35c);
+}
+.cine__year {
+  margin-top: 12px;
+  font-family: var(--serif, Georgia, serif);
+  font-weight: 500;
+  font-size: clamp(64px, 11vw, 148px);
+  line-height: .88;
+  letter-spacing: -.015em;
+  color: var(--paper-3, #faf6ec);
+}
+.cine__rule {
+  width: 64px;
+  height: 1px;
+  margin: 22px auto;
+  background: var(--ochre-2, #d2a35c);
+  transform: scaleX(0);
+  transform-origin: 50% 50%;
+  transition: transform .2s var(--ease, ease);
+}
+.cine.is-open:not(.is-closing) .cine__rule {
+  transform: scaleX(1);
+  transition: transform .6s var(--ease, ease) .46s;
+}
+.cine.is-closing .cine__rule { transform: scaleX(0); }
+.cine__caption {
+  font-family: var(--serif, Georgia, serif);
+  font-style: italic;
+  font-size: clamp(19px, 2.1vw, 27px);
+  line-height: 1.3;
+  color: rgba(242, 234, 217, .82);
+  max-width: 32ch;
+}
+
+body.is-shifting { overflow: hidden; }
+
+/* ---- Small screens: a plain slide, cheapest to paint ------------------------- */
+@media (max-width: 720px) {
+  .cine__veil {
+    -webkit-clip-path: none;
+    clip-path: none;
+    transform: translate3d(0, 101%, 0);
+    transition: transform .56s cubic-bezier(.65, 0, .2, 1);
+    will-change: transform;
+  }
+  .cine.is-open .cine__veil {
+    -webkit-clip-path: none;
+    clip-path: none;
+    transform: translate3d(0, 0, 0);
+  }
+  .cine.is-closing .cine__veil {
+    -webkit-clip-path: none;
+    clip-path: none;
+    transform: translate3d(0, -101%, 0);
+  }
+  .cine__veil::after { inset: 10px; }
+  .cine__content { padding: 20px; }
+  .cine__content::before,
+  .cine__content::after { left: 18px; right: 18px; }
+  .cine__content::before { top: 18px; }
+  .cine__content::after { bottom: 18px; }
+  .cine__year { font-size: clamp(56px, 18vw, 96px); }
+  .cine__caption { font-size: 19px; }
+}
+
+/* ---- Short viewports (landscape phones) ------------------------------------- */
+@media (max-height: 460px) {
+  .cine__eyebrow { display: none; }
+  .cine__year { font-size: clamp(44px, 10vh, 72px); margin-top: 0; }
+  .cine__rule { margin: 10px auto; }
+  .cine__caption { font-size: 16px; }
+  .cine__content::before,
+  .cine__content::after { display: none; }
+}
+
+/* ---- Reduced motion: no animation at all (JS cuts straight) ------------------ */
+@media (prefers-reduced-motion: reduce) {
+  .cine__veil,
+  .cine__veil::after,
+  .cine__content,
+  .cine__content::before,
+  .cine__content::after,
+  .cine__rule { transition: none !important; }
+  .cine__veil { transform: none !important; }
+}

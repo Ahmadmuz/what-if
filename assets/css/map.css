@@ -1,0 +1,179 @@
+/* ==========================================================================
+   WHAT IF? — map figure and atlas chart
+   Owns the .map-panel figure shell and every .map* / .region / .route / .city /
+   .place element inside the SVG. Loaded after scenario.css (so these rules win).
+   Palette: paper sea #cfdad5, paper land #ece0c6, ink coasts, oxblood overlay.
+   ========================================================================== */
+
+/* ---------- Figure shell ---------- */
+.map-panel { position: sticky; top: calc(var(--head-h) + 66px); min-width: 0; }
+.map-figure { border: 1px solid var(--ink); background: var(--paper-3); }
+.map-panel__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 13px 16px 12px; }
+.map-panel__kicker { font-size: 9px; font-weight: 600; letter-spacing: .15em; text-transform: uppercase; color: var(--muted); }
+.map-panel__year { margin-top: 5px; font-family: var(--serif); font-size: 30px; line-height: 1; }
+.map-panel__controls { display: flex; gap: 0; }
+.map-btn {
+  width: 32px; height: 32px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: transparent; border: 1px solid var(--line-2); border-right: 0;
+  border-radius: 0;
+  cursor: pointer;
+  transition: background .2s, color .2s, border-color .2s;
+}
+.map-btn:last-child { border-right: 1px solid var(--line-2); }
+.map-btn:hover { background: var(--ink); color: var(--paper-3); border-color: var(--ink); }
+.map-btn:active { background: var(--ox); border-color: var(--ox); color: var(--paper-3); }
+.map-btn svg { width: 14px; height: 14px; }
+.map-panel__view { border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.map-panel__foot { padding: 12px 16px 14px; }
+.map-panel__legend { display: flex; align-items: center; gap: 8px; font-size: 10px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--ink-2); }
+.legend__swatch { flex: none; width: 15px; height: 10px; background: rgba(142, 47, 29, .32); border: 1px solid rgba(142, 47, 29, .62); }
+.map-panel__hint { margin-top: 8px; font-size: 12px; line-height: 1.45; color: var(--ox); min-height: 2.9em; }
+.map-panel__source { margin-top: 8px; font-size: 11px; line-height: 1.55; color: var(--muted); }
+
+/* ---------- Chart surface ---------- */
+.map {
+  display: block; width: 100%; height: auto;
+  background: #cfdad5;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.map.is-grabbing { cursor: grabbing; }
+.map__grid { pointer-events: none; }
+.map__land path { fill: #ece0c6; stroke: #4a4136; stroke-width: .7; stroke-linejoin: round; vector-effect: non-scaling-stroke; pointer-events: none; }
+.map__rivers path { fill: none; stroke: #6f8f97; stroke-width: .8; vector-effect: non-scaling-stroke; pointer-events: none; }
+
+/* SVG type is set in viewBox units: the chart is shown at about half size on
+   desktop, so these sizes are roughly double the intended on-screen size. */
+.map__sea-name { font-family: var(--serif); font-style: italic; fill: rgba(31, 26, 21, .38); letter-spacing: .3em; pointer-events: none; }
+.map__sea-name--lg { font-size: 30px; letter-spacing: .4em; fill: rgba(31, 26, 21, .32); }
+.map__sea-name--sm { font-size: 16px; letter-spacing: .32em; fill: rgba(31, 26, 21, .42); }
+.map__island-name { font-family: var(--serif); font-style: italic; font-size: 15px; letter-spacing: .05em; fill: rgba(31, 26, 21, .6); pointer-events: none; }
+.map__river-name { font-family: var(--serif); font-style: italic; font-size: 15px; letter-spacing: .1em; fill: #3f6670; pointer-events: none; }
+
+/* Reach of the Library: fictional soft zones (oxblood wash) */
+.region {
+  fill: url(#m-reach);
+  stroke: transparent; stroke-width: 1;
+  opacity: 0; cursor: pointer; pointer-events: auto;
+  transition: opacity .8s var(--ease), stroke .3s;
+}
+.region.is-lit { opacity: .5; }
+.region.is-strong { opacity: .88; }
+.region:hover { opacity: .85; }
+.region:focus { outline: none; }
+.region:focus-visible { opacity: .95; outline: 2px solid var(--ox); outline-offset: 2px; }
+.region.is-picked { opacity: 1; stroke: var(--ox); stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+
+/* Realm names for the current scene year */
+.realm-label {
+  font-family: var(--serif); font-weight: 600; letter-spacing: .12em; text-transform: uppercase;
+  fill: rgba(31, 26, 21, .8); paint-order: stroke fill; stroke: rgba(250, 246, 236, .86); stroke-width: 3px;
+  pointer-events: none;
+}
+.realm-label--lg { font-size: 23px; letter-spacing: .16em; fill: rgba(31, 26, 21, .85); }
+.realm-label--sm { font-size: 14px; font-weight: 500; letter-spacing: .12em; fill: rgba(31, 26, 21, .62); }
+.map__realm { opacity: 0; pointer-events: none; transition: opacity .5s var(--ease); }
+.map__realm.is-on { opacity: 1; }
+
+/* Real sea lanes (waypoints in data/scenarios.php) */
+.route { fill: none; stroke: rgba(31, 26, 21, .3); stroke-width: 1.1; stroke-dasharray: 5 5; opacity: 0; pointer-events: none; transition: opacity .6s; vector-effect: non-scaling-stroke; }
+.route.is-on { opacity: 1; stroke: var(--ox); stroke-width: 1.6; stroke-dasharray: 6 5; animation: mapRouteMove 2.4s linear infinite; }
+@keyframes mapRouteMove { to { stroke-dashoffset: -22; } }
+
+/* Cities: real coordinates. Dots and labels sit above the overlay. */
+.city { pointer-events: none; }
+.city__halo { fill: transparent; }
+.city__dot { fill: #4a4136; stroke: #f7f0e1; stroke-width: 1; }
+.city text {
+  font-family: var(--sans); font-size: 15px; font-weight: 500;
+  fill: rgba(31, 26, 21, .82); paint-order: stroke fill;
+  stroke: rgba(250, 246, 236, .85); stroke-width: 3px;
+}
+.city--minor text { font-size: 13.5px; fill: rgba(31, 26, 21, .7); }
+.city--major text { font-size: 16px; font-weight: 600; }
+.city--lead .city__halo { fill: rgba(142, 47, 29, .14); }
+.city--lead .city__dot { fill: var(--ox); stroke: #f7f0e1; }
+.city--lead text { font-size: 19px; font-weight: 600; fill: var(--ink); }
+.city.is-on .city__dot { fill: var(--ox); stroke-width: 1.6; }
+.city.is-on text { fill: var(--ink); font-weight: 600; }
+
+/* Focus ring around Alexandria: attested sites are shown once zoomed in */
+.map__place-ring {
+  fill: none; stroke: var(--ox); stroke-width: 1;
+  stroke-dasharray: 3 4; opacity: .55;
+  pointer-events: none; vector-effect: non-scaling-stroke;
+  transition: opacity .4s;
+}
+.map.is-zoomed .map__place-ring { opacity: 0; }
+
+/* Attested places (harbours, quarters, monuments) — ink marks, never the
+   fictional reach wash. Hidden at the overview zoom to avoid label collisions. */
+.place { opacity: 0; pointer-events: none; transition: opacity .35s var(--ease); }
+.map.is-zoomed .place { opacity: 1; }
+.place__mark { fill: var(--ink); stroke: var(--paper-3); stroke-width: 1; }
+.place--harbour .place__mark { fill: var(--paper-3); stroke: var(--ink); stroke-width: 1.4; }
+.place--quarter .place__mark { fill: var(--ox); stroke: var(--paper-3); }
+.place--island .place__mark { fill: var(--paper-3); stroke: var(--ox); stroke-width: 1.4; }
+.place text {
+  font-family: var(--sans); font-size: 13px; font-weight: 500;
+  fill: var(--ink-2); paint-order: stroke fill;
+  stroke: rgba(250, 246, 236, .9); stroke-width: 3px;
+}
+.place--major text { font-size: 15px; font-weight: 600; fill: var(--ink); }
+.map__places-title {
+  font-family: var(--serif); font-style: italic; font-size: 15px;
+  fill: rgba(31, 26, 21, .72); pointer-events: none;
+}
+
+/* Pulse at Alexandria (ripple = your thread reached the sea) */
+.map__ripple circle { fill: none; stroke: var(--ox); stroke-width: 1; opacity: 0; pointer-events: none; }
+.map__ripple.is-on .map-pulse { animation: mapPulse 2.6s ease-out infinite; }
+.map__ripple.is-on .map-pulse--b { animation-delay: 1.3s; }
+@keyframes mapPulse { 0% { opacity: .6; r: 8; } 100% { opacity: 0; r: 24; } }
+
+/* Compass, scale bar and credit (SVG units) */
+.map__compass text { font-family: var(--serif); font-size: 20px; fill: var(--ink); }
+.map__scale path { fill: none; stroke: var(--ink); stroke-width: 1; }
+.map__scale text { font-family: var(--sans); font-size: 13px; fill: rgba(31, 26, 21, .75); }
+.map__credit { font-family: var(--sans); font-size: 12px; fill: rgba(31, 26, 21, .58); }
+
+/* ---------- Small screens: larger SVG type, fewer minor cities ---------- */
+@media (max-width: 720px) {
+  .map-panel { position: static; }
+  .map-figure { max-width: 680px; }
+  .map-panel__hint { min-height: 0; }
+  .map-panel__head { padding: 11px 12px 10px; }
+  .map-panel__year { font-size: 26px; }
+  .map-btn { width: 36px; height: 36px; }
+  .map-panel__foot { padding: 11px 12px 12px; }
+  .city--minor { display: none; }
+  .city text { font-size: 21px; stroke-width: 3.4px; }
+  .city--major text { font-size: 22px; }
+  .city--lead text { font-size: 26px; }
+  .realm-label--lg { font-size: 30px; letter-spacing: .13em; }
+  .realm-label--sm { font-size: 19px; }
+  .map__sea-name--lg { font-size: 32px; letter-spacing: .32em; }
+  .map__sea-name--sm { font-size: 20px; letter-spacing: .26em; }
+  .map__island-name, .map__river-name { font-size: 19px; }
+  .place text { font-size: 18px; stroke-width: 3.4px; }
+  .place--major text { font-size: 20px; }
+  .map__places-title { font-size: 19px; }
+  .map__compass text { font-size: 24px; }
+  .map__scale text { font-size: 18px; }
+  .map__credit { font-size: 15px; }
+}
+
+/* ---------- Reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .region, .route, .map__realm, .place, .map__place-ring { transition: none !important; }
+  .route.is-on, .map__ripple.is-on .map-pulse { animation: none !important; }
+  .map__ripple.is-on .map-pulse { opacity: .45; }
+}
+
+/* Attested places list under the map figure */
+.map-panel__places { margin-top: 8px; font-size: 11px; line-height: 1.55; color: var(--ink-2); }
+.map-panel__places strong { font-weight: 600; color: var(--ink); }

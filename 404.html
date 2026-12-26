@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Chapter not found — WHAT IF?</title>
+    <meta name="description" content="WHAT IF? is an interactive history journal. Step into a real turning point, make a decision and watch the centuries bend around it.">
+    <meta name="theme-color" content="#f2ead9">
+    <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+    <link rel="preload" href="assets/fonts/cormorantgaramond-normal-500.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="assets/fonts/inter-normal-400.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="assets/css/fonts.css?v=1798210776">
+    <link rel="stylesheet" href="assets/css/whatif.css?v=1798264840">
+        <script>document.documentElement.classList.add('js');</script>
+</head>
+<body class="page-404">
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-head" id="siteHead">
+    <div class="site-head__inner">
+        <a class="brand" href="index.html" aria-label="WHAT IF? home">
+            <span class="brand__word">WHAT IF<span class="brand__q">?</span></span>
+            <span class="brand__sub">An interactive history journal</span>
+        </a>
+        <nav class="site-nav" aria-label="Main">
+            <a href="index.html#chapters" aria-current="page">Chapters</a>
+            <a href="index.html#method">Method</a>
+            <a href="credits.html">Sources &amp; credits</a>
+        </nav>
+        <a class="site-head__cta" href="scenario.html">Enter Chapter I</a>
+    </div>
+</header>
+    <main id="main" class="page">
+        <div class="wrap page__wrap page__wrap--center">
+            <p class="kicker">Not yet written</p>
+            <h1 class="page__title">This chapter is still<br><em>in the scriptorium.</em></h1>
+            <p class="page__lede">The thread you asked for does not exist yet. Chapter I — The Library That Never Burned — is ready to read.</p>
+            <p class="page__back"><a class="btn btn--ink" href="scenario.html"><span>Enter Chapter I</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a></p>
+        </div>
+    </main>
+    <footer class="site-foot">
+    <div class="site-foot__inner">
+        <div class="site-foot__brand">
+            <p class="site-foot__word">WHAT IF<span>?</span></p>
+            <p class="site-foot__line">History gave you one line. Here you can pull another.</p>
+        </div>
+        <div class="site-foot__cols">
+            <nav class="site-foot__nav" aria-label="Footer">
+                <p class="site-foot__h">Read</p>
+                <a href="index.html#chapters">All chapters</a>
+                <a href="scenario.html">Chapter I — The Library That Never Burned</a>
+                <a href="index.html#method">How a chapter works</a>
+            </nav>
+            <div class="site-foot__col">
+                <p class="site-foot__h">About</p>
+                <a href="credits.html">Sources, images and licences</a>
+                <p class="site-foot__note">Every scene carries its own history notes and sources. Images are public-domain artworks, maps and objects. Nothing here is made with AI images, paid services or trackers.</p>
+            </div>
+        </div>
+    </div>
+    <div class="site-foot__fine">
+        <p>Built with PHP, hand-written SVG, CSS and plain JavaScript. Sound and voice narration are made in your browser and start only when you ask.</p>
+        <p class="site-foot__end"><a href="#main">Back to top</a> <span aria-hidden="true">·</span> &copy; 2026 WHAT IF?</p>
+    </div>
+</footer>
+
+<!-- ============ SOUND DOCK ============ -->
+<div class="sound" id="soundDock">
+    <button type="button" class="sound__toggle" id="soundToggle" aria-pressed="false" aria-label="Turn sound on">
+        <span class="sound__ic sound__ic--off" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9.5h3.4L12 5.5v13l-4.6-4H4z"/><path d="M16 9.5l4.6 5M20.6 9.5l-4.6 5"/></svg></span>
+        <span class="sound__ic sound__ic--on" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9.5h3.4L12 5.5v13l-4.6-4H4z"/><path d="M15.4 9a4.2 4.2 0 0 1 0 6M18 6.6a7.6 7.6 0 0 1 0 10.8"/></svg></span>
+        <span class="sound__label" id="soundLabel">Sound off</span>
+    </button>
+    <button type="button" class="sound__mixbtn" id="soundMix" aria-expanded="false" aria-controls="soundPanel" aria-label="Sound settings" title="Sound settings">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h10M18 7h2M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="16" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg>    </button>
+    <div class="sound__panel" id="soundPanel" hidden>
+        <p class="sound__head">Sound</p>
+        <label class="sound__slider">
+            <span>Music</span>
+            <input type="range" id="sndMusic" min="0" max="100" step="1" value="50">
+            <output for="sndMusic" id="sndMusicOut">50</output>
+        </label>
+        <label class="sound__slider">
+            <span>Ambience &amp; effects</span>
+            <input type="range" id="sndSfx" min="0" max="100" step="1" value="65">
+            <output for="sndSfx" id="sndSfxOut">65</output>
+        </label>
+        <button type="button" class="sound__mute" id="soundMute">Mute all sound</button>
+        <p class="sound__note">Music, ambience and effects are generated live in your browser. Nothing plays until you turn sound on. Music softens while narration speaks.</p>
+    </div>
+</div>
+
+<script src="assets/js/sound.js?v=1798265142" defer></script>
+</body>
+</html>
