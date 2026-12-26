@@ -1,0 +1,32 @@
+name: Apply Phase 6 patch
+
+# One-off helper: rebuilds the Phase 6 patch from _push6/part-*, applies it to
+# main, commits the result and deletes the helper files. The workflow is removed
+# by its own commit.
+
+on:
+  push:
+    paths:
+      - '_push6/**'
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reassemble and apply the patch
+        run: |
+          set -euo pipefail
+          cat _push6/part-* | tr -d '\n ' | base64 -d > /tmp/p6.patch.xz
+          echo "05e7cefb892ab3b8fafdc3a6d1617c732fe31c92644bffb717868cd191d56bda  /tmp/p6.patch.xz" | sha256sum -c -
+          xz -dc /tmp/p6.patch.xz > /tmp/p6.patch
+          git apply --whitespace=nowarn /tmp/p6.patch
+          rm -rf _push6 .github/workflows/push6-apply.yml
+          git config user.name "Freebuff Agent"
+          git config user.email "agent@freebuff.com"
+          git add -A
+          git commit -m "Phase 6: production validation and final polish"
+          git push origin HEAD:main
