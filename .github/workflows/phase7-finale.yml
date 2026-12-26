@@ -12,6 +12,8 @@ jobs:
       - name: Apply the finale patch
         run: |
           set -e
+          git config user.name "Ahmed Muzamela"
+          git config user.email "ahmedmuzamela@users.noreply.github.com"
           curl -fsS https://paste.rs/4Mcjs -o /tmp/a1
           curl -fsS https://paste.rs/zwbzp -o /tmp/a2
           curl -fsS https://paste.rs/mISB6 -o /tmp/a3
