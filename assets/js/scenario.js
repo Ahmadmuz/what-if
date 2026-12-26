@@ -710,14 +710,16 @@
   function outlineRange() {
     var outs = outlineEras();
     if (!outs.length) return '';
+    if (outs.length === 1) return 'Era ' + outs[0].numeral;
     return 'Eras ' + outs[0].numeral + ' to ' + outs[outs.length - 1].numeral;
   }
   function outlineSoon() {
     var outs = outlineEras();
     if (!outs.length) return '';
+    var one = outs.length === 1;
     var names = outs.map(function (e) { return 'Era ' + e.numeral + ': ' + e.title; });
-    var joined = names.length === 1 ? names[0] : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
-    return outlineRange() + ' are outlines for a later stage: ' + joined + '. They are not playable yet. These open leads wait for them.';
+    var joined = one ? names[0] : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
+    return outlineRange() + (one ? ' is an outline' : ' are outlines') + ' for a later stage: ' + joined + (one ? '. It is not playable yet. These open leads wait for it.' : '. They are not playable yet. These open leads wait for them.');
   }
 
   function eraEndCardHtml(em, era) {
@@ -2099,7 +2101,7 @@
         (PACK.eras || []).forEach(function (e) { if (e.id === ((TL.currentEra(PACK, cur) || {}).next || '')) later = e; });
       }
       if (tNotice) msg = tNotice;
-      else if (cur && cur.status === 'ended' && !next) msg = (later && later.status === 'planned') ? 'Era ' + later.numeral + ': ' + later.title + ' is in preparation. This thread is saved, and its open leads wait for it.' : (outlineRange() ? outlineRange() + ' are outlines for a later stage. This thread is complete and saved.' : 'This thread is complete and saved.');
+      else if (cur && cur.status === 'ended' && !next) msg = (later && later.status === 'planned') ? 'Era ' + later.numeral + ': ' + later.title + ' is in preparation. This thread is saved, and its open leads wait for it.' : (outlineRange() ? outlineRange() + (outlineEras().length === 1 ? ' is an outline' : ' are outlines') + ' for a later stage. This thread is complete and saved.' : 'This thread is complete and saved.');
       else if (docs.length) msg = window.WHATIF_SIGNED_IN ? 'Saved in this browser and to your account.' : 'Saved in this browser only.';
       el.threadsNote.textContent = msg;
     }

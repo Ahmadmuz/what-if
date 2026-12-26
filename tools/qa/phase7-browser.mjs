@@ -58,8 +58,8 @@ try {
   })));
   check('era ruler shows 6 eras', era.length === 6, era.map(e => e.num).join(','));
   check('era I is current and live', era[0].current && era[0].state === 'Live');
-  check('eras I to IV are live', era[0].state === 'Live' && era[1].state === 'Live' && era[2].state === 'Live' && era[3].state === 'Live', era.map(e => e.num + ':' + e.state).join(' | '));
-  check('eras V and VI are outlined for a later phase', era.slice(4).every(e => e.state === 'Outlined for a later phase'));
+  check('eras I to V are live', era.slice(0, 5).every(e => e.state === 'Live'), era.map(e => e.num + ':' + e.state).join(' | '));
+  check('era VI is outlined for a later phase', era.slice(5).every(e => e.state === 'Outlined for a later phase'));
   const eraIText = await page.locator('#eraRuler .era').first().innerText();
   check('era I shows its span 48 BC to 400 AD', /48 BC\s*–\s*400 AD/.test(eraIText), eraIText.replace(/\n/g, ' | '));
 
@@ -397,6 +397,45 @@ try {
   check('the Era IV end card lists the open leads from the thread', card4.open.length === 2 && card4.open.some(x => /steam engine/i.test(x)) && card4.open.some(x => /who will write that list/i.test(x)), card4.open.join(' | '));
   check('the Era IV end card ends with a next, you will see line tied to a carried lead', /^Next, you will see/.test(card4.next) && /Open lead/.test(card4.pull) && /steam engine/i.test(card4.pull), card4.next);
   check('the thread carries two new leads out of Era IV', Object.values(card4.t.leads).filter(l => l.status === 'open' && l.openedEra === 'era-4').length === 2, JSON.stringify(Object.values(card4.t.leads).filter(l => l.status === 'open').map(l => l.id)));
+  /* Closing the Era IV card moves straight into Era V, led by the carried leads. */
+  await e.page.locator('[data-era-ack]').click(); await idle(e.page);
+  const into5 = await e.page.evaluate(() => ({
+    title: document.getElementById('storyTitle').textContent,
+    t: window.WhatifGame.thread(),
+    leads: Object.values(window.WhatifGame.thread().leads || {}).map(l => l.id + ':' + l.status + ':' + l.openedEra)
+  }));
+  check('closing Era IV moves into Era V on the carried lead steam-road', into5.t.status === 'playing' && into5.t.eraId === 'era-5' && into5.t.sceneId === 'e5-road' && /Engine on the Quay/.test(into5.title), into5.title + ' / ' + into5.t.sceneId);
+  check('both Era IV leads arrive open at the Era V opening', into5.leads.includes('steam-road:open:era-4') && into5.leads.includes('school-charter:open:era-4'), into5.leads.join(' | '));
+  await e.page.locator('.choice[data-era-pos="0"]').click(); await idle(e.page);
+  const afterRoad = await e.page.evaluate(() => ({ title: document.getElementById('storyTitle').textContent, t: window.WhatifGame.thread() }));
+  check('answering steam-road opens the next carried lead: The List of Names', afterRoad.title === 'The List of Names' && afterRoad.t.sceneId === 'e5-list', afterRoad.title);
+  check('steam-road is resolved in Era V with an outcome', afterRoad.t.leads['steam-road'].status === 'resolved' && afterRoad.t.leads['steam-road'].resolvedEra === 'era-5' && afterRoad.t.leads['steam-road'].outcome.length > 20);
+  await e.page.locator('.choice[data-era-pos="0"]').click(); await idle(e.page);
+  const afterList = await e.page.evaluate(() => ({ title: document.getElementById('storyTitle').textContent, t: window.WhatifGame.thread() }));
+  check('school-charter is resolved in Era V and the story goes on to The Wire to the Harbour', afterList.t.leads['school-charter'].status === 'resolved' && afterList.t.sceneId === 'e5-wire' && /Wire to the Harbour/.test(afterList.title), afterList.t.sceneId);
+  /* Play the rest of Era V, first option each time. */
+  guard = 0;
+  while (guard++ < 50) {
+    const title = await e.page.evaluate(() => document.getElementById('storyTitle').textContent);
+    if (title === 'The Ledger of Wires and Networks') break;
+    const skipBtn = e.page.locator('.era-skip');
+    if (await skipBtn.count()) await skipBtn.click();
+    else await e.page.locator('.choice[data-era-pos="0"]').click();
+    await idle(e.page);
+  }
+  const card5 = await e.page.evaluate(() => ({
+    title: document.getElementById('storyTitle').textContent,
+    open: [...document.querySelectorAll('.era-end__leads .era-end__list li b')].map(b => b.textContent),
+    next: document.querySelector('.era-end__next')?.textContent || '',
+    pull: document.querySelector('.era-end__pull')?.textContent || '',
+    ack: !!document.querySelector('[data-era-ack]'),
+    chapter: document.getElementById('storyChapter').textContent,
+    t: window.WhatifGame.thread()
+  }));
+  check('a full Era V run reaches its end card', card5.title === 'The Ledger of Wires and Networks' && card5.ack && /Era V/.test(card5.chapter), card5.title + ' / ' + card5.chapter);
+  check('the Era V end card lists the open leads from the thread', card5.open.length === 2 && card5.open.some(x => /machine .*remembers|machine now writes/i.test(x)) && card5.open.some(x => /open ledger/i.test(x) || /keep it true/i.test(x)), card5.open.join(' | '));
+  check('the Era V end card ends with a next, you will see line tied to a carried lead', /^Next, you will see/.test(card5.next) && /Open lead/.test(card5.pull) && /what it keeps/i.test(card5.pull), card5.next);
+  check('the thread carries two new leads out of Era V', Object.values(card5.t.leads).filter(l => l.status === 'open' && l.openedEra === 'era-5').length === 2, JSON.stringify(Object.values(card5.t.leads).filter(l => l.status === 'open').map(l => l.id)));
   await e.page.locator('[data-era-ack]').click(); await idle(e.page);
   const over = await e.page.evaluate(() => ({
     t: window.WhatifGame.thread(), contHidden: document.getElementById('threadContinue').hidden,
@@ -405,15 +444,15 @@ try {
     open: [...document.querySelectorAll('.era-end__leads .era-end__list li b')].map(b => b.textContent),
     nextBtn: !!document.querySelector('[data-era-next]')
   }));
-  check('closing Era IV ends the thread without a chapter ending', over.t.status === 'ended' && over.t.endingId === null && over.t.eraId === 'era-4');
-  check('the Era IV end card stays on screen after closing, with both open leads', over.stillCard && /^Next, you will see/.test(over.next) && over.open.length === 2);
-  check('the end card names Eras V and VI as outlines, not playable, and offers no Continue', /Eras V to VI/.test(over.soon) && /outlines/i.test(over.soon) && /not playable yet/i.test(over.soon) && /Modern World/.test(over.soon) && /Distant Future/.test(over.soon) && over.contHidden === true && over.nextBtn === false, over.soon + ' / ' + over.contHidden);
-  check('thread note points to Eras V and VI as outlines', /V to VI/.test(over.note) && /outlines/i.test(over.note), over.note);
+  check('closing Era V ends the thread without a chapter ending', over.t.status === 'ended' && over.t.endingId === null && over.t.eraId === 'era-5');
+  check('the Era V end card stays on screen after closing, with both open leads', over.stillCard && /^Next, you will see/.test(over.next) && over.open.length === 2);
+  check('the end card names Era VI as an outline, not playable, and offers no Continue', /Era VI is an outline/.test(over.soon) && /outline/i.test(over.soon) && /not playable yet/i.test(over.soon) && /Distant Future/.test(over.soon) && !/Eras /.test(over.soon) && over.contHidden === true && over.nextBtn === false, over.soon + ' / ' + over.contHidden);
+  check('thread note points to Era VI as an outline', /Era VI is an outline/.test(over.note), over.note);
   await e.page.reload({ waitUntil: 'load' });
   await e.page.waitForFunction(() => window.WhatifGame && window.WhatifTimeline);
   await e.page.waitForTimeout(250);
   const back = await e.page.evaluate(() => ({ title: document.getElementById('storyTitle').textContent, card: !!document.querySelector('.era-end'), open: document.querySelectorAll('.era-end__leads .era-end__list li').length, t: window.WhatifGame.thread() }));
-  check('reload keeps the thread on the Era IV end card', back.card && back.title === 'The Ledger of Steam and Print' && back.t.status === 'ended' && back.t.endingId === null && back.open === 2, back.title);
+  check('reload keeps the thread on the Era V end card', back.card && back.title === 'The Ledger of Wires and Networks' && back.t.status === 'ended' && back.t.endingId === null && back.open === 2, back.title);
   check('era flow: no console or page errors', e.errors.length === 0, e.errors.slice(0, 3).join(' | '));
   await e.ctx.close();
 

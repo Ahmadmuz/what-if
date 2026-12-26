@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-labelledby="lpT lpD">
+  <title id="lpT">The city of lamps</title>
+  <desc id="lpD">Diagram of a small power station with a dynamo beside a street of lamp posts, with wires running from the station to each lamp.</desc>
+  <rect width="960" height="600" fill="#f2ead9"/>
+  <g fill="none" stroke="#1f1a15" stroke-width="2">
+    <rect x="40" y="70" width="880" height="460"/>
+    <path d="M110 470V300h170v170M110 340h170M150 300v-50h90v50"/>
+    <circle cx="195" cy="250" r="26"/>
+    <path d="M195 224v-24M169 250h-18M221 250h18" stroke-width="1.6"/>
+    <path d="M280 340h90M370 340v-120M370 210h380"/>
+    <path d="M430 220v220M560 220v220M690 220v250" stroke-width="1.6"/>
+    <path d="M410 440h40M540 440h40M670 470h40"/>
+    <path d="M430 210v-16M560 210v-16M690 210v-16"/>
+  </g>
+  <g fill="none" stroke="#8e2f1d" stroke-width="2.2">
+    <path d="M414 194h32l-8-16h-16zM544 194h32l-8-16h-16zM674 178h32l-8-16h-16z"/>
+    <path d="M410 190l-10-8M450 190l10-8M540 190l-10-8M580 190l10-8M670 174l-10-8M710 174l10-8"/>
+  </g>
+  <g font-family="Georgia, 'Times New Roman', serif" fill="#1f1a15">
+    <text x="80" y="44" font-size="24" font-style="italic">The city of lamps</text>
+    <text x="195" y="500" font-size="13" text-anchor="middle" fill="#5b5247">dynamo and engine</text>
+    <text x="580" y="500" font-size="13" text-anchor="middle" fill="#5b5247">the street, after dark</text>
+    <text x="800" y="360" font-size="13" text-anchor="middle" fill="#5b5247">who owns</text>
+    <text x="800" y="382" font-size="13" text-anchor="middle" fill="#5b5247">the wire?</text>
+    <text x="60" y="566" font-size="12" fill="#5b5247" letter-spacing="1">WHAT IF? DIAGRAM · FICTION</text>
+  </g>
+</svg>

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-labelledby="nwT nwD">
+  <title id="nwT">The open network</title>
+  <desc id="nwD">Diagram of the school at the centre of a network: lines run out to district schools, a phone, a computer and an open book, with copies moving in both directions.</desc>
+  <rect width="960" height="600" fill="#f2ead9"/>
+  <g fill="none" stroke="#1f1a15" stroke-width="2">
+    <rect x="40" y="70" width="880" height="460"/>
+    <rect x="390" y="250" width="180" height="110"/>
+    <path d="M390 280h180M390 320h180M470 250v110" stroke-width="1.2"/>
+    <path d="M480 250V180M480 360v60M390 290L230 210M390 320H230M570 290l160-80M570 320h160"/>
+    <rect x="140" y="170" width="110" height="80"/>
+    <rect x="140" y="280" width="110" height="80"/>
+    <rect x="710" y="170" width="110" height="80"/>
+    <rect x="710" y="280" width="110" height="80"/>
+    <path d="M160 200h70M160 220h40M160 310h70M160 330h40M730 200h70M730 220h40M730 310h70M730 330h40" stroke-width="1.2"/>
+    <rect x="430" y="420" width="100" height="60"/>
+    <path d="M445 440h70M445 458h50" stroke-width="1.2"/>
+  </g>
+  <g fill="none" stroke="#8e2f1d" stroke-width="2.2">
+    <path d="M240 320h60M300 320l-14-9M300 320l-14 9"/>
+    <path d="M640 320h60M700 320l-14-9M700 320l-14 9"/>
+    <path d="M480 400v14M480 414l-9-12M480 414l9-12"/>
+  </g>
+  <g font-family="Georgia, 'Times New Roman', serif" fill="#1f1a15">
+    <text x="80" y="44" font-size="24" font-style="italic">The open network</text>
+    <text x="480" y="310" font-size="14" text-anchor="middle">the school</text>
+    <text x="195" y="410" font-size="13" text-anchor="middle" fill="#5b5247">district schools</text>
+    <text x="765" y="410" font-size="13" text-anchor="middle" fill="#5b5247">homes and offices</text>
+    <text x="480" y="510" font-size="13" text-anchor="middle" fill="#5b5247">in a second, out of the city</text>
+    <text x="60" y="566" font-size="12" fill="#5b5247" letter-spacing="1">WHAT IF? DIAGRAM · FICTION</text>
+  </g>
+</svg>

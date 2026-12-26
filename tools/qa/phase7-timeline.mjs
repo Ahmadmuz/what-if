@@ -31,8 +31,8 @@ function check(name, ok, detail) {
 check('pack slug', PACK.slug === 'alexandria');
 check('six eras', PACK.eras.length === 6);
 check('era I live', PACK.eras[0].status === 'live');
-check('eras I to IV live', PACK.eras[0].status === 'live' && PACK.eras[1].status === 'live' && PACK.eras[2].status === 'live' && PACK.eras[3].status === 'live');
-check('eras V and VI outlines', PACK.eras.slice(4).every(e => e.status === 'outline' && e.outline));
+check('eras I to V live', PACK.eras.slice(0, 5).every(e => e.status === 'live'));
+check('era VI outline', PACK.eras.slice(5).every(e => e.status === 'outline' && e.outline));
 check('four chapter scenes', PACK.scenes.filter(s => s.chapter).length === 4);
 check('all chapter scenes are turning points', PACK.scenes.filter(s => s.chapter).every(s => s.kind === 'turning'));
 check('pack has 5 endings', PACK.endings.length === 5);
@@ -193,12 +193,13 @@ check('a save over 64 KB is refused', TL.parse(FIX, 'x'.repeat(65537)) === null)
 check('two threads stay independent', a2.sceneId !== b2.sceneId && a2.id !== b2.id);
 check('new ids are valid and unique', TL.validId(TL.newId()) && TL.newId() !== TL.newId());
 
-/* ---------- Real content: Eras I to IV are live, Era V waits as an outline ---------- */
+/* ---------- Real content: Eras I to V are live, Era VI waits as an outline ---------- */
 check('real pack has Era II scenes now', TL.scenesOfEra(PACK, 'era-2').length >= 18, String(TL.scenesOfEra(PACK, 'era-2').length));
 check('real pack has Era III scenes now', TL.scenesOfEra(PACK, 'era-3').length >= 18, String(TL.scenesOfEra(PACK, 'era-3').length));
 check('real pack has Era IV scenes now', TL.scenesOfEra(PACK, 'era-4').length >= 18, String(TL.scenesOfEra(PACK, 'era-4').length));
-check('real pack has no Era V scenes yet', TL.scenesOfEra(PACK, 'era-5').length === 0);
-check('the last live era is era-4 and nextEra after it is null', PACK.eras.filter(e => e.status === 'live').slice(-1)[0].id === 'era-4' && TL.nextEra(PACK, { eraId: 'era-4' }) === null);
+check('real pack has Era V scenes now', TL.scenesOfEra(PACK, 'era-5').length >= 18, String(TL.scenesOfEra(PACK, 'era-5').length));
+check('real pack has no Era VI scenes yet', TL.scenesOfEra(PACK, 'era-6').length === 0);
+check('the last live era is era-5 and nextEra after it is null', PACK.eras.filter(e => e.status === 'live').slice(-1)[0].id === 'era-5' && TL.nextEra(PACK, { eraId: 'era-5' }) === null);
 check('nextEra from a fresh Chapter I thread names era-2 and does not enter it', TL.nextEra(PACK, t0) && TL.nextEra(PACK, t0).id === 'era-2' && t0.eraId === 'era-1');
 
 console.log(`Phase 7 timeline engine: ${pass} passed, ${fail} failed.`);

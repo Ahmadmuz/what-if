@@ -288,7 +288,7 @@ function whatif_thread_clean(mixed $raw): ?array
 
     $facts = [];
     $rawFacts = $raw['facts'] ?? [];
-    if (!is_array($rawFacts) || count($rawFacts) > 256) {
+    if (!is_array($rawFacts) || count($rawFacts) > 320) {
         return null;
     }
     foreach ($rawFacts as $k => $v) {

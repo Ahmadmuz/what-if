@@ -3,9 +3,9 @@
  * WHAT IF? — The Living History Project: era registry and shared vocabulary.
  *
  * One record per historical era. Era I is live: its opening is Chapter I, the
- * four existing decisions in data/scenarios.php (see legacy.php). Eras II, III
- * and IV are live and authored as era-2.php, era-3.php and era-4.php inside
- * data/timeline/alexandria/ (Stage 5). Eras V and VI are designed outlines only,
+ * four existing decisions in data/scenarios.php (see legacy.php). Eras II to V
+ * are live and authored as era-2.php to era-5.php inside
+ * data/timeline/alexandria/ (Stage 5). Era VI is a designed outline only,
  * not playable yet.
  *
  * A new era needs a new data file and one row here. The engine, the API and
@@ -250,10 +250,66 @@ return [
         'e4.bulaq_handed'         => 'Era IV: the school’s books and teachers went to the ruler’s new schools.',
         'e4.bulaq_branch'         => 'Era IV: the old school stayed open and added an evening branch.',
         'e4.bulaq_printers'       => 'Era IV: the school’s printers worked the new press at Bulaq.',
+
+        /* Era V authored scenes (era-5.php, an invented modern world). Each fact is set or read later. */
+        'e5.road_rail'            => 'Era V: a rail line was laid from the quay to the canal by the school’s engineers.',
+        'e5.road_company'         => 'Era V: a shippers’ company owned the engine and the school held shares.',
+        'e5.road_public'          => 'Era V: the engine and the road were run as public works of the city.',
+        'e5.list_exam'            => 'Era V: the schoolmasters wrote the school list by examination.',
+        'e5.list_office'          => 'Era V: the schools office wrote the school list by district roll.',
+        'e5.list_guild'           => 'Era V: the guilds wrote the school list by workshop and trade.',
+        'e5.wire_harbour'         => 'Era V: the first telegraph wire ran from the harbour office to the custom quay.',
+        'e5.wire_school'          => 'Era V: the school taught operators to read and send the telegraph code.',
+        'e5.wire_leased'          => 'Era V: the school leased its telegraph wire to a message company.',
+        'e5.canal_locks'          => 'Era V: the school opened a school of locks and engines at the canal.',
+        'e5.canal_office'         => 'Era V: the school’s clerks kept the canal freight ledger.',
+        'e5.canal_maps'           => 'Era V: the school sold its survey maps to the canal company and stayed out.',
+        'e5.freight_open'         => 'Era V: the canal freight rates were printed and posted on every quay.',
+        'e5.freight_share'        => 'Era V: the canal freight ledger was shared with the shippers’ guild.',
+        'e5.freight_pool'         => 'Era V: the canal dues were pooled with the city’s water fund.',
+        'e5.lamp_school'          => 'Era V: the school built the dynamo for the city’s first electric lamps and trained the wiremen.',
+        'e5.lamp_firm'            => 'Era V: a private company built the power station and the school bought shares.',
+        'e5.lamp_civic'           => 'Era V: the harbour board ran the power station for the city.',
+        'e5.power_public'         => 'Era V: the city bought the station and set one flat charge per household.',
+        'e5.power_coop'           => 'Era V: a coop of households and workshops owned the station.',
+        'e5.power_sold'           => 'Era V: the school sold its holding in the station to a larger firm.',
+        'e5.poly_lab'             => 'Era V: the school built its electrical and engine laboratories.',
+        'e5.poly_evening'         => 'Era V: the school opened an evening school for people who work by day.',
+        'e5.poly_open'            => 'Era V: the school opened its library and lecture hall to the whole city.',
+        'e5.war_open'             => 'Era V: the school opened its benches to the children of the blockaded coast.',
+        'e5.war_labs'             => 'Era V: the school lent its laboratories to the war office for signal research.',
+        'e5.war_hostel'           => 'Era V: the polytechnic hall became a school for teachers from the coast.',
+        'e5.families_school'      => 'Era V: the coast’s children joined the school’s own classes.',
+        'e5.families_league'      => 'Era V: the teachers’ league ran a camp school with the school’s funds and rooms.',
+        'e5.families_city'        => 'Era V: the coast’s children entered the city’s free school lists.',
+        'e5.charter_free'         => 'Era V: the charter gave every district a free public school with the school’s examiners.',
+        'e5.charter_work'         => 'Era V: the charter joined the district schools to the workshops and the guilds’ list.',
+        'e5.charter_fed'          => 'Era V: the school became the city’s civic polytechnic with one public examination.',
+        'e5.map_school'           => 'Era V: the school wrote one printed course for every district.',
+        'e5.map_exam'             => 'Era V: one public examination set the standard for every district.',
+        'e5.map_local'            => 'Era V: each district wrote its own course with the school’s help.',
+        'e5.machine_registry'     => 'Era V: the computer stood in the registrar’s office for student records.',
+        'e5.machine_lab'          => 'Era V: the computer went to the research lab.',
+        'e5.machine_city'         => 'Era V: the school shared one computer with the city’s offices.',
+        'e5.records_open'         => 'Era V: students could read their own record, with a reason for every note.',
+        'e5.records_private'      => 'Era V: the student pages were sealed for the student’s life.',
+        'e5.records_shared'       => 'Era V: the student records were shared with the city’s planning office.',
+        'e5.net_students'         => 'Era V: students copied the school catalogue onto the network.',
+        'e5.net_firm'             => 'Era V: a company scanned the school’s books for a fee.',
+        'e5.net_lab'              => 'Era V: the computer lab built an open archive, free to all.',
+        'e5.catalogue_check'      => 'Era V: every entry of the student catalogue was checked by a teacher.',
+        'e5.catalogue_open'       => 'Era V: any reader could add a note beside a book in the catalogue.',
+        'e5.catalogue_copy'       => 'Era V: a copy of the catalogue went to every district school.',
+        'e5.lectures_free'        => 'Era V: the open lectures were free to all, with the examination only in person.',
+        'e5.lectures_cert'        => 'Era V: a written record went to every student who finished an open lecture course.',
+        'e5.lectures_keep'        => 'Era V: the lecture rooms stayed open in the evening for the city.',
+        'e5.market_buy'           => 'Era V: the city bought the scanned books back and opened them to all.',
+        'e5.market_rent'          => 'Era V: readers paid a small subscription for the scanned books.',
+        'e5.market_close'         => 'Era V: the scans stayed in the company’s hands.',
     ],
 
-    /* Eras I to IV are live (Chapter I opens Era I). Eras V and VI are
-       outlines: names, span and themes only, as agreed with the lead. */
+    /* Eras I to V are live (Chapter I opens Era I). Era VI is an outline:
+       name, span and themes only, as agreed with the lead. */
     'eras' => [
         [
             'id' => 'era-1', 'numeral' => 'I', 'title' => 'The Ancient World',
@@ -281,9 +337,9 @@ return [
         ],
         [
             'id' => 'era-5', 'numeral' => 'V', 'title' => 'The Modern World',
-            'from' => 1850, 'to' => 2026, 'span' => '1850 – today', 'status' => 'outline',
-            'blurb' => 'Global powers, industrial and technological competition, new economic systems, modern institutions.',
-            'scenes' => [], 'next' => 'era-6', 'outline' => 'Designed outline. Not playable yet. Content is written after the owner sets the saga endings.',
+            'from' => 1850, 'to' => 2026, 'span' => '1850 – today', 'status' => 'live',
+            'blurb' => 'An invented modern world of institutions, knowledge and technology, with no real named countries: the engine on the quay, the wire, the city of lamps, the school in wartime, the right to learn, the thinking machine and the open network.',
+            'scenes' => [], 'next' => 'era-6',
         ],
         [
             'id' => 'era-6', 'numeral' => 'VI', 'title' => 'The Distant Future',

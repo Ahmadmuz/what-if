@@ -31,7 +31,7 @@ function ck(string $name, bool $ok, string $detail = ''): void
 /* ---------------- Image register ---------------- */
 $reg = whatif_image_register();
 ck('register has images', count($reg['images']) >= 13, (string) count($reg['images']));
-ck('register has 4 custom diagrams', count(array_filter($reg['images'], static fn($i) => !empty($i['sketch']))) === 4);
+ck('register has 10 custom diagrams', count(array_filter($reg['images'], static fn($i) => !empty($i['sketch']))) === 10, (string) count(array_filter($reg['images'], static fn($i) => !empty($i['sketch']))));
 foreach ($reg['images'] as $id => $img) {
     foreach (['file', 'w', 'h', 'alt', 'kind', 'title', 'maker', 'date', 'licence', 'source', 'credit', 'verified', 'rating'] as $k) {
         ck("register $id has $k", isset($img[$k]) && $img[$k] !== '', $k);
@@ -92,11 +92,11 @@ foreach ($scenario['endings'] as $e) {
 $meta = whatif_eras();
 $pack = whatif_timeline_pack();
 ck('6 eras', count($pack['eras']) === 6);
-ck('eras I to IV are live, V and VI outlined',
-    $pack['eras'][0]['status'] === 'live' && $pack['eras'][1]['status'] === 'live' && $pack['eras'][2]['status'] === 'live' && $pack['eras'][3]['status'] === 'live'
-    && empty($pack['eras'][2]['outline']) && empty($pack['eras'][3]['outline'])
-    && $pack['eras'][4]['status'] === 'outline' && $pack['eras'][5]['status'] === 'outline');
-ck('declared facts fit the server fact cap of 256', count($pack['facts']) <= 256, (string) count($pack['facts']));
+ck('eras I to V are live, VI outlined',
+    $pack['eras'][0]['status'] === 'live' && $pack['eras'][1]['status'] === 'live' && $pack['eras'][2]['status'] === 'live' && $pack['eras'][3]['status'] === 'live' && $pack['eras'][4]['status'] === 'live'
+    && empty($pack['eras'][2]['outline']) && empty($pack['eras'][3]['outline']) && empty($pack['eras'][4]['outline'])
+    && $pack['eras'][5]['status'] === 'outline' && !empty($pack['eras'][5]['outline']));
+ck('declared facts fit the server fact cap of 320', count($pack['facts']) <= 320, (string) count($pack['facts']));
 ck('era chain is complete', $pack['eras'][0]['next'] === 'era-2' && $pack['eras'][1]['next'] === 'era-3' && $pack['eras'][2]['next'] === 'era-4'
     && $pack['eras'][3]['next'] === 'era-5' && $pack['eras'][4]['next'] === 'era-6' && $pack['eras'][5]['next'] === null);
 ck('era VI outline names no real country', !preg_match('/\b(China|India|America|Russia|Egypt|Greece|Italy|Turkey|Iran|Europe)\b/', (string) $pack['eras'][5]['outline'] . $pack['eras'][5]['blurb']));

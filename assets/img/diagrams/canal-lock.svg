@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-labelledby="clT clD">
+  <title id="clT">The canal at the isthmus</title>
+  <desc id="clD">Diagram of a canal lock seen from above: two gates, a ship inside the chamber, a rail line on the left bank and the sea on both ends.</desc>
+  <rect width="960" height="600" fill="#f2ead9"/>
+  <g fill="none" stroke="#1f1a15" stroke-width="2">
+    <rect x="40" y="70" width="880" height="460"/>
+    <path d="M40 250h880M40 350h880"/>
+    <path d="M330 250v100M630 250v100" stroke-width="3"/>
+    <path d="M330 250l28 100M630 250l-28 100" stroke="#8e2f1d" stroke-width="3"/>
+    <path d="M420 300h130v46H420z"/>
+    <path d="M440 300v-26h50v26M500 346v20h30v-20"/>
+    <path d="M120 380h180M120 380l18-10M120 380l18 10"/>
+    <path d="M760 380h180M940 380l-18-10M940 380l-18 10"/>
+    <path d="M120 410h130M250 410l-18-10M250 410l-18 10M160 410h210M370 410l-18-10M370 410l-18 10" stroke="#8e2f1d" stroke-width="1.6"/>
+  </g>
+  <g fill="none" stroke="#1f1a15" stroke-width="1.4">
+    <path d="M60 520h180M60 536h180M60 520v16M100 520v16M140 520v16M180 520v16M220 520v16"/>
+  </g>
+  <g font-family="Georgia, 'Times New Roman', serif" fill="#1f1a15">
+    <text x="80" y="44" font-size="24" font-style="italic">The canal at the isthmus</text>
+    <text x="480" y="210" font-size="15" text-anchor="middle" fill="#5b5247">lock chamber</text>
+    <text x="480" y="292" font-size="14" text-anchor="middle">steamer</text>
+    <text x="60" y="200" font-size="13" fill="#5b5247">sea</text>
+    <text x="900" y="200" font-size="13" text-anchor="end" fill="#5b5247">sea</text>
+    <text x="150" y="470" font-size="13" fill="#5b5247">rail from the quay</text>
+    <text x="620" y="470" font-size="13" fill="#5b5247">freight goes through</text>
+    <text x="60" y="566" font-size="12" fill="#5b5247" letter-spacing="1">WHAT IF? DIAGRAM · FICTION</text>
+  </g>
+</svg>
