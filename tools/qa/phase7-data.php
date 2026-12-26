@@ -142,6 +142,71 @@ ck('server refuses an unknown finale ending', whatif_thread_clean(array_merge($f
 ck('server refuses an unknown finale scene', whatif_thread_clean(array_merge($finDoc, ['sceneId' => 'fn-nope'])) === null);
 ck('server keeps the 64 KB save cap and the raised 360 fact cap', WHATIF_THREAD_MAX_BYTES === 65536 && count($pack['facts']) <= 360);
 
+/* ---------------- Pictures: files, variants, licences, sources, use ---------------- */
+$licenceOk = ['Public domain', 'CC0', 'CC BY 4.0', 'CC BY 3.0', 'CC BY 2.5', 'CC BY 2.0', 'CC BY-SA 4.0', 'CC BY-SA 3.0', 'CC BY-SA 2.0'];
+$realIds = [];
+foreach ($reg['images'] as $id => $img) {
+    if (!empty($img['sketch'])) { continue; }
+    $realIds[] = $id;
+    ck("picture $id has a licence name from the allowed list", in_array($img['licence'] ?? '', $licenceOk, true), (string) ($img['licence'] ?? ''));
+    ck("picture $id has a licence URL", (bool) preg_match('#^https://creativecommons\.org/#', (string) ($img['licence_url'] ?? '')), (string) ($img['licence_url'] ?? ''));
+    ck("picture $id has a source page URL", (bool) preg_match('#^https://#', (string) ($img['source'] ?? '')) && !str_contains((string) $img['source'], 'assets/'), (string) ($img['source'] ?? ''));
+    ck("picture $id has alt text that describes the picture", strlen(trim((string) ($img['alt'] ?? ''))) >= 20, (string) ($img['alt'] ?? ''));
+    ck("picture $id has a credit line", trim((string) ($img['credit'] ?? '')) !== '');
+    ck("picture $id has a note", trim((string) ($img['note'] ?? '')) !== '');
+    ck("picture $id is rated G or PG", in_array($img['rating'] ?? '', ['G', 'PG'], true));
+    ck("picture $id has a crop focus", (bool) preg_match('/^\d+% \d+%$/', (string) ($img['crop'] ?? '')), (string) ($img['crop'] ?? ''));
+    // Both variants for every bitmap that is wide enough for them.
+    $v = whatif_image_variants($img);
+    if ((int) $img['w'] > 480) {
+        ck("picture $id has its 480 variant file on disk", isset($v[480]) && is_file($root . '/' . $v[480]), $img['file']);
+    }
+    if ((int) $img['w'] > 960) {
+        ck("picture $id has its 960 variant file on disk", isset($v[960]) && is_file($root . '/' . $v[960]), $img['file']);
+        ck("picture $id has both variants below the size budget", isset($v[480], $v[960]) && filesize($root . '/' . $v[480]) <= 130 * 1024 && filesize($root . '/' . $v[960]) <= 300 * 1024, $img['file']);
+    }
+}
+$newReal = ['fin-reading-room', 'fin-reading-tables', 'fin-ledger-page', 'fin-compact-shelving', 'fin-waterworks', 'fin-abandoned-hall', 'fin-empty-classroom',
+    'e6-seed-vault', 'e6-radio-telescope', 'e6-server-hall', 'e6-fusion', 'e6-earth-orbit', 'e6-water-engine', 'e6-gene-lab', 'e6-solar-farm', 'e6-book-stacks',
+    'e5-suez', 'e5-telegraph', 'e5-beam-engine', 'e5-classroom', 'e5-eniac', 'e5-card-catalogue', 'e5-newspaper-press', 'e5-turbine-generator',
+    'e4-bulaq-book', 'e3-biruni-moon', 'e3-jazari-clock', 'e2-paper-quran'];
+ck('28 new real pictures are registered', count(array_intersect($newReal, $realIds)) === 28 && count($newReal) === 28, (string) count(array_intersect($newReal, $realIds)));
+ck('register now holds 41 real pictures and 19 project diagrams', count($realIds) === 41 && count($reg['images']) === 60, count($realIds) . ' + ' . (count($reg['images']) - count($realIds)));
+$usedIds = [];
+foreach ($pack['scenes'] as $sc) {
+    if (array_key_exists('plate', $sc) && $sc['plate'] !== '') {
+        if (!empty($sc['plate'])) { $usedIds[$sc['plate']] = true; }
+        ck("scene {$sc['id']} plate is in the register", isset($reg['images'][$sc['plate']]), (string) ($sc['plate'] ?? ''));
+    }
+    foreach ((array) ($sc['choices'] ?? []) as $c) {
+        if (array_key_exists('image', $c) && $c['image'] !== '') {
+            $usedIds[$c['image']] = true;
+            ck("choice {$c['id']} picture is in the register", isset($reg['images'][$c['image']]), (string) ($c['image'] ?? ''));
+        }
+    }
+}
+foreach ($newReal as $id) {
+    ck("new picture $id is used by a scene or a choice", isset($usedIds[$id]), $id);
+}
+/* Source pages: every real picture must point at a page that answers. */
+$mh = curl_multi_init();
+$handles = [];
+foreach ($reg['images'] as $id => $img) {
+    if (!empty($img['sketch'])) { continue; }
+    $ch = curl_init((string) $img['source']);
+    curl_setopt_array($ch, [CURLOPT_NOBODY => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_TIMEOUT => 12, CURLOPT_USERAGENT => 'WhatIfProject/1.0 (link check)', CURLOPT_RETURNTRANSFER => true]);
+    curl_multi_add_handle($mh, $ch);
+    $handles[$id] = $ch;
+}
+do { $status = curl_multi_exec($mh, $running); if ($running) { curl_multi_select($mh, 1.0); } } while ($running && $status === CURLM_OK);
+foreach ($handles as $id => $ch) {
+    $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    ck("source page for $id answers", $code === 200, (string) $code . ' ' . $reg['images'][$id]['source']);
+    curl_multi_remove_handle($mh, $ch);
+    curl_close($ch);
+}
+curl_multi_close($mh);
+
 $facts = array_keys($meta['facts']);
 $vars = array_keys($meta['vars']);
 ck('7 variables declared', count($vars) === 7, (string) count($vars));

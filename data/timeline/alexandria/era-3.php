@@ -86,7 +86,7 @@ return [
             'year' => '1010 AD', 'yearShort' => '1010 AD',
             'title' => 'The Book of Engines',
             'place' => 'Cairo, the booksellers’ street', 'realm' => 'Fatimid Egypt',
-            'mood' => 'node', 'plate' => 'diagram-hero-aeolipile',
+            'mood' => 'node', 'plate' => 'e3-jazari-clock',
             'condition' => ['lead' => 'lost-book'],
             'beats' => [
                 'Three library lists name the same book of machines and engines, written by a teacher from Alexandria. No library owns a copy.',
@@ -276,7 +276,7 @@ return [
             'year' => '1040 AD', 'yearShort' => '1040 AD',
             'title' => 'The Star Table',
             'place' => 'Cairo, the school roof', 'realm' => 'Fatimid Egypt',
-            'mood' => 'node', 'plate' => 'piri-reis-alexandria',
+            'mood' => 'node', 'plate' => 'e3-biruni-moon',
             'condition' => ['any' => [['fact' => 'e3.light_shown'], ['fact' => 'e3.light_tube']]],
             'beats' => [
                 'The sighting tube from the dark room is pointed at the night sky. A teacher finds that one star is not where the old table says it should be.',

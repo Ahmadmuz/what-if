@@ -118,7 +118,7 @@ return [
             'year' => '4026', 'yearShort' => '4026',
             'title' => 'The Morning After the Reading',
             'place' => 'Alexandria, the school hall', 'realm' => 'The city and the next two thousand years',
-            'mood' => 'node', 'plate' => 'diagram-open-ledger',
+            'mood' => 'node', 'plate' => 'fin-reading-room',
             'condition' => ['fact' => 'fn.route_good'],
             'beats' => [
                 'The reading ended at dawn. The lamps along the hall are still lit, and the wall of screens holds two thousand years of the school’s record.',
@@ -151,7 +151,7 @@ return [
                 [
                     'id' => 'fn-good-morning.readers', 'label' => 'Send a reader and a copy of the ledger to every district school',
                     'hint' => 'One trained reader and one full copy, in every quarter of the city.',
-                    'tag' => 'Knowledge', 'image' => 'diagram-list',
+                    'tag' => 'Knowledge', 'image' => 'fin-reading-tables',
                     'outcome' => 'A reader and a full copy of the ledger leave for each district school. The record leaves the hall and lives in every quarter, on shelves the school does not own.',
                     'echo' => 'A reader and a copy of the ledger go to every district school.',
                     'effects' => [
@@ -243,7 +243,7 @@ return [
             'year' => '4039', 'yearShort' => '4039',
             'title' => 'The Thread Goes On',
             'place' => 'Alexandria, the school hall', 'realm' => 'The city and the next two thousand years',
-            'mood' => 'node', 'plate' => 'diagram-stars',
+            'mood' => 'node', 'plate' => 'fin-ledger-page',
             'condition' => ['fact' => 'fn.route_good'],
             'beats' => [
                 'Thirteen years on, the district readers sit in the hall beside the keepers. The ledger is read as it is written, and the machine’s reasons are checked by people who were never keepers.',
@@ -342,7 +342,7 @@ return [
             'year' => '4026', 'yearShort' => '4026',
             'title' => 'What Was Kept',
             'place' => 'Alexandria, the school', 'realm' => 'The city and the next two thousand years',
-            'mood' => 'node', 'plate' => 'diagram-memory',
+            'mood' => 'node', 'plate' => 'fin-compact-shelving',
             'condition' => ['fact' => 'fn.route_middle'],
             'beats' => [
                 'The reading ended at dawn, and the city went back to its work. The school is open, the lamps are lit, and the machine still answers for the water and the rolls.',
@@ -404,7 +404,7 @@ return [
             'year' => '4035', 'yearShort' => '4035',
             'title' => 'What Was Lost',
             'place' => 'Alexandria, the school hall', 'realm' => 'The city and the next two thousand years',
-            'mood' => 'node', 'plate' => 'diagram-water',
+            'mood' => 'node', 'plate' => 'fin-waterworks',
             'condition' => ['fact' => 'fn.route_middle'],
             'beats' => [
                 'A middle thread is honest about its losses. The school kept its record, and some streets never got their first share of water. The machine kept answering, and some of its answers were never checked.',
@@ -564,7 +564,7 @@ return [
             'year' => '4026', 'yearShort' => '4026',
             'title' => 'The Quiet Hall',
             'place' => 'Alexandria, the school hall', 'realm' => 'The city and the next two thousand years',
-            'mood' => 'node', 'plate' => 'diagram-finale-closed',
+            'mood' => 'node', 'plate' => 'fin-abandoned-hall',
             'condition' => ['fact' => 'fn.route_bad'],
             'beats' => [
                 'The reading ended at dawn, and the hall was quiet. The keepers closed their books. The machine answered the morning’s questions before anyone had asked them.',
@@ -626,7 +626,7 @@ return [
             'year' => '4031', 'yearShort' => '4031',
             'title' => 'Fewer Hands',
             'place' => 'Alexandria, the school', 'realm' => 'The city and the next two thousand years',
-            'mood' => 'node', 'plate' => 'diagram-memory',
+            'mood' => 'node', 'plate' => 'fin-empty-classroom',
             'condition' => ['fact' => 'fn.route_bad'],
             'beats' => [
                 'Each year fewer hands wrote in the ledger. The machine wrote the water accounts and the school rolls, and the entries were true.',

@@ -679,7 +679,7 @@ return [
             'year' => '794 AD', 'yearShort' => '794 AD',
             'title' => 'The Paper Caravan',
             'place' => 'Alexandria, the merchants’ yard', 'realm' => 'Egypt under the Abbasid caliphate',
-            'mood' => 'node', 'plate' => 'lorrain-seaport-1648',
+            'mood' => 'node', 'plate' => 'e2-paper-quran',
             'beats' => [
                 'A caravan from the East brings a new kind of writing sheet: thin, pale, made from rags and plant fibre. They call it paper.',
                 'The caravan master says paper is now made in Baghdad, and that a paper maker in Samarkand would come west for the right price.',

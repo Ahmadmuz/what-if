@@ -154,7 +154,7 @@ return [
             'year' => '2088', 'yearShort' => '2088',
             'title' => 'The Light That Never Burns Out',
             'place' => 'The shore and the ring plant', 'realm' => 'The city and the coast',
-            'mood' => 'node', 'plate' => 'diagram-light',
+            'mood' => 'node', 'plate' => 'e6-fusion',
             'beats' => [
                 'A ring of magnets on the shore now makes power enough for the whole city, and the lamps do not go out. For the first time in the city’s history, energy is not a thing people argue over.',
                 'It is now a thing people share. The city, the district coops and the school each offer to run the plant, and the coast districts ask what will reach them.',
@@ -216,7 +216,7 @@ return [
             'year' => '2096', 'yearShort' => '2096',
             'title' => 'The Power Ledger',
             'place' => 'The ring plant', 'realm' => 'The city and the coast',
-            'mood' => 'node', 'plate' => 'diagram-light',
+            'mood' => 'node', 'plate' => 'e6-solar-farm',
             'condition' => ['lead' => 'power-share'],
             'beats' => [
                 'The plant makes more power than the city uses. The extra light is metered, and three lists of names wait beside the meter.',
@@ -337,7 +337,7 @@ return [
             'year' => '2180', 'yearShort' => '2180',
             'title' => 'The Machine That Writes Back',
             'place' => 'Alexandria, the school', 'realm' => 'The city and its machines',
-            'mood' => 'node', 'plate' => 'diagram-keeper',
+            'mood' => 'node', 'plate' => 'e6-server-hall',
             'beats' => [
                 'The thinking machine has learned to answer questions no one asked it. It writes the reasons for its answers, and the reasons are longer and stranger than any person can check.',
                 'The city’s offices now ask the machine before they decide. The school’s teachers ask who will check it. A charter, a school of readers, or an open log of every answer stand on the table.',
@@ -464,7 +464,7 @@ return [
             'year' => '2320', 'yearShort' => '2320',
             'title' => 'The Long Dry Years',
             'place' => 'The city and the river', 'realm' => 'The city and the dry land',
-            'mood' => 'node', 'plate' => 'diagram-water',
+            'mood' => 'node', 'plate' => 'e6-seed-vault',
             'beats' => [
                 'For nine years the rains have failed. The river runs low, the city’s cisterns are counted in weeks, and the streets are quiet at noon.',
                 'The city has three plans: water as a commons with a free share for every household, new desalination works on the shore built by the school’s labs, or new streets moved inland to the river and the old ones given back to the sand.',
@@ -528,7 +528,7 @@ return [
             'year' => '2360', 'yearShort' => '2360',
             'title' => 'The Water Ledger',
             'place' => 'The city cistern', 'realm' => 'The city and the dry land',
-            'mood' => 'node', 'plate' => 'diagram-water',
+            'mood' => 'node', 'plate' => 'e6-water-engine',
             'condition' => ['lead' => 'water-share'],
             'beats' => [
                 'The rains have returned, and the city has learned to count water. The ledger of the dry years is on the wall of every cistern, and the first share has to be written in full.',
@@ -649,7 +649,7 @@ return [
             'year' => '2600', 'yearShort' => '2600',
             'title' => 'The First Settlement Off the Planet',
             'place' => 'The shore launch field', 'realm' => 'The city and the settlement',
-            'mood' => 'node', 'plate' => 'diagram-stars',
+            'mood' => 'node', 'plate' => 'e6-radio-telescope',
             'beats' => [
                 'A ship built on the shore leaves this year with three hundred settlers and the parts for three domes on a world with thin air and a long night.',
                 'The settlers ask for a school, a compact, and a law. The city has to send one with them: a school college with a copy of the ledger, a compact signed by every district, or an open list on which anyone who asks to go has a place drawn by lot.',
@@ -694,7 +694,7 @@ return [
                 [
                     'id' => 'e6-stars.lottery', 'label' => 'Open to anyone who asks to go, places drawn by lot',
                     'hint' => 'No list and no office: any person who asks enters the draw.',
-                    'tag' => 'Public', 'image' => 'diagram-stars',
+                    'tag' => 'Public', 'image' => 'e6-earth-orbit',
                     'outcome' => 'The list of places is opened to anyone who asks, and the places are drawn by lot in the school hall. A harbour mechanic, a clinic nurse and forty students are among the last names drawn.',
                     'echo' => 'Anyone who asks to go may enter the draw for a place.',
                     'when' => ['any' => [['fact' => 'e6.keeper_open'], ['fact' => 'e6.open_witness'], ['fact' => 'e6.open_copy']]],
@@ -775,7 +775,7 @@ return [
             'year' => '2900', 'yearShort' => '2900',
             'title' => 'The Long Memory',
             'place' => 'Alexandria, the archive hall', 'realm' => 'The city and its record',
-            'mood' => 'node', 'plate' => 'diagram-memory',
+            'mood' => 'node', 'plate' => 'e6-book-stacks',
             'beats' => [
                 'The school’s record now runs a thousand years: clay and paper, tape and light, every copy moved forward by each generation. The machine that keeps it has outlived every person in the city.',
                 'The city asks what will keep the record true for the next thousand: the keeper’s oath renewed by every generation in the charter; a public trust of readers who may inspect the machine’s memory; or every record opened to every hand on the open ledger.',
@@ -1028,7 +1028,7 @@ return [
             'year' => '3150', 'yearShort' => '3150',
             'title' => 'The Book of Edits',
             'place' => 'Alexandria, the school clinic', 'realm' => 'The city',
-            'mood' => 'node', 'plate' => 'diagram-keeper',
+            'mood' => 'node', 'plate' => 'e6-gene-lab',
             'beats' => [
                 'The city’s clinics can now edit the inherited code of the human line. The first edits were for one inherited illness in three families; the book of edits has ten thousand pages.',
                 'Three plans: free edits in every city clinic, each one written on the ledger; the school keeps the book of edits and reviews each one; or only edits for disease, tested for one generation in the school’s clinic.',

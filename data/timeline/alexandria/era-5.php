@@ -26,7 +26,7 @@ return [
             'year' => '1858', 'yearShort' => '1858',
             'title' => 'The Engine on the Quay',
             'place' => 'Alexandria, the quay', 'realm' => 'The city and the road to the canal',
-            'mood' => 'node', 'plate' => 'diagram-canal-lock',
+            'mood' => 'node', 'plate' => 'e5-beam-engine',
             'condition' => ['lead' => 'steam-road'],
             'beats' => [
                 'The steam engine from the crate now stands on rails at the quay. It pulls four wagons of grain and cotton to the canal in half a day, and the camels that did the work stand idle.',
@@ -152,7 +152,7 @@ return [
             'year' => '1866', 'yearShort' => '1866',
             'title' => 'The Wire to the Harbour',
             'place' => 'The harbour and the school roof', 'realm' => 'The city',
-            'mood' => 'node', 'plate' => 'diagram-telegraph',
+            'mood' => 'node', 'plate' => 'e5-telegraph',
             'beats' => [
                 'A line of poles now runs from the harbour office to the school roof, with one copper wire strung between them. A message crosses the city in a minute instead of a day.',
                 'The operator lets a student press the key. The code is short and long marks, tapped out in a rhythm.',
@@ -210,7 +210,7 @@ return [
             'year' => '1869', 'yearShort' => '1869',
             'title' => 'The Canal at the Isthmus',
             'place' => 'The isthmus and the quay', 'realm' => 'The city and the canal',
-            'mood' => 'node', 'plate' => 'diagram-canal-lock',
+            'mood' => 'node', 'plate' => 'e5-suez',
             'beats' => [
                 'After ten years of digging, the canal is open. Ships pass from sea to sea without unloading at the quay, and the freight of the harbour is counted in a new way.',
                 'The canal company needs lock-keepers, draughtsmen and clerks. The school’s surveyors already know the ground. Everyone wants the school’s maps, and only some want the school at the gate.',
@@ -273,7 +273,7 @@ return [
             'year' => '1875', 'yearShort' => '1875',
             'title' => 'The Freight Ledger',
             'place' => 'The canal office', 'realm' => 'The city and the canal',
-            'mood' => 'node', 'plate' => 'diagram-copies-treaty',
+            'mood' => 'node', 'plate' => 'e5-newspaper-press',
             'condition' => ['lead' => 'canal-freight'],
             'beats' => [
                 'The freight ledger lies open on the desk: every ship, every cargo, every fee on the canal. Only the clerks at the gate can read it, and only they know what a load really costs.',
@@ -336,7 +336,7 @@ return [
             'year' => '1886', 'yearShort' => '1886',
             'title' => 'The City of Lamps',
             'place' => 'The quay and the station house', 'realm' => 'The city',
-            'mood' => 'node', 'plate' => 'diagram-lamp',
+            'mood' => 'node', 'plate' => 'e5-turbine-generator',
             'beats' => [
                 'A dynamo turns in a stone station house by the harbour, and a row of arc lamps lights the quay at night. The dark the city has known for a thousand years ends.',
                 'Three plans lie on the table: the school builds the dynamo and trains the wiremen; a private company builds the station and the school buys shares; the harbour board runs it for the city.',
@@ -649,7 +649,7 @@ return [
             'year' => '1949', 'yearShort' => '1949',
             'title' => 'The Right to Learn',
             'place' => 'Alexandria, the school hall', 'realm' => 'The city',
-            'mood' => 'node', 'plate' => 'diagram-list',
+            'mood' => 'node', 'plate' => 'e5-classroom',
             'beats' => [
                 'After the long war and the blockade, the city writes a new settlement. Its first article is short: every child in the city has a right to a school.',
                 'The city council asks the school to say how that right should be kept: a free public school in every district with the school’s examiners, a school that works with the guilds, or one civic polytechnic with a public exam and a place for every applicant.',
@@ -777,7 +777,7 @@ return [
             'year' => '1978', 'yearShort' => '1978',
             'title' => 'The Thinking Machine',
             'place' => 'Alexandria, the school', 'realm' => 'The city',
-            'mood' => 'node', 'plate' => 'diagram-machine',
+            'mood' => 'node', 'plate' => 'e5-eniac',
             'beats' => [
                 'Cabinets of tape and a small screen arrive in a wooden crate marked “handle with care”. The machine can keep the record of every student in the city and sort it in seconds.',
                 'The registrar wants it for student records. The research lab wants it for the questions its students cannot finish in a term. The city’s offices want one shared machine to plan water, buses and rates.',
@@ -904,7 +904,7 @@ return [
             'year' => '2004', 'yearShort' => '2004',
             'title' => 'The Open Network',
             'place' => 'Alexandria, the school', 'realm' => 'The city and the network',
-            'mood' => 'node', 'plate' => 'diagram-network',
+            'mood' => 'node', 'plate' => 'e5-card-catalogue',
             'beats' => [
                 'The network reaches every desk in the school and every phone in the city. A page of the catalogue, a lecture or a whole book can now leave the city in a second.',
                 'The school has to decide who will do the copying and who decides what goes online: the students, a company that scans for a fee, or the computer lab.',

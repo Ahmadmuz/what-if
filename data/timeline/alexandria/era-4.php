@@ -1024,7 +1024,7 @@ return [
             'year' => '1822 AD', 'yearShort' => '1822 AD',
             'title' => 'The Press at Bulaq',
             'place' => 'Cairo and Alexandria', 'realm' => 'Egypt under Muhammad Ali',
-            'mood' => 'node', 'plate' => 'press-1511',
+            'mood' => 'node', 'plate' => 'e4-bulaq-book',
             'beats' => [
                 'The new ruler of Egypt is building a press at Bulaq on the Nile, with new type and a paper mill. He is opening schools for doctors, engineers and army officers, and digging a canal from the Nile to Alexandria.',
                 'A letter asks the old school for its books, its star tables and its book of engines. The ruler wants a printed course for every new school and a list of who may enter them.',
