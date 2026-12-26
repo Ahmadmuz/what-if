@@ -11,12 +11,11 @@ require __DIR__ . '/includes/header.php';
 ?>
 <main id="main" class="page">
     <div class="wrap page__wrap">
-        <p class="kicker">Credits and licences</p>
-        <h1 class="page__title">What this site is<br><em>made of.</em></h1>
+        <h1 class="page__title">What this site is <br><em>made of.</em></h1>
         <p class="page__lede">Every picture on this site is a real, openly licensed historical artwork, map, object or photograph — or hand-written vector art made for the project. Nothing was generated with AI. Nothing is paid. Each asset keeps its credit here and beside the picture itself.</p>
 
         <div class="credit-grid">
-            <section class="credit" data-reveal>
+            <section class="credit credit--wide" data-reveal>
                 <h2>Typography</h2>
                 <ul>
                     <li><strong>Cormorant Garamond</strong> by Christian Thalmann (Catharsis Fonts). SIL Open Font License 1.1. Files are stored locally in <code>assets/fonts/</code>.</li>
@@ -40,7 +39,7 @@ require __DIR__ . '/includes/header.php';
                 </ul>
             </section>
 
-            <section class="credit" data-reveal>
+            <section class="credit credit--wide" data-reveal>
                 <h2>Artwork</h2>
                 <ul>
                     <li><strong>Icons, favicon and sprite</strong>: original inline SVG drawn for this project. No licence needed.</li>
@@ -83,11 +82,11 @@ require __DIR__ . '/includes/header.php';
                     <li><strong>Reference and maps</strong> — <a href="https://www.britannica.com/biography/Hypatia" target="_blank" rel="noopener">Britannica: Hypatia</a>; <a href="https://pleiades.stoa.org/places/182618516" target="_blank" rel="noopener">Pleiades: Serapeum of Alexandria</a>; <a href="https://www.cealex.org/promotion-and-dissemination/exhibitions/the-harbours-of-alexandria/harbours-antiquity" target="_blank" rel="noopener">Centre d’Études Alexandrines: Harbours of Antiquity</a>; <a href="https://archive.nyu.edu/bitstream/2451/28263/2/D172-Alexandria%20Library%20of%20Dreams.pdf" target="_blank" rel="noopener">Roger Bagnall, Alexandria: Library of Dreams</a>; <a href="https://www.perseus.tufts.edu/hopper/text?doc=Diod.+17.52" target="_blank" rel="noopener">Perseus: Diodorus 17.52</a>; <a href="https://www.loc.gov/item/2021667076" target="_blank" rel="noopener">Library of Congress: Euclid, Elements (Venice, 1482)</a>; <a href="https://www.loc.gov/item/2016658744" target="_blank" rel="noopener">Library of Congress: Hero, Pneumatica in Italian (Ferrara, 1589)</a>.</li>
                 </ul>
                 <p>Every claim on the chapter is checked against these sources in <a href="docs/history-research.md">docs/history-research.md</a>, which lists each source with its URL and what it supports, including the corrections made after review. Phase 5 added a short “Documented / Imagined here” note under every scene and ending so sourced history and invented staging stay apart; the re-check is recorded in the same file.</p>
-                <p>The audit, test record and backend notes for Phase 5 are open too: <a href="docs/phase5-audit.md">audit</a>, <a href="docs/qa-phase5.md">QA record</a>, <a href="docs/backend.md">backend and database</a>. The Phase 6 production checks, including the run against a real MariaDB server, are in the <a href="docs/qa-phase6.md">Phase 6 QA record</a>. The Phase 6.1 record adds the CSRF fix, the independent security audit and the launch checks: <a href="docs/qa-phase6-1.md">Phase 6.1 QA record</a>, with the shared-hosting steps in the <a href="docs/cpanel-deployment.md">cPanel deployment checklist</a>.</p>
+                <p>The audit, test record and backend notes for Phase 5 are open too: <a href="docs/phase5-audit.md">audit</a>, <a href="docs/qa-phase5.md">QA record</a>, <a href="docs/backend.md">backend and database</a>. The Phase 6 production checks, including the run against a real MariaDB server, are in the <a href="docs/qa-phase6.md">Phase 6 QA record</a>. The Phase 6.1 record adds the CSRF fix, the independent security audit and the launch checks: <a href="docs/qa-phase6-1.md">Phase 6.1 QA record</a>, with the shared-hosting steps in the <a href="docs/cpanel-deployment.md">cPanel deployment checklist</a>. The design pass after it, with the Impeccable detector before and after, is in the <a href="docs/qa-phase6-2.md">Phase 6.2 QA record</a>.</p>
                 <p class="credit__note">Figures in the ending comparison show documented history next to the alternate timeline. Numbers in the alternate timeline are clearly marked as fictional estimates and are not facts.</p>
             </section>
 
-            <section class="credit" data-reveal>
+            <section class="credit credit--wide" data-reveal>
                 <h2>Code</h2>
                 <ul>
                     <li><strong>No animation library and no icon library</strong> is loaded. The prototype uses plain JavaScript, CSS and SVG.</li>

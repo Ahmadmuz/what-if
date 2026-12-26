@@ -111,6 +111,7 @@ try {
 
     /* ---- login ---- */
     $email    = is_string($body['email'] ?? null) ? strtolower(trim($body['email'])) : '';
+    $repostEmail = $email;
     $password = $body['password'] ?? null;
     if ($email === '' || !is_string($password) || $password === '') {
         whatif_fail(400, 'missing_credentials');
@@ -155,7 +156,11 @@ try {
     whatif_json_out(200, ['ok' => true, 'user' => whatif_user_public($row)]);
 } catch (WhatifHttpError $e) {
     if ($isForm && $method === 'POST') {
-        header('Location: ../account.php?error=' . rawurlencode($e->error), true, 303);
+        $qs = 'error=' . rawurlencode($e->error);
+        if (isset($repostEmail) && whatif_valid_email($repostEmail)) {
+            $qs .= '&email=' . rawurlencode($repostEmail);
+        }
+        header('Location: ../account.php?' . $qs, true, 303);
         exit;
     }
     whatif_json_out($e->status, ['ok' => false, 'error' => $e->error] + $e->extra);

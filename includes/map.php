@@ -200,7 +200,7 @@ function art_map(array $scenario): string
             <path d="M0,0 h<?= round($scale, 1) ?> M0,-4 v8 M<?= round($scale, 1) ?>,-4 v8"/>
             <text x="0" y="-9">200 km at 35°N</text>
         </g>
-        <text class="map__credit" x="<?= $W - 20 ?>" y="<?= $H - 16 ?>" text-anchor="end" pointer-events="none">Coastlines and rivers: Natural Earth 1:50m (public domain). No political borders are drawn.</text>
+        <text class="map__credit" x="<?= $W - 20 ?>" y="<?= $H - 16 ?>" text-anchor="end" pointer-events="none">Coastlines: Natural Earth 1:50m (public domain)</text>
     </svg>
     <?php
     return (string) ob_get_clean();

@@ -16,8 +16,7 @@ if (!$isPlay) {
     ?>
     <main id="main" class="page">
         <div class="wrap page__wrap page__wrap--center">
-            <p class="kicker">Not yet written</p>
-            <h1 class="page__title">This chapter is still<br><em>in the scriptorium.</em></h1>
+            <h1 class="page__title">This chapter is still <br><em>in the scriptorium.</em></h1>
             <p class="page__lede">The thread you asked for does not exist yet. Chapter I — The Library That Never Burned — is ready to read.</p>
             <p class="page__back"><a class="btn btn--ink" href="scenario.php?slug=alexandria"><span>Enter Chapter I</span><?= icon('arrow') ?></a></p>
         </div>
@@ -198,7 +197,6 @@ $pSpan = max(1, (int) $pEnd - (int) $pStart);
     <section class="tree-panel wrap" id="treePanel" aria-labelledby="treeTitle">
         <div class="tree-panel__head">
             <div>
-                <p class="kicker">Your timeline</p>
                 <h2 class="tree-panel__title" id="treeTitle">Every choice drew a line</h2>
                 <p class="tree-panel__sub">Select a decision you made to take it again. The other path stays visible, faded.</p>
             </div>

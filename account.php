@@ -64,37 +64,46 @@ if (isset($_GET['registered'])) {
 } elseif (isset($_GET['signed_out'])) {
     $notice = 'You are signed out.';
 } elseif ($hasError) {
-    $notice = 'That did not work: ' . ($errorText[$errorCode] ?? 'please try again.');
+    $notice = $errorText[$errorCode] ?? 'Something went wrong, please try again.';
+}
+
+/* After a failed sign-in, keep the submitted email so the visitor only has to
+   retype the password. Only a valid email address is echoed, escaped. */
+$loginEmail = '';
+if ($hasError && isset($_GET['email']) && is_string($_GET['email'])) {
+    $candidate = strtolower(trim($_GET['email']));
+    if (whatif_valid_email($candidate)) {
+        $loginEmail = $candidate;
+    }
 }
 
 require __DIR__ . '/includes/header.php';
 ?>
 <main id="main" class="page">
     <div class="wrap page__wrap">
-        <p class="kicker">Optional account</p>
-        <h1 class="page__title">Your threads,<br><em>kept on the shelf.</em></h1>
+        <h1 class="page__title">Your threads, <br><em>kept on the shelf.</em></h1>
         <p class="page__lede">An account is optional. The chapter always works without one and keeps your thread in this browser. With the site’s own MySQL database switched on, an account can keep your finished threads across devices.</p>
 
         <style>
             .acc-box { border-top: 2px solid var(--ink); padding-top: 16px; margin-top: clamp(32px, 4vw, 48px); }
             .acc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 40px; margin-top: 18px; }
             .acc-form { display: flex; flex-direction: column; gap: 12px; }
-            .acc-form label { display: flex; flex-direction: column; gap: 5px; font-size: 10.5px; font-weight: 600; letter-spacing: .13em; text-transform: uppercase; color: var(--ink-2); }
+            .acc-form label { display: flex; flex-direction: column; gap: 5px; font-size: 11px; font-weight: 600; letter-spacing: .11em; text-transform: uppercase; color: var(--ink-2); }
             .acc-form input { border: 1px solid var(--line-2); border-radius: 0; background: var(--paper-3); padding: 11px 12px; font: inherit; font-size: 15px; letter-spacing: 0; text-transform: none; color: var(--ink); }
             .acc-form input:focus-visible { outline: 2px solid var(--ox); outline-offset: 1px; }
-            .acc-form small { font-size: 11.5px; line-height: 1.5; letter-spacing: 0; text-transform: none; color: var(--muted); font-weight: 400; }
+            .acc-form small { font-size: 12px; line-height: 1.5; letter-spacing: 0; text-transform: none; color: var(--muted); font-weight: 400; }
             .acc-msg { margin-top: 14px; padding: 10px 12px; border-left: 2px solid var(--ox); background: var(--paper-3); font-size: 13.5px; line-height: 1.5; color: var(--ink-2); }
             .acc-msg[hidden] { display: none; }
             .acc-list { margin-top: 14px; border-top: 1px solid var(--line-2); }
             .acc-run { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
             .acc-run b { font-family: var(--serif); font-weight: 500; font-size: 20px; line-height: 1.1; }
-            .acc-run span { color: var(--muted); font-size: 11.5px; letter-spacing: .04em; }
+            .acc-run span { color: var(--muted); font-size: 12px; letter-spacing: .04em; }
             .acc-actions { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
             .acc-notice { margin-top: clamp(28px, 4vw, 40px); border: 1px solid var(--line-2); background: var(--paper-3); padding: 18px 18px 16px; }
             .acc-notice h2 { font-size: 26px; margin-bottom: 8px; }
             .acc-notice p, .acc-notice li { font-size: 14px; line-height: 1.65; color: var(--ink-2); }
             .acc-notice ul { margin: 10px 0 0 16px; list-style: disc; }
-            .acc-notice code { word-break: break-all; }
+            .acc-notice code { white-space: nowrap; }
             @media (max-width: 640px) { .acc-grid { grid-template-columns: 1fr; } }
         </style>
 
@@ -122,8 +131,8 @@ require __DIR__ . '/includes/header.php';
                     <form class="acc-form" id="accLogin" method="post" action="api/auth.php?action=login" aria-labelledby="accLoginH">
                         <h3 id="accLoginH" style="font-size:22px;">Sign in</h3>
                         <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
-                        <label>Email <input type="email" name="email" autocomplete="email" required maxlength="190"></label>
-                        <label>Password <input type="password" name="password" autocomplete="current-password" required minlength="10" maxlength="200"></label>
+                        <label>Email <input type="email" name="email" autocomplete="email" required maxlength="190" value="<?= e($loginEmail) ?>"></label>
+                        <label>Password <input type="password" name="password" autocomplete="current-password" required minlength="10" maxlength="200"<?= $loginEmail !== '' ? ' autofocus' : '' ?>></label>
                         <div class="acc-actions"><button type="submit" class="btn btn--ink btn--sm"><span>Sign in</span></button></div>
                     </form>
                     <form class="acc-form" id="accRegister" method="post" action="api/auth.php?action=register" aria-labelledby="accRegisterH">
@@ -132,7 +141,7 @@ require __DIR__ . '/includes/header.php';
                         <label>Display name <input type="text" name="displayName" autocomplete="nickname" required minlength="2" maxlength="60"></label>
                         <label>Email <input type="email" name="email" autocomplete="email" required maxlength="190"></label>
                         <label>Password <input type="password" name="password" autocomplete="new-password" required minlength="10" maxlength="200"><small>At least 10 characters. Stored only as a one-way hash.</small></label>
-                        <div class="acc-actions"><button type="submit" class="btn btn--ghost btn--sm"><span>Create account</span></button></div>
+                        <div class="acc-actions"><button type="submit" class="btn btn--ink btn--sm"><span>Create account</span></button></div>
                     </form>
                 </div>
             </section>

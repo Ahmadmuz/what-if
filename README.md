@@ -57,6 +57,7 @@ An interactive alternate-history experience. This folder is a working prototype 
 | `tools/qa/phase6-1-csrf.mjs` | Phase 6.1: Playwright CSRF flow against PHP + MariaDB (37 checks) and, with `STATIC=1`, the static export (7 checks) |
 | `docs/qa-phase6.md` | Phase 6 QA record: real database results, audio and device results, fixes Q15–Q23 and R1–R10, audit findings, deployment checklist, limits |
 | `docs/qa-phase6-1.md` | Phase 6.1 QA record: CSRF design, independent audit findings F1–F4 and H1–H2, all suite results, audio and mobile status, remaining risks, manual tasks |
+| `docs/qa-phase6-2.md` | Phase 6.2 QA record: Impeccable detector before and after, design critique and audit findings, fixes with files, rejected suggestions and reasons, suite results, still-open items |
 | `docs/cpanel-deployment.md` | Phase 6.1: shared-hosting checklist that keeps WHAT IF? in its own folder, with the production database tests and expected results |
 | `docs/audio-listening-checklist.md`, `docs/real-device-checklist.md` | What a human listener and a real phone or tablet should check |
 | `docs/screenshots-web/`, `docs/screenshots/` | Phase 6: final screenshots in the working copy (contact sheet and WebP files, full PNG set); both folders are gitignored |
@@ -312,6 +313,12 @@ Checks after Phase 6.1 (26 December 2026), logged with every test name in `docs/
 - **Subfolder cookie check:** copy served from `/tmp/subtest/whatif` sets `whatif_session ... path=/whatif/; HttpOnly; SameSite=Lax`.
 - **Still not verified:** audible audio, real phones and Safari, and the cPanel host. The production database tests are prepared in `docs/cpanel-deployment.md` step 8; they have not been run on cPanel.
 
+Checks after Phase 6.2 (26 December 2026), logged in full in `docs/qa-phase6-2.md`:
+
+- **Design pass with the Impeccable skill.** Detector (headless Chromium, four pages at 1280x800): 136 findings before, 14 after; at 1440/768/390 the totals went from 135/129/101 to 14/9/9. Every remaining finding is one of the three identity rules (Cormorant italic display, Inter labels, warm paper background) and was rejected on purpose. Fixes: label floor 11 px (98 undersized-text findings to 0), chapter rail line moved onto the dots with labels above, compact phone sound dock and footer clearance, redundant kickers removed, straggler and line-length wrapped, credits in one column, failed sign-in keeps the email and focuses the password, equal account button weight, scroll padding, larger touch targets, period strip wraps on wide screens, no-database code wraps cleanly, duplicate map source line trimmed.
+- **Results (all suites rerun):** `php -l` clean; `node --check` clean; `tools/test-backend.php` 38/38; `tools/test-backend-db.php` 97/97 (MariaDB 10.11.7); `tools/qa/phase6-1-csrf.mjs` 37/37 PHP + DB and 7/7 static; `tools/qa/phase5-browser.mjs` 49/49 PHP no-DB and 48/48 static; `tools/qa/phase6-a11y.mjs` 27/27; `tools/qa/phase6-audio.mjs` 37/37. Total 340 check results, 0 failed. No Phase 6.1 security fix was changed.
+- **Still not verified:** no person looked at the changed pages yet; a real phone, Safari, audible audio and a cPanel host were still not available. Open item: display-size image variants for the 706 KB hero engraving and the 396 KB coin plate.
+
 ---
 
 ## 4b. Phase 4 task list
@@ -390,6 +397,20 @@ Completed:
 Not completed or not verified:
 
 - Nobody listened to the audio; no real phone, tablet or Safari was used; no cPanel host was available, so the production database tests were not run.
+
+---
+
+## 4f. Phase 6.2 task list
+
+Completed:
+
+- Ran the Impeccable detector read-only on the rendered site (no live mode, telemetry off) and ran its critique and audit methods as two independent read-only reviews at 1440, 768 and 390 px.
+- Fixed the craft findings within the identity: label size floor, rail geometry, sound dock overlap and size, redundant kickers, stragglers, line length, credits layout, failed sign-in recovery, button weight, scroll padding, touch targets, period strip wrapping, code wrapping, heading spacing and the duplicate map credit.
+- New record `docs/qa-phase6-2.md` with detector scores before and after, fixes, rejected suggestions, suite results and still-open items.
+
+Not completed or not verified:
+
+- No person has looked at the result yet; real phones, Safari and audible audio were not checked; display-size image variants were not added.
 
 ---
 

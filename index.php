@@ -24,7 +24,7 @@ require __DIR__ . '/includes/header.php';
 
         <div class="wrap masthead__grid">
             <div class="masthead__copy" data-reveal>
-                <h1 class="masthead__title" id="heroTitle">History is not<br><em>a single line.</em></h1>
+                <h1 class="masthead__title" id="heroTitle">History is not <br><em>a single line.</em></h1>
                 <p class="masthead__lede">It is a hundred unfinished ones. Step into a real turning point, choose with the facts in front of you, and watch the centuries bend around that choice.</p>
                 <div class="masthead__actions">
                     <a class="btn btn--ink" href="scenario.php?slug=alexandria">
@@ -60,8 +60,7 @@ require __DIR__ . '/includes/header.php';
     <section class="chapters" id="chapters" aria-labelledby="chaptersTitle">
         <div class="wrap">
             <header class="sec-head" data-reveal>
-                <p class="kicker">Contents</p>
-                <h2 class="sec-head__title" id="chaptersTitle">Three turning points.<br><em>One pen.</em></h2>
+                <h2 class="sec-head__title" id="chaptersTitle">Three turning points. <br><em>One pen.</em></h2>
                 <p class="sec-head__lede">Each chapter is a real historical moment, told in short scenes with pictures, maps and sources. You decide what happens next.</p>
             </header>
 
@@ -106,7 +105,7 @@ require __DIR__ . '/includes/header.php';
         <div class="wrap statement__inner" data-reveal>
             <span class="statement__mark" aria-hidden="true">“</span>
             <blockquote class="statement__quote">
-                <p>History gave you one line.<br><em>Here you can pull another.</em></p>
+                <p>History gave you one line. <br><em>Here you can pull another.</em></p>
             </blockquote>
             <p class="statement__by">The idea behind WHAT IF?</p>
         </div>
@@ -116,8 +115,7 @@ require __DIR__ . '/includes/header.php';
     <section class="method" id="method" aria-labelledby="methodTitle">
         <div class="wrap method__grid">
             <header class="method__intro" data-reveal>
-                <p class="kicker">Method</p>
-                <h2 class="method__title" id="methodTitle">Facts first.<br><em>Then the fiction.</em></h2>
+                <h2 class="method__title" id="methodTitle">Facts first. <br><em>Then the fiction.</em></h2>
                 <p class="method__lede">A chapter is built like a small exhibition. The history is checked and sourced; the choice you make is yours alone. Where the two meet, the page says so.</p>
             </header>
 
@@ -152,7 +150,7 @@ require __DIR__ . '/includes/header.php';
         <div class="wrap band__grid">
             <div class="band__copy" data-reveal>
                 <p class="band__kicker">Chapter I is open</p>
-                <h2 class="band__title" id="bandTitle">The Library of Alexandria<br><em>is on fire.</em></h2>
+                <h2 class="band__title" id="bandTitle">The Library of Alexandria <br><em>is on fire.</em></h2>
                 <p class="band__text">48 BC. The scrolls are one street away from the flames. You have twenty minutes and a ship at the quay.</p>
                 <a class="btn btn--paper" href="scenario.php?slug=alexandria"><span>Pull the first thread</span><?= icon('arrow') ?></a>
             </div>

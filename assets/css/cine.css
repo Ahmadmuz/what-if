@@ -91,9 +91,9 @@
 
 .cine__eyebrow {
   font-family: var(--sans, "Inter", sans-serif);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: .22em;
+  letter-spacing: .18em;
   text-transform: uppercase;
   color: var(--ochre-2, #d2a35c);
 }
