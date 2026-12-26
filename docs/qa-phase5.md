@@ -52,7 +52,13 @@ Date: 26 December 2026. Reviewer stance: find problems first, then verify each f
 
 ## 5. Live site check after deployment
 
-Recorded at the end of the work (see the final report): the GitHub Pages URL returns HTTP 200 and serves the Phase 5 `index.html`, `scenario.html`, `credits.html` with the new content.
+Checked 26 December 2026 after the last push to `main` (commit `37da11f`). The Pages workflow `.github/workflows/pages-export.yml` rebuilt `gh-pages` on each push; the branch tip after the last rebuild is `c2017da` ("Rebuild static export from 6be19c7...").
+
+- `https://ahmadmuz.github.io/what-if/` returns HTTP 200 (18,489 bytes) and contains "Five timelines".
+- `/scenario.html` returns HTTP 200 (114,003 bytes); it contains `WHATIF_API = null`, `data-merc-top` and "The Quiet Workshop", and it has no link to `account.php`.
+- `/credits.html` returns HTTP 200 (23,483 bytes) and names Phase 5.
+- `/account.php` and `/api/auth.php` return 404 (the styled 404 page): there is no PHP on Pages, as designed.
+- Headless Chromium (1440 x 1000, reduced motion) on the live URL: the homepage loads with 0 px overflow; `scenario.html` loads with `window.WHATIF_API === null`, `WhatifGame.version` 3, and the map camera at Alexandria k 1.8; the path A, A, A, A reaches The City of the Mind (score 7) with one reality note and four echoes; 0 console errors.
 
 ## 6. Known limits and things a human should still check
 
