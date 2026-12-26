@@ -92,8 +92,8 @@ foreach ($scenario['endings'] as $e) {
 $meta = whatif_eras();
 $pack = whatif_timeline_pack();
 ck('6 eras', count($pack['eras']) === 6);
-ck('eras I and II are live, III planned, IV to VI outlined',
-    $pack['eras'][0]['status'] === 'live' && $pack['eras'][1]['status'] === 'live' && $pack['eras'][2]['status'] === 'planned'
+ck('eras I, II and III are live, IV to VI outlined',
+    $pack['eras'][0]['status'] === 'live' && $pack['eras'][1]['status'] === 'live' && $pack['eras'][2]['status'] === 'live' && empty($pack['eras'][2]['outline'])
     && $pack['eras'][3]['status'] === 'outline' && $pack['eras'][4]['status'] === 'outline' && $pack['eras'][5]['status'] === 'outline');
 ck('era chain is complete', $pack['eras'][0]['next'] === 'era-2' && $pack['eras'][1]['next'] === 'era-3' && $pack['eras'][2]['next'] === 'era-4'
     && $pack['eras'][3]['next'] === 'era-5' && $pack['eras'][4]['next'] === 'era-6' && $pack['eras'][5]['next'] === null);

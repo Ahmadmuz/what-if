@@ -58,7 +58,7 @@ try {
   })));
   check('era ruler shows 6 eras', era.length === 6, era.map(e => e.num).join(','));
   check('era I is current and live', era[0].current && era[0].state === 'Live');
-  check('era II is live and era III is marked In preparation', era[1].state === 'Live' && era[2].state === 'In preparation');
+  check('eras I, II and III are live', era[0].state === 'Live' && era[1].state === 'Live' && era[2].state === 'Live', era.map(e => e.num + ':' + e.state).join(' | '));
   check('eras IV to VI are outlined for a later phase', era.slice(3).every(e => e.state === 'Outlined for a later phase'));
   const eraIText = await page.locator('#eraRuler .era').first().innerText();
   check('era I shows its span 48 BC to 400 AD', /48 BC\s*–\s*400 AD/.test(eraIText), eraIText.replace(/\n/g, ' | '));
@@ -319,22 +319,62 @@ try {
   check('the Era II end card lists the open leads from the thread', card2.open.length === 2 && card2.open.some(x => /Cairo/i.test(x) && /door/i.test(x)) && card2.open.some(x => /engines/i.test(x)), card2.open.join(' | '));
   check('the Era II end card ends with a next, you will see line tied to a carried lead', /^Next, you will see/.test(card2.next) && /Open lead/.test(card2.pull) && /Cairo/.test(card2.pull), card2.next);
   check('the thread carries two new leads out of Era II', Object.values(card2.t.leads).filter(l => l.status === 'open' && l.openedEra === 'era-2').length === 2, JSON.stringify(Object.values(card2.t.leads).filter(l => l.status === 'open')));
+  /* Closing the Era II card moves straight into Era III, led by the carried leads. */
+  await e.page.locator('[data-era-ack]').click(); await idle(e.page);
+  const into3 = await e.page.evaluate(() => ({
+    title: document.getElementById('storyTitle').textContent,
+    t: window.WhatifGame.thread(),
+    leads: Object.values(window.WhatifGame.thread().leads || {}).map(l => l.id + ':' + l.status + ':' + l.openedEra)
+  }));
+  check('closing Era II moves into Era III on the carried lead cairo-vault', into3.t.status === 'playing' && into3.t.eraId === 'era-3' && into3.t.sceneId === 'e3-vault' && /Room With No Door/.test(into3.title), into3.title + ' / ' + into3.t.sceneId);
+  check('both Era II leads arrive open at the Era III opening', into3.leads.includes('cairo-vault:open:era-2') && into3.leads.includes('lost-book:open:era-2'), into3.leads.join(' | '));
+  await e.page.locator('.choice[data-era-pos="0"]').click(); await idle(e.page);
+  const afterVault = await e.page.evaluate(() => ({ title: document.getElementById('storyTitle').textContent, t: window.WhatifGame.thread() }));
+  check('answering cairo-vault opens the next carried lead: The Book of Engines', afterVault.title === 'The Book of Engines' && afterVault.t.sceneId === 'e3-engines', afterVault.title);
+  check('cairo-vault is resolved in Era III with an outcome', afterVault.t.leads['cairo-vault'].status === 'resolved' && afterVault.t.leads['cairo-vault'].resolvedEra === 'era-3' && afterVault.t.leads['cairo-vault'].outcome.length > 20);
+  await e.page.locator('.choice[data-era-pos="0"]').click(); await idle(e.page);
+  const afterEngines = await e.page.evaluate(() => ({ t: window.WhatifGame.thread() }));
+  check('lost-book is resolved in Era III and the story goes on to a new scene', afterEngines.t.leads['lost-book'].status === 'resolved' && afterEngines.t.sceneId === 'e3-knowledge', afterEngines.t.sceneId);
+  /* Play the rest of Era III, first option each time. */
+  guard = 0;
+  while (guard++ < 40) {
+    const title = await e.page.evaluate(() => document.getElementById('storyTitle').textContent);
+    if (title === 'The Ledger of Two Shores') break;
+    const skipBtn = e.page.locator('.era-skip');
+    if (await skipBtn.count()) await skipBtn.click();
+    else await e.page.locator('.choice[data-era-pos="0"]').click();
+    await idle(e.page);
+  }
+  const card3 = await e.page.evaluate(() => ({
+    title: document.getElementById('storyTitle').textContent,
+    open: [...document.querySelectorAll('.era-end__leads .era-end__list li b')].map(b => b.textContent),
+    next: document.querySelector('.era-end__next')?.textContent || '',
+    pull: document.querySelector('.era-end__pull')?.textContent || '',
+    ack: !!document.querySelector('[data-era-ack]'),
+    chapter: document.getElementById('storyChapter').textContent,
+    t: window.WhatifGame.thread()
+  }));
+  check('a full Era III run reaches its end card', card3.title === 'The Ledger of Two Shores' && card3.ack && /Era III/.test(card3.chapter), card3.title + ' / ' + card3.chapter);
+  check('the Era III end card lists the open leads from the thread', card3.open.length === 2 && card3.open.some(x => /print/i.test(x)) && card3.open.some(x => /sea road|open sea/i.test(x)), card3.open.join(' | '));
+  check('the Era III end card ends with a next, you will see line tied to a carried lead', /^Next, you will see/.test(card3.next) && /Open lead/.test(card3.pull) && /Venice|print/i.test(card3.pull), card3.next);
+  check('the thread carries two new leads out of Era III', Object.values(card3.t.leads).filter(l => l.status === 'open' && l.openedEra === 'era-3').length === 2, JSON.stringify(Object.values(card3.t.leads).filter(l => l.status === 'open').map(l => l.id)));
   await e.page.locator('[data-era-ack]').click(); await idle(e.page);
   const over = await e.page.evaluate(() => ({
     t: window.WhatifGame.thread(), contHidden: document.getElementById('threadContinue').hidden,
     note: document.getElementById('threadsNote').textContent, stillCard: !!document.querySelector('.era-end'),
     soon: document.querySelector('.era-end__soon')?.textContent || '', next: document.querySelector('.era-end__next')?.textContent || '',
-    open: [...document.querySelectorAll('.era-end__leads .era-end__list li b')].map(b => b.textContent)
+    open: [...document.querySelectorAll('.era-end__leads .era-end__list li b')].map(b => b.textContent),
+    nextBtn: !!document.querySelector('[data-era-next]')
   }));
-  check('closing Era II ends the thread without a chapter ending', over.t.status === 'ended' && over.t.endingId === null && over.t.eraId === 'era-2');
-  check('the Era II end card stays on screen after closing, with both open leads', over.stillCard && /^Next, you will see/.test(over.next) && over.open.length === 2);
-  check('Era III is named as in preparation with its open leads waiting', /Era III/.test(over.soon) && /in preparation/i.test(over.soon) && over.contHidden === true, over.soon + ' / ' + over.contHidden);
-  check('thread note points to Era III in preparation', /Era III/.test(over.note) && /in preparation/i.test(over.note), over.note);
+  check('closing Era III ends the thread without a chapter ending', over.t.status === 'ended' && over.t.endingId === null && over.t.eraId === 'era-3');
+  check('the Era III end card stays on screen after closing, with both open leads', over.stillCard && /^Next, you will see/.test(over.next) && over.open.length === 2);
+  check('the end card names Eras IV to VI as outlines, not playable, and offers no Continue', /Eras IV to VI/.test(over.soon) && /outlines/i.test(over.soon) && /not playable yet/i.test(over.soon) && /Global Transformation/.test(over.soon) && over.contHidden === true && over.nextBtn === false, over.soon + ' / ' + over.contHidden);
+  check('thread note points to Eras IV to VI as outlines', /IV to VI/.test(over.note) && /outlines/i.test(over.note), over.note);
   await e.page.reload({ waitUntil: 'load' });
   await e.page.waitForFunction(() => window.WhatifGame && window.WhatifTimeline);
   await e.page.waitForTimeout(250);
   const back = await e.page.evaluate(() => ({ title: document.getElementById('storyTitle').textContent, card: !!document.querySelector('.era-end'), open: document.querySelectorAll('.era-end__leads .era-end__list li').length, t: window.WhatifGame.thread() }));
-  check('reload keeps the thread on the Era II end card', back.card && back.title === 'The Ledger of the Middle Sea' && back.t.status === 'ended' && back.t.endingId === null && back.open === 2, back.title);
+  check('reload keeps the thread on the Era III end card', back.card && back.title === 'The Ledger of Two Shores' && back.t.status === 'ended' && back.t.endingId === null && back.open === 2, back.title);
   check('era flow: no console or page errors', e.errors.length === 0, e.errors.slice(0, 3).join(' | '));
   await e.ctx.close();
 

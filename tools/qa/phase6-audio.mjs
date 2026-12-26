@@ -137,21 +137,43 @@ const MOCK_SPEECH = (voiceCount) => `
   const voices = (${voiceCount} === 2)
     ? [{ name: 'Mock Natural', lang: 'en-US', localService: false, default: true }, { name: 'Mock Local', lang: 'en-GB', localService: true, default: false }]
     : [];
-  let cur = null, timer = null, endTimer = null;
+  let cur = null, timer = null, endTimer = null, endAt = 0, remaining = 0;
+  /* Like a real browser, pause() freezes the current line and resume()
+     finishes the time that was left. */
+  function finishLine() {
+    if (!cur) return;
+    const u = cur; cur = null; remaining = 0; endTimer = null;
+    M.speaking = false; synth._speaking = false;
+    u.onend && u.onend({});
+  }
+  function armEnd(ms) {
+    clearTimeout(endTimer);
+    endAt = Date.now() + ms;
+    endTimer = setTimeout(finishLine, ms);
+  }
   class Utt { constructor(t) { this.text = t; this.rate = 1; this.pitch = 1; this.volume = 1; this.lang = ''; this.voice = null; } }
   const synth = {
     getVoices() { return voices; },
     speak(u) {
       M.spoken.push(u.text); M.current = u; cur = u;
       if (!voices.length) { M.speaking = true; synth._speaking = true; setTimeout(() => { synth._speaking = false; M.speaking = false; u.onerror && u.onerror({ error: 'synthesis-unavailable' }); }, 20); return; }
-      M.speaking = true; synth._speaking = true;
+      M.speaking = true; synth._speaking = true; M.synthPaused = false;
       clearTimeout(timer); clearTimeout(endTimer);
       timer = setTimeout(() => { if (cur === u) u.onstart && u.onstart({}); }, 5);
-      endTimer = setTimeout(() => { if (cur !== u) return; M.speaking = false; synth._speaking = false; cur = null; u.onend && u.onend({}); }, M.dur);
+      remaining = M.dur;
+      armEnd(M.dur);
     },
-    pause() { if (M.ignorePause) return; M.synthPaused = true; },
-    resume() { M.synthPaused = false; },
-    cancel() { clearTimeout(timer); clearTimeout(endTimer); cur = null; M.speaking = false; synth._speaking = false; M.synthPaused = false; },
+    pause() {
+      if (M.ignorePause) return;
+      if (!M.synthPaused && cur && endTimer) { clearTimeout(endTimer); endTimer = null; remaining = Math.max(20, endAt - Date.now()); }
+      M.synthPaused = true;
+    },
+    resume() {
+      if (!M.synthPaused) return;
+      M.synthPaused = false;
+      if (cur && !endTimer && remaining > 0) armEnd(remaining);
+    },
+    cancel() { clearTimeout(timer); clearTimeout(endTimer); cur = null; remaining = 0; M.speaking = false; synth._speaking = false; M.synthPaused = false; },
     get speaking() { return !!synth._speaking && !M.synthPaused; },
     get pending() { return false; },
     get paused() { return M.synthPaused; },
@@ -197,7 +219,9 @@ const MOCK_SPEECH = (voiceCount) => `
   check('B4. delivery: fire mood rate 1.04, pitch 0.92, ranked voice used', near(n1.rate, 1.04, 0.01) && near(n1.pitch, 0.92, 0.01) && n1.voice === 'Mock Natural', JSON.stringify({ rate: n1.rate, pitch: n1.pitch, voice: n1.voice }));
   check('B5. ducking while speaking: music drops to 0.22x and effects to 0.55x', n1.lv.ducked === true && near(n1.lv.music, preDuck.music * 0.22, 0.012) && near(n1.lv.sfx, preDuck.sfx * 0.55, 0.02), JSON.stringify({ ducked: n1.lv.ducked, music: n1.lv.music, expected: preDuck.music * 0.22, sfx: n1.lv.sfx, sfxExpected: preDuck.sfx * 0.55 }));
 
-  /* Pause and resume */
+  /* Pause and resume. Wait for the next line to begin so the pause lands
+     inside a line, not in the silent gap between two lines. */
+  await page.waitForFunction(() => window.__mock.spoken.length >= 2, null, { timeout: 4000 });
   await page.locator('#narrPlay').click();
   await sleep(80);
   const pa = await page.evaluate(() => ({ status: window.WhatifNarrator.status(), label: document.getElementById('narrPlayLabel').textContent, lv: window.WhatifSound.levels(), hl: [...document.querySelectorAll('#storyBody .beat')].findIndex(b => b.classList.contains('is-speaking')) }));
@@ -208,7 +232,7 @@ const MOCK_SPEECH = (voiceCount) => `
   check('B6. pause: status paused, button reads Resume, highlight stays on the paused line, music ducking releases', pa.status === 'paused' && pa.label === 'Resume' && pausedBeat >= 0 && pa.lv.ducked === false && pa2.status === 'paused' && near(pa2.lv.music, preDuck.music, 0.025), JSON.stringify({ status: pa2.status, label: pa.label, hl: pa.hl, music: pa2.lv.music, expected: preDuck.music }));
   await page.locator('#narrPlay').click();
   await page.waitForFunction(() => window.WhatifNarrator.status() === 'speaking', null, { timeout: 3000 });
-  await sleep(500);
+  await sleep(150);
   const re = await page.evaluate((pb) => ({ status: window.WhatifNarrator.status(), lv: window.WhatifSound.levels(), label: document.getElementById('narrPlayLabel').textContent, hl: [...document.querySelectorAll('#storyBody .beat')].findIndex(b => b.classList.contains('is-speaking')), pb }), pausedBeat);
   check('B7. resume: speaking again, ducking back on, button reads Pause, same line still highlighted', re.status === 'speaking' && re.lv.ducked === true && re.label === 'Pause' && re.hl === pausedBeat, JSON.stringify({ status: re.status, ducked: re.lv.ducked, label: re.label, hl: re.hl, pb: pausedBeat }));
 
@@ -216,7 +240,8 @@ const MOCK_SPEECH = (voiceCount) => `
   await page.waitForFunction(() => window.WhatifNarrator.status() === 'ended', null, { timeout: 14000 });
   await sleep(800);
   const end = await page.evaluate(() => ({ status: window.WhatifNarrator.status(), label: document.getElementById('narrPlayLabel').textContent, hl: document.querySelectorAll('#storyBody .beat.is-speaking').length, lv: window.WhatifSound.levels(), spoken: window.__mock.spoken.slice() }));
-  check('B8. natural end: status ended, button "Listen again", highlight cleared, all 4 lines spoken', end.status === 'ended' && end.label === 'Listen again' && end.hl === 0 && end.spoken.length === 4, JSON.stringify({ status: end.status, label: end.label, hl: end.hl, lines: end.spoken.length }));
+  /* Scene 1 has three beats; with a faithful pause the line is not spoken twice. */
+  check('B8. natural end: status ended, button "Listen again", highlight cleared, all 3 lines spoken once each', end.status === 'ended' && end.label === 'Listen again' && end.hl === 0 && end.spoken.length === 3, JSON.stringify({ status: end.status, label: end.label, hl: end.hl, lines: end.spoken.length }));
   check('B9. ducking releases after the last line (music back to full level)', end.lv.ducked === false && near(end.lv.music, preDuck.music, 0.025), JSON.stringify({ ducked: end.lv.ducked, music: end.lv.music, expected: preDuck.music }));
 
   /* Speed control */
@@ -227,9 +252,9 @@ const MOCK_SPEECH = (voiceCount) => `
   /* Scene change: narration restarts on the new scene, new lines, pronunciation, speed applied */
   await page.locator('.choice').first().click();
   await waitIdle(page);
-  await page.waitForFunction(() => window.__mock.spoken.length >= 5, null, { timeout: 5000 });
-  await sleep(120);
-  const s2 = await page.evaluate(() => ({ spoken: window.__mock.spoken.slice(4), status: window.WhatifNarrator.status(), rate: window.__mock.current ? window.__mock.current.rate : null, hl: [...document.querySelectorAll('#storyBody .beat')].findIndex(b => b.classList.contains('is-speaking')) }));
+  await page.waitForFunction(() => window.__mock.spoken.length >= 4, null, { timeout: 5000 });
+  await sleep(60);
+  const s2 = await page.evaluate(() => ({ spoken: window.__mock.spoken.slice(3), status: window.WhatifNarrator.status(), rate: window.__mock.current ? window.__mock.current.rate : null, hl: [...document.querySelectorAll('#storyBody .beat')].findIndex(b => b.classList.contains('is-speaking')) }));
   check('B11. new scene with narration on starts reading the new beats; "Hypatia" is spoken "Hy-pay-shuh"', s2.status === 'speaking' && s2.hl === 0 && /^Hy-pay-shuh teaches/.test(s2.spoken[0]) && !/Hypatia/.test(s2.spoken[0]), s2.spoken[0]);
   check('B12. speed multiplies the scene mood rate (1.3 x 0.92 crowd = 1.196)', near(s2.rate, 1.196, 0.01), 'rate=' + s2.rate);
 
@@ -237,12 +262,12 @@ const MOCK_SPEECH = (voiceCount) => `
   await page.evaluate(() => { window.__mock.ignorePause = true; });
   await page.locator('#narrPlay').click();
   await sleep(260);
-  const np1 = await page.evaluate(() => ({ status: window.WhatifNarrator.status(), synthPaused: window.__mock.synthPaused, n: window.__mock.spoken.length }));
+  const np1 = await page.evaluate(() => ({ status: window.WhatifNarrator.status(), synthPaused: window.__mock.synthPaused, n: window.__mock.spoken.length, hl: [...document.querySelectorAll('#storyBody .beat')].findIndex(b => b.classList.contains('is-speaking')) }));
   await page.locator('#narrPlay').click();
   await page.waitForFunction((n) => window.__mock.spoken.length > n, np1.n, { timeout: 3000 }).catch(() => {});
   await sleep(200);
   const np2 = await page.evaluate(() => ({ status: window.WhatifNarrator.status(), synthPaused: window.__mock.synthPaused, n: window.__mock.spoken.length, hl: [...document.querySelectorAll('#storyBody .beat')].findIndex(b => b.classList.contains('is-speaking')) }));
-  check('B13. browser ignores pause(): narrator cancels and restarts the same line on resume', np1.status === 'paused' && np2.status === 'speaking' && np2.n > np1.n && np2.hl === 0, JSON.stringify({ paused: np1.status, after: np2.status, before: np1.n, afterN: np2.n, hl: np2.hl }));
+  check('B13. browser ignores pause(): narrator cancels and restarts the same line on resume', np1.status === 'paused' && np2.status === 'speaking' && np2.n > np1.n && np1.hl >= 0 && np2.hl === np1.hl, JSON.stringify({ paused: np1.status, after: np2.status, before: np1.n, afterN: np2.n, hl: np2.hl, was: np1.hl }));
   await page.evaluate(() => { window.__mock.ignorePause = false; });
 
   /* Walk to scene 3 (642) and scene 4 (1486) for more names */

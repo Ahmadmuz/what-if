@@ -1,6 +1,6 @@
 # WHAT IF? — Phase 7: The Living History Project
 
-Status: architecture and Stages 1, 2 (existing chapter), 3, 4 and 6 (tests) are built on `main`. Stage 5 (depth content) is approved and in progress: **Eras I and II are written, tested and live**; Era III is still to write. See section 9 for the Stage 5 record and numbers.
+Status: architecture and Stages 1, 2 (existing chapter), 3, 4 and 6 (tests) are built on `main`. Stage 5 (depth content) is approved and in progress: **Eras I, II and III are written, tested and live**; Eras IV to VI are outlines and not playable yet. See section 9 for the Stage 5 record, numbers and the outline plan.
 
 This file is the shared reference for the phase. It states what is done, what is next, and the data contract. Read `docs/standards.md` first for the older shared rules.
 
@@ -19,16 +19,16 @@ Variables (0 to 100, clamped): `science`, `stability`, `institution`, `trade`, `
 
 | Stage | State | What landed |
 | --- | --- | --- |
-| 1 Research and architecture | Done | This plan, `docs/content-policy.md`, `docs/image-register.md` + `data/image-register.php`, `data/timeline/eras.php` (6 eras: I live, II and III planned, IV to VI outlines), `data/timeline/alexandria/legacy.php`, `includes/timeline.php`, data validator `tools/qa/phase7-data.php` |
+| 1 Research and architecture | Done | This plan, `docs/content-policy.md`, `docs/image-register.md` + `data/image-register.php`, `data/timeline/eras.php` (6 eras: I to III live, IV to VI outlines), `data/timeline/alexandria/legacy.php`, `includes/timeline.php`, data validator `tools/qa/phase7-data.php` |
 | 2 Visual upgrade | Done for Chapter I | One picture per choice (8 choices: 4 verified public-domain pictures, 4 labelled custom SVG diagrams); 480 px and 960 px display copies for every bitmap; image register with source, maker, date, licence, verified date and rating; hero and plates use `srcset` with width and height; credits read from the register; `assets/css/timeline.css` |
 | 3 Mandatory events | Done (engine + marker + tests) | `turning`, `discovery`, `chapter-end` scene kinds; engine gate `canSkip()` / `choose()` / `acknowledge()` / `skip()`; "Turning point" badge and note on mandatory decisions. Eras II and III will be the first content with both kinds. |
 | 4 Timeline engine and persistence | Done | Pure engine `assets/js/timeline.js` (`window.WhatifTimeline`), legacy migration, saved threads in the browser (`whatif.threads.v1`, `whatif.thread.<id>`), 12-thread cap, 64 KB cap, `api/threads.php` + `threads` table, replay keeps old threads, resume, delete, erase nothing, era ruler, "Continue into the next era" button that appears only when a later live era has scenes |
-| 5 Alexandria expansion | **In progress: Eras I and II done** | Era I: 22 playable scenes (4 chapter opening + 18 authored), 10 turning points, 11 discoveries, 53 choices, 9 leads (7 answered, 2 carried into Era II). Era II: 18 authored scenes, 6 turning points, 11 discoveries, 48 choices, 7 new leads (5 answered in Era II, 2 carried into Era III; it also answers the 2 carried out of Era I in its first scenes). Engine leads system, era ledger, era end card, full runs through both eras tested in the browser. Era III: not started. See section 9. |
+| 5 Alexandria expansion | **Eras I to III done; IV to VI outlined** | Era I: 22 playable scenes (4 chapter opening + 18 authored), 10 turning points, 11 discoveries, 53 choices, 9 leads (7 answered, 2 carried into Era II). Era II: 18 authored scenes, 6 turning points, 11 discoveries, 48 choices, 7 new leads (5 answered in Era II, 2 carried into Era III; it answers the 2 carried out of Era I in its first scenes). Era III: 18 authored scenes, 6 turning points, 11 discoveries, 51 choices, 6 new leads answered in it plus 2 carried out, and it answers the 2 carried out of Era II in its first scenes; 2 leads carried toward Eras IV to VI. Engine leads system, era ledger, era end card with the Era IV to VI outline note, full runs through all three eras tested in the browser. See section 9. |
 | 6 Testing | Done for the built work | See section 7 |
 
 ## 3. What is not built, and why
 
-- **Era III content (Stage 5)**: not yet written. It needs 18 to 25 playable scenes, 5 or 6 turning points, 6 or more discoveries, branch-specific scenes and leads, to the same standard as Eras I and II, and it opens on the two leads carried out of Era II (`cairo-vault`, `lost-book`). Eras IV to VI stay outlines (names, span, themes). Era VI is about institutions, knowledge and technology only, with no predictions about real named countries.
+- **Eras IV to VI content**: designed outlines only (names, span, themes, blurb and outline note). They are not playable: the era ruler marks them as outlined for a later phase, the Era III end card names Eras IV to VI as outlines and not playable yet, and the engine offers no Continue into them. Their content and the three saga endings are for the owner to decide. Era VI stays about institutions, knowledge and technology only, with no predictions about real named countries. The outline plan is in section 9.3.
 - **No new map work**: map behaviour stays inside the existing soft zones and camera. The era ruler is a list, not a new map.
 - **No new motion**: no animated borders, no animated timeline. Transitions are the existing scene veil only.
 - **No account features in the static export**: GitHub Pages runs with `WHATIF_API = null`, `WHATIF_API_THREADS = null`; threads are saved in the browser only.
@@ -119,7 +119,7 @@ Limits: 12 threads per player (browser and server), 64 KB per thread. Server che
 - An old v1 save (a list of bare choice ids, node order) creates a thread through `migrateLegacy` on first load. Choice ids repeat across nodes, so mapping always uses the node index plus the old id (`legacy.php`).
 - All 16 paths still reach the same 5 endings by the old rule, checked in `tools/qa/phase7-timeline.mjs`: City of the Mind 3 paths, Fortress of the Scrolls 1, The Quiet Workshop 4, The Long Ember 4, The Silent Archive 4.
 - The reached ending sets Era II seed facts and variables (`library.survived`, `library.open`, `workshop.secret`, `library.faded`, `library.sealed`, and the chapter facts) and is stored as a milestone.
-- After a chapter ending, "Continue into Era I: The Ancient World" is shown: Era I holds Chapter I as its opening and then its own authored scenes (`nextStep()` returns the same era when it has authored scenes; `nextEra()` still means the next later live era). After Era I ends, the card names Era II as in preparation and the button stays hidden until Era II has scenes.
+- After a chapter ending, "Continue into Era I: The Ancient World" is shown: Era I holds Chapter I as its opening and then its own authored scenes (`nextStep()` returns the same era when it has authored scenes; `nextEra()` still means the next later live era). Closing an era end card moves straight into the next live era: Era I into Era II, Era II into Era III. After Era III the card names Eras IV to VI as outlines and not playable yet, and the button stays hidden.
 
 ## 7. Tests and checks
 
@@ -127,19 +127,19 @@ Existing suites must keep passing: `test-backend.php` 38, `test-backend-db.php` 
 
 | Check | What it covers |
 | --- | --- |
-| `tools/qa/phase7-data.php` (490 checks) | Register fields, verified dates, ratings, files, sizes, variants and size caps; every choice picture registered; facts and variables declared; 16 paths and 5 endings; docs list every image; rules use declared facts and vars |
-| `tools/qa/phase7-timeline.mjs` (57 checks) | Mandatory gate (`skip` and `acknowledge` refuse a turning scene, `canAdvance` false before a decision); 16 legacy paths and 5 endings; legacy migration; era continuation with a fixture era; consequence by named fact and variable threshold; save and resume round trip, corrupt and unknown names refused, 64 KB cap; 12-thread limit |
-| `tools/qa/phase7-content.mjs` (1422 checks) | Real content through the real engine with a memoised depth-first search from all 16 chapter endings, through every live era to the end: per-era counts (scenes 18 to 25, turning points, discoveries, leads); data validity (ids, declared facts and vars, registered images, choice labels and outcomes, notes and sources); every turn opens a lead; a lead resolves with different outcomes on different choices; a resolved lead unlocks a new option; a fact from an earlier scene changes the options offered later; each era end card names a lead open on the thread; leads carried across the Era I to Era II boundary pick the Era II opening scenes; the Era II three-way branch excludes itself; most leads opened in each era are answered there and at most two move on; no single run sees every scene; no dead ends; every run ends cleanly |
+| `tools/qa/phase7-data.php` (494 checks) | Register fields, verified dates, ratings, files, sizes, variants and size caps; every choice picture registered; facts and variables declared; 16 paths and 5 endings; docs list every image; rules use declared facts and vars |
+| `tools/qa/phase7-timeline.mjs` (59 checks) | Mandatory gate (`skip` and `acknowledge` refuse a turning scene, `canAdvance` false before a decision); 16 legacy paths and 5 endings; legacy migration; era continuation with a fixture era; consequence by named fact and variable threshold; save and resume round trip, corrupt and unknown names refused, 64 KB cap; 12-thread limit |
+| `tools/qa/phase7-content.mjs` (2162 checks) | Real content through the real engine with a memoised depth-first search from all 16 chapter endings, through every live era to the end: per-era counts (scenes 18 to 25, turning points, discoveries, leads); data validity (ids, declared facts and vars, registered images, choice labels and outcomes, notes and sources); every turn opens a lead; a lead resolves with different outcomes on different choices; a resolved lead unlocks a new option; a fact from an earlier scene changes the options offered later; each era end card names a lead open on the thread; the Era I to Era II and Era II to Era III carries (carried leads kept open and picking the opening scenes); the Era II and Era III three-way branches exclude each other; the Era III gated options (vault, book of engines, hospital tradition); most leads opened in each era are answered there and at most two move on; no single run sees every scene; no dead ends; every run ends cleanly; Eras IV to VI stay outlines with no scenes and no Continue |
 | `tools/test-threads.php` (4 checks no DB, 24 checks with MariaDB) | CSRF first, anonymous refusal, save, update, list, round trip, injected field dropped, invalid fact / era / choice refused, out-of-range variable clamped, oversize body 413, other user cannot read, overwrite or delete, delete, 12-thread cap 409 |
-| `tools/qa/phase7-browser.mjs` (70 checks PHP, 74 static) | Era ruler, turning marker and note, 8 choice pictures loaded with `srcset`, alt, width and height, diagram captions, ending, thread list, replay keeps old thread, reload resume, select and delete thread, old v1 migration, corrupt save ignored, 12-thread refusal note, phone layout and 480 px copies, static mode with zero PHP requests; Era I flow from the chapter ending to the era end card: Continue button, first authored scene, ledger, lead opened, discovery skip, lead resolved, full run, end card with open leads and next line; then closing Era I moves into Era II: opening on teachers-students, both carried leads open, answering them opens the next scenes, full Era II run to its end card with two open leads and its next line, close to the Era III in-preparation note, reload back to the card |
+| `tools/qa/phase7-browser.mjs` (79 checks PHP, 83 static) | Era ruler, turning marker and note, 8 choice pictures loaded with `srcset`, alt, width and height, diagram captions, ending, thread list, replay keeps old thread, reload resume, select and delete thread, old v1 migration, corrupt save ignored, 12-thread refusal note, phone layout and 480 px copies, static mode with zero PHP requests; a full run through Eras I, II and III in one sitting: chapter ending, Era I opening, corpus and leads, closing into Era II on teachers-students, answering both carried leads, Era II end card, closing into Era III on cairo-vault, answering both carried leads, Era III end card with two open leads and its next line, close to the Eras IV to VI outline note (no Continue), reload back to the card |
 
 Run: see `docs/qa-phase7.md` and `docs/qa-phase7-content.md`.
 
 ## 8. What is next
 
-1. Stage 5, Era III (1000 to 1450 AD): `data/timeline/alexandria/era-3.php`, 18 to 25 scenes, 5 or 6 turning points, 6 or more discoveries, branch scenes, leads, and an opening that reads the two leads carried out of Era II (`cairo-vault`, `lost-book`). Written, tested and pushed on its own.
-2. New pictures for new choices where a verified public-domain image exists; otherwise a labelled SVG diagram. Every new image goes in `data/image-register.php` with 480 and 960 px variants.
-3. Then: Eras IV to VI content, following the same data contract.
+1. Decide the three saga endings and the content brief for Eras IV to VI (outline plan in section 9.3). The owner sets the endings; they are not invented here.
+2. New pictures for any new choices where a verified public-domain image exists; otherwise a labelled SVG diagram. Every new image goes in `data/image-register.php` with 480 and 960 px variants.
+3. A history research pass over the Era II and Era III notes and sources, and a human look at the three eras on a phone.
 
 ## 9. Stage 5 record: Era I (The Ancient World, 48 BC to 400 AD)
 
@@ -179,3 +179,38 @@ Scenes cut: none were cut for lack of a real choice or consequence. Each of the 
 A full Era II run takes about 40 to 55 minutes of reading and deciding at a normal pace. Eras I and II together take about 90 to 125 minutes (around one and a half to two hours) for a single run, and more when the player replays for the branch scenes, the other answers to the leads, and the gated options.
 
 Scenes cut: none. Each of the 18 scenes sets a fact or a lead and has 2 or 3 choices with their own outcomes and effects. The new sources for Era II are Wikipedia articles checked for a 200 response at the time of writing; the main historical claims are marked documented in each scene note and have not had a separate research pass yet.
+
+### 9.2 Era III (The Medieval World, 1000 to 1450 AD) — built
+
+`data/timeline/alexandria/era-3.php` adds 18 authored scenes. It opens on the two leads carried out of Era II: `e3-vault` answers `cairo-vault` and `e3-engines` answers `lost-book` in its first two scenes, and each answer sets facts that later scenes read (a vault opened and catalogued or shared with al-Azhar opens a third option in `e3-knowledge`; a book of engines bought or copied opens third options in `e3-light` and `e3-flood`). Era III is the last playable era for now.
+
+| Measure | Era III now | Target |
+| --- | --- | --- |
+| Playable authored scenes | 18 | 18 to 25 |
+| Turning points | 6: the House of Knowledge (1021), the merchants from the West (1099), the sultan’s madrasa (1171), the flooded fields (1219), the plague at the harbour (1347), the fleet at the mole (1365) | 5 or 6 |
+| Discoveries | 11 | 6 or more |
+| Choices | 51 | 2 or 3 per scene |
+| Big events | all 6 turning points are era-defining: a new centre of knowledge (the House of Knowledge and the optics test), a trade route and a war (the Latin merchants), a dynastic collapse with new institutions (the Ayyubid madrasa and hospital endowments), a war and survival (the flooding of the Delta), a plague and recovery, a sack and survival (the raid of 1365). Each sets facts or institutions that later scenes read, including two `era-enter` rules that read Era II and one `era-end` rule that reads Era III choices | 3 or 4 |
+| Leads | the 2 carried from Era II answered in the first two scenes; 8 leads opened in the era (6 new ones answered by choices in Era III, each with different outcomes, and 2 carried toward Eras IV to VI: `press-letter`, `sea-road`); the 2 carried are opened at the last turning point so the end card lists them | 1 or 2 carried |
+| Branch-only scenes | `e3-madrasa`, `e3-hospital`, `e3-hall`: exactly one is seen, chosen by the answer to the sultan’s offer. `e3-star` appears only when the light test was shown or a sighting tube built. A run sees 15 or 16 of the 18 authored scenes at most | branch-specific scenes |
+| Gated options | 4 options only on some threads: `e3-knowledge.vault` (vault answer), `e3-light.tube` and `e3-flood.engine` (book of engines), `e3-plague.cairo` (a hospital tradition) | a fact changes later options |
+| End card | lists both open leads before closing, ends with a “Next, you will see” line tied to `press-letter`; after closing it names Eras IV to VI as outlines for a later stage, lists all three titles, says they are not playable yet, and offers no Continue | three end-card duties |
+| Images | 0 new pictures: Era III reuses the 17 register entries already verified (13 bitmaps with 480/960 copies and 4 labelled SVG diagrams) | every image in the register |
+
+A full Era III run takes about 40 to 55 minutes of reading and deciding at a normal pace. Eras I, II and III together take about 130 to 180 minutes (a little over two to three hours) for a single run, and more when the player replays for the branch scenes, the other answers to the leads and the gated options.
+
+Scenes cut: none. Each of the 18 scenes sets a fact or a lead and has 2 or 3 choices with their own outcomes and effects. No saga endings were invented: the five Chapter I endings are unchanged, and Eras IV to VI remain outlines.
+
+Closing Era III ends the thread with a record and no chapter ending; the five Alexandria endings keep working as before. The Era III sources are Wikipedia articles checked for a 200 response at the time of writing (one title, “Sack of Alexandria (1365)”, returned 404 and was not used; the sources for that scene are Peter I of Cyprus, Alexandria and the Mamluk Sultanate).
+
+### 9.3 Outline plan for Eras IV to VI (not playable)
+
+These stay as outlines in `data/timeline/eras.php` until the owner sets the three saga endings and gives the brief. Each future era follows the same data contract and the same depth targets as Eras I to III (18 to 25 authored scenes, 5 or 6 turning points, 6 or more discoveries, 2 or 3 choices per decision, branch-only scenes, leads opened at every turning point and carried forward, an opening that answers the leads carried out of the previous era).
+
+| Era | Span | Theme (existing outline) | Carried leads it would open on | Pull for the next era |
+| --- | --- | --- | --- | --- |
+| IV The Age of Global Transformation | 1450 – 1850 | Exploration, industrialisation, scientific revolutions and new political systems | `press-letter` (printed letters and the book of engines) and `sea-road` (the ships on the open sea) | one or two leads toward Era V, to be set with the endings |
+| V The Modern World | 1850 – today | Global powers, industrial and technological competition, new economic systems, modern institutions | the leads carried out of Era IV | one or two leads toward Era VI |
+| VI The Distant Future | the next two thousand years | Institutions, knowledge and technology after thousands of years of accumulated decisions | the leads carried out of Era V | the saga endings (chosen by the owner) |
+
+Rules kept for the outlined eras: no content is written into them until their stage; the era ruler and the Era III end card call them outlines and not playable; Era VI stays about institutions, knowledge and technology only, with no predictions about real named countries; the three saga endings are not invented here.

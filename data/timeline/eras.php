@@ -4,9 +4,8 @@
  *
  * One record per historical era. Era I is live: its opening is Chapter I, the
  * four existing decisions in data/scenarios.php (see legacy.php). Eras II and
- * III are planned and will be authored as data/timeline/alexandria/era-2.php
- * and era-3.php (Stage 5, waiting for the owner's answer on depth). Eras IV to
- * VI are designed outlines only.
+ * III are live and authored as data/timeline/alexandria/era-2.php and era-3.php
+ * (Stage 5). Eras IV to VI are designed outlines only, not playable yet.
  *
  * A new era needs a new data file and one row here. The engine, the API and
  * the templates read this file; they do not hard-code era names or years.
@@ -144,10 +143,63 @@ return [
         'e2.cairo_move'           => 'Era II: the school moved to Cairo beside al-Azhar.',
         'e2.cairo_branch'         => 'Era II: a Cairo branch opened and Alexandria stayed.',
         'e2.cairo_stay'           => 'Era II: the school stayed in Alexandria, free of the court.',
+
+        /* Era III authored scenes (era-3.php). Each fact is set or read later. */
+        'e3.vault_catalogued'     => 'Era III: the room with no door in Cairo was opened and every chest catalogued.',
+        'e3.vault_sealed'         => 'Era III: the room with no door stayed sealed under a written rule.',
+        'e3.vault_shared'         => 'Era III: the vault’s books were opened for the teachers of al-Azhar.',
+        'e3.engines_bought'       => 'Era III: the school bought the book of engines.',
+        'e3.engines_copied'       => 'Era III: the book of engines was copied and the original stayed with its family.',
+        'e3.engines_left'         => 'Era III: the book of engines went to the caliph’s palace.',
+        'e3.light_public'         => 'Era III: the claim about light was tested in the open, before judges.',
+        'e3.light_book'           => 'Era III: the test of the claim about light went out as a short book.',
+        'e3.light_court'          => 'Era III: the vault’s older books on light were read against the claim.',
+        'e3.light_shown'          => 'Era III: the dark room test was repeated in the school hall for all to see.',
+        'e3.light_written'        => 'Era III: the dark room test was written down as a handbook.',
+        'e3.light_tube'           => 'Era III: a brass sighting tube was built from the book of engines for the light test.',
+        'e3.star_roof'            => 'Era III: a small observatory was built on the school roof.',
+        'e3.star_shared'          => 'Era III: the corrected star numbers were sent to the House of Knowledge.',
+        'e3.star_taught'          => 'Era III: checking the stars became a task for every class of students.',
+        'e3.fondaco_granted'      => 'Era III: a walled Latin quarter with a church was granted by the harbour.',
+        'e3.fondaco_watched'      => 'Era III: the Latin merchants had a warehouse under customs watch.',
+        'e3.fondaco_refused'      => 'Era III: the port was kept closed to the Latin merchants.',
+        'e3.charter_court'        => 'Era III: a port court with judges from both sides heard disputes.',
+        'e3.charter_weights'      => 'Era III: one stamped table of weights and measures was agreed for the port.',
+        'e3.charter_clerk'        => 'Era III: a school clerk learned Latin and kept copies of every charter.',
+        'e3.madrasa_kept'         => 'Era III: the school accepted the sultan’s endowment and taught in his madrasa.',
+        'e3.hospital_kept'        => 'Era III: the sultan’s endowment was asked for as a hospital.',
+        'e3.free_kept'            => 'Era III: the school declined the sultan’s endowment and stayed independent.',
+        'e3.deed_copied'          => 'Era III: the madrasa’s missing books were copied by the school’s own scribes.',
+        'e3.deed_royal'           => 'Era III: the missing books were borrowed from the palace on a receipt.',
+        'e3.deed_open'            => 'Era III: students of both rites were given the madrasa’s back benches.',
+        'e3.ward_open'            => 'Era III: the hospital ward was open to anyone, with no fee.',
+        'e3.ward_teaching'        => 'Era III: students learned at the beds of the hospital ward.',
+        'e3.ward_small'           => 'Era III: the ward stayed small and followed the court physician’s rules.',
+        'e3.hall_free'            => 'Era III: the hall was opened to the court doctor’s free lectures on fevers.',
+        'e3.hall_two'             => 'Era III: two teachers learned the court doctor’s course on fevers.',
+        'e3.hall_night'           => 'Era III: the court doctor lectured for one winter term only.',
+        'e3.flood_survey'         => 'Era III: surveyors measured the Delta canals and set the levels for the flood.',
+        'e3.flood_saved'          => 'Era III: the school’s books and rarest instruments moved to Cairo.',
+        'e3.flood_engine'         => 'Era III: a windlass from the book of engines worked the sluice gates.',
+        'e3.sluice_measured'      => 'Era III: the school opened the brass key’s gate and recorded the water levels.',
+        'e3.sluice_mapped'        => 'Era III: the key went back, and the school kept a copy of the canal map.',
+        'e3.sluice_kept'          => 'Era III: the brass key stayed in the school chest.',
+        'e3.plague_closed'        => 'Era III: the school closed during the plague.',
+        'e3.plague_open'          => 'Era III: the school opened as a fever house with separate rooms.',
+        'e3.plague_cairo'         => 'Era III: the school moved to Cairo and its old house became a city ward.',
+        'e3.fever_table'          => 'Era III: a table of the fever years was published for the city.',
+        'e3.fever_rule'           => 'Era III: the divan made a rule for ships from the fever list.',
+        'e3.fever_kept'           => 'Era III: the fever list stayed in the school archive.',
+        'e3.sack_moved'           => 'Era III: the rare books were carried to Cairo before the Cypriot fleet left.',
+        'e3.sack_paid'            => 'Era III: the quarter paid its share of the ransom and the school stayed open.',
+        'e3.sack_hidden'          => 'Era III: the shelves were hidden behind the wall and only the maps were seen.',
+        'e3.sack_bought'          => 'Era III: the brass chest was bought back from the merchant.',
+        'e3.sack_asked'           => 'Era III: a letter asked the captain’s family in Cyprus for the chest’s return.',
+        'e3.sack_remade'          => 'Era III: new sighting tubes were made and the loss written in the chronicle.',
     ],
 
-    /* Era I is live through Chapter I. Eras II and III are planned for Stage 5.
-       Eras IV to VI are outlines: names, span and themes only, as agreed with the lead. */
+    /* Eras I to III are live (Chapter I opens Era I). Eras IV to VI are
+       outlines: names, span and themes only, as agreed with the lead. */
     'eras' => [
         [
             'id' => 'era-1', 'numeral' => 'I', 'title' => 'The Ancient World',
@@ -163,28 +215,27 @@ return [
         ],
         [
             'id' => 'era-3', 'numeral' => 'III', 'title' => 'The Medieval World',
-            'from' => 1000, 'to' => 1450, 'span' => '1000 – 1450 AD', 'status' => 'planned',
-            'blurb' => 'New centres of knowledge, expanding trade networks, new technologies and institutional change.',
+            'from' => 1000, 'to' => 1450, 'span' => '1000 – 1450 AD', 'status' => 'live',
+            'blurb' => 'New centres of knowledge, expanding trade networks, new technologies and institutional change. The Cairo vault, the book of engines, the sultan’s colleges and the printing letter.',
             'scenes' => [], 'next' => 'era-4',
-            'outline' => 'Five scenes are planned: two turning points and three optional discoveries.',
         ],
         [
             'id' => 'era-4', 'numeral' => 'IV', 'title' => 'The Age of Global Transformation',
             'from' => 1450, 'to' => 1850, 'span' => '1450 – 1850', 'status' => 'outline',
             'blurb' => 'Exploration, industrialisation, scientific revolutions and new political systems.',
-            'scenes' => [], 'next' => 'era-5', 'outline' => 'Designed outline. Content is built after Eras I to III are complete.',
+            'scenes' => [], 'next' => 'era-5', 'outline' => 'Designed outline. Not playable yet. Content is written after the owner sets the saga endings.',
         ],
         [
             'id' => 'era-5', 'numeral' => 'V', 'title' => 'The Modern World',
             'from' => 1850, 'to' => 2026, 'span' => '1850 – today', 'status' => 'outline',
             'blurb' => 'Global powers, industrial and technological competition, new economic systems, modern institutions.',
-            'scenes' => [], 'next' => 'era-6', 'outline' => 'Designed outline. Content is built after Eras I to III are complete.',
+            'scenes' => [], 'next' => 'era-6', 'outline' => 'Designed outline. Not playable yet. Content is written after the owner sets the saga endings.',
         ],
         [
             'id' => 'era-6', 'numeral' => 'VI', 'title' => 'The Distant Future',
             'from' => 2026, 'to' => 4026, 'span' => 'the next two thousand years', 'status' => 'outline',
             'blurb' => 'Institutions, knowledge and technology after thousands of years of accumulated decisions. No predictions about real named countries.',
-            'scenes' => [], 'next' => null, 'outline' => 'Designed outline. Institutions, knowledge and technology only.',
+            'scenes' => [], 'next' => null, 'outline' => 'Designed outline. Not playable yet. Institutions, knowledge and technology only.',
         ],
     ],
 ];

@@ -250,7 +250,7 @@ const maxSeen = Math.max(...runSpans.map(r => r.max));
 const expectedAuthored = liveAuthored.reduce((n, id) => n + authored.filter(s => s.eraId === id).length, 0);
 console.log(`--- ${runSpans.length} chapter endings searched; one run sees ${minSeen} to ${maxSeen} of ${expectedAuthored} authored scenes across the live eras ---`);
 check('no single run sees every authored scene', maxSeen < expectedAuthored, `${maxSeen}/${expectedAuthored}`);
-check('a full run through the live eras is deep', minSeen >= 30 && maxSeen >= 31, `${minSeen}..${maxSeen}`);
+check('a full run through the live eras is deep', minSeen >= 46 && maxSeen >= 48, `${minSeen}..${maxSeen}`);
 {
   const cond = (id, facts) => TL.testWhen(byId[id].condition, { facts, vars: {}, leads: {} });
   check('a reading-room thread sees the copy market and never the scholar’s heir',
@@ -339,7 +339,8 @@ for (const eraId of liveAuthored) {
     /* Answering the carried leads opens later options and routes. */
     check('answering teachers-students sets a fact that a later Era II option reads', byId['e2-medicine'].condition.any.some(c => c.fact === 'e2.students_east') && byId['e2-medicine'].choices.some(c => c.id === 'e2-medicine.east' && c.when));
   }
-  check('an era ended in Era II offers no Continue while Era III is not live', endStates.some(e => e.t && e.t.eraId === 'era-2' && TL.nextStep(PACK, e.t) === null));
+  check('an era ended in Era III offers no Continue while Eras IV to VI are outlines', endStates.length > 0 && endStates.every(e => e.t && e.t.eraId === 'era-3' && TL.nextStep(PACK, e.t) === null));
+  check('Eras IV to VI stay outlines and stay empty', PACK.eras.slice(3).every(e => e.status === 'outline' && !!e.outline) && PACK.scenes.every(s => !['era-4', 'era-5', 'era-6'].includes(s.eraId)));
   check('the last live era ends the thread cleanly', endStates.every(e => e.t && e.t.status === 'ended' && e.t.endingId === null && e.t.eraId === liveAuthored[liveAuthored.length - 1]));
 }
 
@@ -359,6 +360,47 @@ for (const eraId of liveAuthored) {
   check('students left in the East change the options in The Doctor’s Handbook', m1.includes('e2-medicine.east') && !m2.includes('e2-medicine.east'), m1 + ' / ' + m2);
   const paperScenes = ['e2-paper-makers', 'e2-baghdad', 'e2-house'];
   check('Era II branch scenes cover the paper, Baghdad and council choices', paperScenes.every(id => !!byId[id]));
+}
+
+/* ---------------- Era II to Era III: the carried leads open Era III ---------------- */
+{
+  /* Close the Era II end card: with Era III live the thread moves straight on. */
+  const ev2 = cardEvents.find(e => e.sceneId === 'e2-ledger');
+  const before = ev2 && ev2.thread;
+  const nxt = before ? TL.acknowledge(PACK, before, 11) : null;
+  check('Era III can be entered from the end of Era II', !!nxt && nxt.eraId === 'era-3' && nxt.status === 'playing', nxt && nxt.sceneId);
+  check('open leads are kept across the Era II to Era III boundary', !!nxt && !!nxt.leads && nxt.leads['cairo-vault'] && nxt.leads['cairo-vault'].status === 'open' && nxt.leads['cairo-vault'].openedEra === 'era-2' && nxt.leads['lost-book'] && nxt.leads['lost-book'].status === 'open' && nxt.leads['lost-book'].openedEra === 'era-2');
+  check('Era III opens on the carried lead cairo-vault', !!nxt && nxt.sceneId === 'e3-vault', nxt && nxt.sceneId);
+  check('resolved leads stay resolved across the Era II to Era III boundary', !!nxt && TL.resolvedLeads(nxt).every(l => l.status === 'resolved'));
+  if (nxt) {
+    const tA = TL.clone(nxt); tA.leads['cairo-vault'].status = 'resolved';
+    check('with cairo-vault answered, Era III opens on lost-book', TL.firstAuthored(PACK, 'era-3', tA).id === 'e3-engines', TL.firstAuthored(PACK, 'era-3', tA).id);
+    const tB = TL.clone(tA); tB.leads['lost-book'].status = 'resolved';
+    check('with both carried leads answered, Era III goes on to its first new scene', TL.firstAuthored(PACK, 'era-3', tB).id === 'e3-knowledge', TL.firstAuthored(PACK, 'era-3', tB).id);
+  }
+  /* Era III branch scenes exclude each other. */
+  const cond = (id, facts) => TL.testWhen(byId[id].condition, { facts, vars: {}, leads: {} });
+  check('the three Era III sultan scenes exclude each other',
+    cond('e3-madrasa', { 'e3.madrasa_kept': true }) && !cond('e3-hospital', { 'e3.madrasa_kept': true }) && !cond('e3-hall', { 'e3.madrasa_kept': true })
+    && cond('e3-hospital', { 'e3.hospital_kept': true }) && !cond('e3-madrasa', { 'e3.hospital_kept': true }) && !cond('e3-hall', { 'e3.hospital_kept': true })
+    && cond('e3-hall', { 'e3.free_kept': true }) && !cond('e3-madrasa', { 'e3.free_kept': true }) && !cond('e3-hospital', { 'e3.free_kept': true }));
+  check('The Star Table appears only after the light test is shown or measured',
+    !cond('e3-star', {}) && cond('e3-star', { 'e3.light_shown': true }) && cond('e3-star', { 'e3.light_tube': true }) && !cond('e3-star', { 'e3.light_written': true }));
+  /* The answers to the carried leads and earlier facts change the options offered later. */
+  const threadWith = (facts, leads) => ({ facts: Object.assign({}, facts), vars: {}, leads: Object.assign({}, leads), decisions: {} });
+  const k1 = TL.choicesFor(PACK, threadWith({ 'e3.vault_catalogued': true }), byId['e3-knowledge']).map(c => c.id);
+  const k2 = TL.choicesFor(PACK, threadWith({}), byId['e3-knowledge']).map(c => c.id);
+  check('the vault answer changes the options in The House of Knowledge', k1.includes('e3-knowledge.vault') && !k2.includes('e3-knowledge.vault'), k1 + ' / ' + k2);
+  const l1 = TL.choicesFor(PACK, threadWith({ 'e3.engines_bought': true }), byId['e3-light']).map(c => c.id);
+  const l2 = TL.choicesFor(PACK, threadWith({}), byId['e3-light']).map(c => c.id);
+  check('the book of engines changes the options in The Dark Room', l1.includes('e3-light.tube') && !l2.includes('e3-light.tube'), l1 + ' / ' + l2);
+  const f1 = TL.choicesFor(PACK, threadWith({ 'e3.flood_survey': true, 'e3.engines_copied': true }), byId['e3-flood']).map(c => c.id);
+  const f2 = TL.choicesFor(PACK, threadWith({ 'e3.flood_survey': true }), byId['e3-flood']).map(c => c.id);
+  check('the book of engines changes the options in The Flooded Fields', f1.includes('e3-flood.engine') && !f2.includes('e3-flood.engine'), f1 + ' / ' + f2);
+  const p1 = TL.choicesFor(PACK, threadWith({ 'e3.ward_open': true }), byId['e3-plague']).map(c => c.id);
+  const p2 = TL.choicesFor(PACK, threadWith({}), byId['e3-plague']).map(c => c.id);
+  check('a hospital tradition changes the options in The Plague at the Harbour', p1.includes('e3-plague.cairo') && !p2.includes('e3-plague.cairo'), p1 + ' / ' + p2);
+  check('Eras IV to VI have no scenes and no era-enter rule fires for them', PACK.rules.every(r => !/^e4-/.test(r.id || '')));
 }
 
 console.log(`Phase 7 content checks: ${pass} passed, ${fail} failed.`);
