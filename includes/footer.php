@@ -23,7 +23,7 @@
     </div>
     <div class="site-foot__fine">
         <p>Built with PHP, hand-written SVG, CSS and plain JavaScript. Sound and voice narration are made in your browser and start only when you ask.</p>
-        <p>&copy; <?= date('Y') ?> WHAT IF?</p>
+        <p class="site-foot__end"><a href="#main">Back to top</a> <span aria-hidden="true">·</span> &copy; <?= date('Y') ?> WHAT IF?</p>
     </div>
 </footer>
 

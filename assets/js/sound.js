@@ -1,11 +1,15 @@
 /* ==========================================================================
    WHAT IF? — cinematic sound engine (no audio files, no libraries)
    Everything is synthesised live with the Web Audio API: sea wash, wind,
-   fire crackle, ambient pads, and one-shot effects for choices and transitions.
+   fire crackle, soft pads, and short one-shot effects for choices and cuts.
    - Nothing sounds before a user gesture.
    - Music and ambience/effects have separate volume controls; one master mute.
    - Music and ambience drop while narration speaks (ducking).
-   - All preferences are remembered in localStorage.
+   - Small screens get fewer oscillators and noise layers; the tab being
+     hidden stops the generators and suspends the audio context; turning
+     sound off fades out, stops every node and suspends the context.
+   - All preferences are remembered in localStorage (whatif.sound.v1).
+   Public API: window.WhatifSound (see docs/standards.md §4).
    ========================================================================== */
 (function () {
   'use strict';
@@ -13,6 +17,14 @@
   var AC = window.AudioContext || window.webkitAudioContext;
   var supported = !!AC;
   var STORE = 'whatif.sound.v1';
+  var SMALL = false;
+  if (window.matchMedia) {
+    var smallMq = window.matchMedia('(max-width: 720px)');
+    SMALL = !!smallMq.matches;
+    var onSmallChange = function (e) { SMALL = !!e.matches; };
+    if (smallMq.addEventListener) smallMq.addEventListener('change', onSmallChange);
+    else if (smallMq.addListener) smallMq.addListener(onSmallChange);
+  }
 
   var ctx = null;
   var master = null;
@@ -24,11 +36,15 @@
   var gen = 0;
   var enabled = false;
   var wantOn = false;
+  var hiddenStop = false;
   var mood = 'home';
   var ducked = false;
   var prefs = { music: 50, sfx: 65 };
   var dom = {};
   var gestureBound = false;
+  var suspendToken = 0;
+  var hideTimer = 0;
+  var gestureAt = 0;   /* when the first-gesture start turned sound on: ignore that same click on the dock */
 
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function now() { return ctx ? ctx.currentTime : 0; }
@@ -37,10 +53,8 @@
     try {
       var d = JSON.parse(window.localStorage.getItem(STORE) || '{}');
       if (d && typeof d === 'object') {
-        prefs.music = clamp(Number(d.music) || 0, 0, 100);
-        prefs.sfx = clamp(Number(d.sfx) || 0, 0, 100);
-        if (typeof d.music !== 'number') prefs.music = 50;
-        if (typeof d.sfx !== 'number') prefs.sfx = 65;
+        prefs.music = typeof d.music === 'number' ? clamp(d.music, 0, 100) : 50;
+        prefs.sfx = typeof d.sfx === 'number' ? clamp(d.sfx, 0, 100) : 65;
         wantOn = !!d.on;
       }
     } catch (err) { /* defaults are fine */ }
@@ -52,14 +66,15 @@
     } catch (err) { /* ignore */ }
   }
 
+  /* Quiet by design: the pads sit well under the voice. */
   function musicLevel() {
-    var v = Math.pow(prefs.music / 100, 1.4) * 0.5;
-    return v * (ducked ? 0.25 : 1);
+    var v = Math.pow(prefs.music / 100, 1.5) * 0.42;
+    return v * (ducked ? 0.22 : 1);
   }
 
   function sfxLevel() {
-    var v = Math.pow(prefs.sfx / 100, 1.4) * 0.85;
-    return v * (ducked ? 0.5 : 1);
+    var v = Math.pow(prefs.sfx / 100, 1.5) * 0.68;
+    return v * (ducked ? 0.55 : 1);
   }
 
   function ensure() {
@@ -76,7 +91,8 @@
       sfxBus.gain.value = sfxLevel();
       sfxBus.connect(master);
 
-      var len = Math.floor(ctx.sampleRate * 2.5);
+      var seconds = SMALL ? 1.8 : 2.6;
+      var len = Math.floor(ctx.sampleRate * seconds);
       noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
       var data = noiseBuf.getChannelData(0);
       for (var i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
@@ -90,9 +106,9 @@
   function applyLevels() {
     if (!ctx) return;
     var t = now();
-    master.gain.setTargetAtTime(enabled ? 0.9 : 0, t, 0.12);
-    musicBus.gain.setTargetAtTime(musicLevel(), t, 0.2);
-    sfxBus.gain.setTargetAtTime(sfxLevel(), t, 0.2);
+    master.gain.setTargetAtTime(enabled && !hiddenStop ? 0.78 : 0, t, 0.12);
+    musicBus.gain.setTargetAtTime(musicLevel(), t, 0.25);
+    sfxBus.gain.setTargetAtTime(sfxLevel(), t, 0.25);
   }
 
   /* ---------------- Generators ---------------- */
@@ -131,11 +147,12 @@
     bp.frequency.value = freq;
     bp.Q.value = 0.7;
     var g = ctx.createGain();
-    g.gain.value = level * 0.55;
+    var base = level * 0.46;
+    g.gain.value = base;
     src.connect(bp);
     bp.connect(g);
     g.connect(dest);
-    var lfo = addLfo(g.gain, 0.085, level * 0.40, level * 0.55);
+    var lfo = addLfo(g.gain, 0.085, base * 0.55, base);
     src.start();
     return stopNode([src, lfo]);
   }
@@ -148,17 +165,20 @@
     bp.frequency.value = freq;
     bp.Q.value = 0.45;
     var g = ctx.createGain();
-    g.gain.value = level * 0.6;
+    var base = level * 0.5;
+    g.gain.value = base;
     src.connect(bp);
     bp.connect(g);
     g.connect(dest);
-    var lfo = addLfo(g.gain, 0.06, level * 0.45, level * 0.6);
+    var lfo = addLfo(g.gain, 0.06, base * 0.6, base);
     src.start();
     return stopNode([src, lfo]);
   }
 
-  /* Warm drone: a small chord of detuned triangles through a low-pass. */
+  /* Warm drone: a small chord through a low-pass. On small screens: one
+     oscillator per note and at most three notes (fewer nodes, less CPU). */
   function pad(freqs, level, cutoff) {
+    var notes = SMALL ? freqs.slice(0, 3) : freqs;
     var filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
     filter.frequency.value = cutoff || 600;
@@ -168,21 +188,31 @@
     filter.connect(g);
     g.connect(musicBus);
     var oscs = [];
-    freqs.forEach(function (f, i) {
-      [0, 1].forEach(function (k) {
-        var osc = ctx.createOscillator();
-        osc.type = k === 0 ? 'triangle' : 'sine';
-        osc.frequency.value = f;
-        osc.detune.value = k === 0 ? -4 : 5;
-        var og = ctx.createGain();
-        og.gain.value = (k === 0 ? 0.5 : 0.36) * (i === 0 ? 1 : 0.72);
-        osc.connect(og);
-        og.connect(filter);
-        osc.start();
-        oscs.push(osc);
-      });
+    notes.forEach(function (f, i) {
+      var osc = ctx.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.value = f;
+      osc.detune.value = -3;
+      var og = ctx.createGain();
+      og.gain.value = 0.62 * (i === 0 ? 1 : 0.7);
+      osc.connect(og);
+      og.connect(filter);
+      osc.start();
+      oscs.push(osc);
+      if (!SMALL) {
+        var osc2 = ctx.createOscillator();
+        osc2.type = 'sine';
+        osc2.frequency.value = f;
+        osc2.detune.value = 5;
+        var og2 = ctx.createGain();
+        og2.gain.value = 0.34 * (i === 0 ? 1 : 0.7);
+        osc2.connect(og2);
+        og2.connect(filter);
+        osc2.start();
+        oscs.push(osc2);
+      }
     });
-    var lfo = addLfo(g.gain, 0.045, level * 0.32, level);
+    var lfo = addLfo(g.gain, 0.045, level * 0.28, level);
     oscs.push(lfo);
     return stopNode(oscs);
   }
@@ -191,23 +221,23 @@
   function crackle(level) {
     var my = gen;
     var id = window.setInterval(function () {
-      if (my !== gen || !ctx || !enabled) return;
-      if (Math.random() > 0.55) return;
+      if (my !== gen || !ctx || !enabled || hiddenStop) return;
+      if (Math.random() > (SMALL ? 0.42 : 0.5)) return;
       var t = now();
-      var dur = 0.02 + Math.random() * 0.07;
+      var dur = 0.018 + Math.random() * 0.05;
       var src = ctx.createBufferSource();
       src.buffer = noiseBuf;
       var bp = ctx.createBiquadFilter();
       bp.type = 'bandpass';
-      bp.frequency.value = 1100 + Math.random() * 2400;
+      bp.frequency.value = 1100 + Math.random() * 2200;
       bp.Q.value = 1.3;
       var g = ctx.createGain();
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(level * (0.35 + Math.random() * 0.65), t + 0.008);
+      g.gain.exponentialRampToValueAtTime(level * (0.3 + Math.random() * 0.6), t + 0.008);
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       src.connect(bp); bp.connect(g); g.connect(sfxBus);
-      src.start(t, Math.random() * 1.8, dur + 0.02);
-    }, 95);
+      src.start(t, Math.random() * 1.2, dur + 0.02);
+    }, SMALL ? 230 : 130);
     timers.push(id);
   }
 
@@ -215,20 +245,20 @@
   function pressBeat(level, period) {
     var my = gen;
     var id = window.setInterval(function () {
-      if (my !== gen || !ctx || !enabled) return;
+      if (my !== gen || !ctx || !enabled || hiddenStop) return;
       var t = now();
       var src = ctx.createBufferSource();
       src.buffer = noiseBuf;
       var lp = ctx.createBiquadFilter();
       lp.type = 'lowpass';
-      lp.frequency.value = 170;
+      lp.frequency.value = 165;
       var g = ctx.createGain();
       g.gain.setValueAtTime(0.0001, t);
       g.gain.exponentialRampToValueAtTime(level, t + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
       src.connect(lp); lp.connect(g); g.connect(sfxBus);
-      src.start(t, 0.2, 0.36);
-    }, period || 1700);
+      src.start(t, 0.2, 0.32);
+    }, period || (SMALL ? 2300 : 1750));
     timers.push(id);
   }
 
@@ -242,41 +272,42 @@
 
   function buildMood(name) {
     stopAll();
-    if (!ctx || !enabled) return;
+    if (!ctx || !enabled || hiddenStop) return;
     switch (name) {
       case 'fire':
-        nodes.push(sea(sfxBus, 0.24, 430));
-        nodes.push(wind(sfxBus, 0.11, 540));
-        nodes.push(pad([73.42, 110, 146.83, 174.61], 0.10, 560));
-        crackle(0.2);
+        nodes.push(sea(sfxBus, 0.22, 430));
+        if (!SMALL) nodes.push(wind(sfxBus, 0.09, 540));
+        nodes.push(pad([73.42, 110, 146.83, 174.61], 0.075, 540));
+        crackle(0.16);
         break;
       case 'crowd':
-        nodes.push(wind(sfxBus, 0.15, 360));
-        nodes.push(sea(sfxBus, 0.08, 260));
-        nodes.push(pad([98, 146.83, 196, 233.08], 0.10, 520));
+        nodes.push(wind(sfxBus, 0.14, 360));
+        if (!SMALL) nodes.push(sea(sfxBus, 0.07, 260));
+        nodes.push(pad([98, 146.83, 196, 233.08], 0.072, 520));
         break;
       case 'treaty':
-        nodes.push(wind(sfxBus, 0.19, 520));
-        nodes.push(pad([73.42, 110, 146.83, 220], 0.11, 470));
+        nodes.push(wind(sfxBus, 0.16, 520));
+        nodes.push(pad([73.42, 110, 146.83, 220], 0.08, 480));
         break;
       case 'press':
-        nodes.push(wind(sfxBus, 0.07, 600));
+        if (!SMALL) nodes.push(wind(sfxBus, 0.06, 600));
         nodes.push(sea(sfxBus, 0.06, 340));
-        nodes.push(pad([130.81, 196, 261.63, 329.63, 392], 0.095, 760));
-        pressBeat(0.11, 1600);
+        nodes.push(pad([130.81, 196, 261.63, 329.63, 392], 0.065, 740));
+        pressBeat(0.085);
         break;
       case 'ending':
-        nodes.push(sea(sfxBus, 0.18, 400));
-        nodes.push(pad([146.83, 220, 293.66, 369.99, 440], 0.10, 720));
+        nodes.push(sea(sfxBus, 0.17, 400));
+        nodes.push(pad([146.83, 220, 293.66, 369.99, 440], 0.075, 700));
         break;
       default: /* home */
-        nodes.push(sea(sfxBus, 0.22, 400));
-        nodes.push(pad([73.42, 110, 146.83, 174.61, 220], 0.09, 520));
+        nodes.push(sea(sfxBus, 0.2, 400));
+        if (!SMALL) nodes.push(wind(sfxBus, 0.06, 480));
+        nodes.push(pad([73.42, 110, 146.83, 174.61, 220], 0.07, 520));
         break;
     }
   }
 
-  /* ---------------- One-shot effects ---------------- */
+  /* ---------------- One-shot effects: short and soft ---------------- */
   function tone(freq, t, dur, level, type, slideTo) {
     var osc = ctx.createOscillator();
     var g = ctx.createGain();
@@ -284,7 +315,7 @@
     osc.frequency.setValueAtTime(freq, t);
     if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(level, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(level, t + 0.018);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     osc.connect(g);
     g.connect(sfxBus);
@@ -304,17 +335,17 @@
     g.gain.exponentialRampToValueAtTime(level, t + 0.015);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(bp); bp.connect(g); g.connect(sfxBus);
-    src.start(t, Math.random() * 1.5, dur + 0.05);
+    src.start(t, Math.random() * 1.2, dur + 0.05);
   }
 
-  function ready() { return ctx && enabled; }
+  function ready() { return ctx && enabled && !hiddenStop; }
 
   function sfxChoice() {
     if (!ready()) return;
     var t = now();
-    tone(659.25, t, 0.55, 0.16, 'sine');
-    tone(987.77, t + 0.05, 0.6, 0.09, 'sine');
-    noiseHit(t, 0.09, 2400, 0.9, 0.07);
+    tone(587.33, t, 0.34, 0.12, 'sine');
+    tone(880, t + 0.055, 0.4, 0.065, 'sine');
+    noiseHit(t, 0.07, 2200, 0.9, 0.045);
   }
 
   function sfxShift() {
@@ -326,45 +357,63 @@
     var bp = ctx.createBiquadFilter();
     bp.type = 'bandpass';
     bp.Q.value = 0.8;
-    bp.frequency.setValueAtTime(240, t);
-    bp.frequency.exponentialRampToValueAtTime(1700, t + 0.45);
-    bp.frequency.exponentialRampToValueAtTime(480, t + 1.1);
+    bp.frequency.setValueAtTime(220, t);
+    bp.frequency.exponentialRampToValueAtTime(1400, t + 0.4);
+    bp.frequency.exponentialRampToValueAtTime(420, t + 0.95);
     var g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.22, t + 0.22);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 1.15);
+    g.gain.exponentialRampToValueAtTime(0.15, t + 0.2);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 1.0);
     src.connect(bp); bp.connect(g); g.connect(sfxBus);
     src.start(t);
-    src.stop(t + 1.2);
-    tone(73.42, t, 1.0, 0.14, 'sine', 49);
+    src.stop(t + 1.05);
+    tone(73.42, t, 0.85, 0.11, 'sine', 55);
   }
 
   function sfxBack() {
     if (!ready()) return;
     var t = now();
-    tone(440, t, 0.28, 0.11, 'sine');
-    tone(293.66, t + 0.1, 0.42, 0.11, 'sine');
+    tone(392, t, 0.24, 0.085, 'sine');
+    tone(261.63, t + 0.09, 0.34, 0.085, 'sine');
   }
 
   function sfxTick() {
     if (!ready()) return;
-    tone(1174.66, now(), 0.07, 0.05, 'sine');
+    tone(1174.66, now(), 0.06, 0.038, 'sine');
   }
 
   function sfxChime() {
     if (!ready()) return;
     var t = now();
-    tone(587.33, t, 0.9, 0.10, 'sine');
-    tone(880, t + 0.12, 1.0, 0.08, 'sine');
-    tone(1174.66, t + 0.24, 1.1, 0.05, 'sine');
+    tone(587.33, t, 0.7, 0.075, 'sine');
+    tone(880, t + 0.11, 0.8, 0.06, 'sine');
+    tone(1174.66, t + 0.22, 0.9, 0.04, 'sine');
   }
 
-  /* ---------------- On / off ---------------- */
+  /* ---------------- On / off and lifecycle ---------------- */
+  function fadeOutAndSuspend() {
+    if (!ctx) return;
+    var token = ++suspendToken;
+    var t = now();
+    master.gain.setTargetAtTime(0, t, 0.07);
+    window.setTimeout(function () {
+      if (token !== suspendToken) return;
+      if (ctx && !enabled && ctx.state === 'running' && ctx.suspend) {
+        try { ctx.suspend(); } catch (err) { /* ignore */ }
+      }
+    }, 280);
+  }
+
   function enable() {
     if (!supported) { updateUI(); return false; }
     if (!ensure()) return false;
+    suspendToken++;
+    hiddenStop = false;
     if (ctx.state === 'suspended' && ctx.resume) {
-      try { ctx.resume(); } catch (err) { /* ignore */ }
+      try {
+        var pr = ctx.resume();
+        if (pr && typeof pr.catch === 'function') pr.catch(function () { /* ignore */ });
+      } catch (err) { /* ignore */ }
     }
     enabled = true;
     wantOn = true;
@@ -380,8 +429,8 @@
     wantOn = false;
     savePrefs();
     stopAll();
-    applyLevels();
     updateUI();
+    fadeOutAndSuspend();
   }
 
   function toggle() { return enabled ? (disable(), false) : enable(); }
@@ -400,12 +449,50 @@
     applyLevels();
   }
 
+  function onVisibility() {
+    if (!ctx) return;
+    if (document.hidden) {
+      if (!enabled) return;
+      hiddenStop = true;
+      stopAll();
+      var t = now();
+      master.gain.setTargetAtTime(0, t, 0.08);
+      if (hideTimer) window.clearTimeout(hideTimer);
+      hideTimer = window.setTimeout(function () {
+        hideTimer = 0;
+        if (document.hidden && enabled && ctx && ctx.state === 'running' && ctx.suspend) {
+          try { ctx.suspend(); } catch (err) { /* ignore */ }
+        }
+      }, 220);
+    } else {
+      if (hideTimer) { window.clearTimeout(hideTimer); hideTimer = 0; }
+      if (!enabled || !hiddenStop) return;
+      hiddenStop = false;
+      try {
+        var pr = ctx.resume();
+        if (pr && typeof pr.catch === 'function') pr.catch(function () { /* ignore */ });
+      } catch (err) { /* ignore */ }
+      buildMood(mood);
+      applyLevels();
+    }
+  }
+
+  /* Some browsers suspend the context on their own (tab switch, phone call,
+     interruptions). A real tap or key press is the safe moment to resume. */
+  function resumeIfNeeded() {
+    if (!enabled || hiddenStop || !ctx || ctx.state !== 'suspended') return;
+    try {
+      var pr = ctx.resume();
+      if (pr && typeof pr.catch === 'function') pr.catch(function () { /* ignore */ });
+    } catch (err) { /* ignore */ }
+  }
+
   /* ---------------- Interface ---------------- */
   function updateUI() {
     if (dom.dock) dom.dock.classList.toggle('is-on', enabled);
     if (dom.toggle) {
       dom.toggle.setAttribute('aria-pressed', enabled ? 'true' : 'false');
-      dom.toggle.setAttribute('aria-label', enabled ? 'Turn sound off' : 'Turn sound on');
+      dom.toggle.setAttribute('aria-label', enabled ? 'Turn sound off' : (supported ? 'Turn sound on' : 'Sound is not available in this browser'));
     }
     if (dom.label) dom.label.textContent = enabled ? 'Sound on' : (supported ? 'Sound off' : 'No audio');
     if (dom.mute) dom.mute.textContent = enabled ? 'Mute all sound' : 'Turn sound on';
@@ -435,6 +522,7 @@
 
     if (dom.toggle) {
       dom.toggle.addEventListener('click', function () {
+        if (Date.now() - gestureAt < 400) return;
         if (!enabled) enable(); else disable();
       });
     }
@@ -452,7 +540,10 @@
       });
     }
     if (dom.mute) {
-      dom.mute.addEventListener('click', function () { if (enabled) disable(); else enable(); });
+      dom.mute.addEventListener('click', function () {
+        if (Date.now() - gestureAt < 400) return;
+        if (enabled) disable(); else enable();
+      });
     }
     if (dom.music) {
       dom.music.addEventListener('input', function () {
@@ -472,14 +563,14 @@
     }
   }
 
-  /* Start saved "on" preference only after the visitor interacts with the page. */
+  /* Start a saved "on" preference only after the visitor interacts with the page. */
   function bindFirstGesture() {
     if (gestureBound || !wantOn) return;
     gestureBound = true;
     var fire = function () {
       document.removeEventListener('pointerdown', fire, true);
       document.removeEventListener('keydown', fire, true);
-      if (wantOn && !enabled) enable();
+      if (wantOn && !enabled) { enable(); gestureAt = Date.now(); }
     };
     document.addEventListener('pointerdown', fire, true);
     document.addEventListener('keydown', fire, true);
@@ -490,6 +581,9 @@
     bindUI();
     updateUI();
     if (wantOn) bindFirstGesture();
+    document.addEventListener('visibilitychange', onVisibility);
+    document.addEventListener('pointerdown', resumeIfNeeded, true);
+    document.addEventListener('keydown', resumeIfNeeded, true);
   }
 
   window.WhatifSound = {

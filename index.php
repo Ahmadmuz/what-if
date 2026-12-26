@@ -67,14 +67,14 @@ require __DIR__ . '/includes/header.php';
 
             <ol class="toc">
                 <?php foreach ($cards as $i => $card): $playable = $card['status'] === 'playable'; ?>
-                    <li class="toc__row<?= $playable ? ' toc__row--open' : '' ?>" data-reveal style="--rd:<?= $i * 90 ?>ms">
-                        <span class="toc__num"><?= sprintf('%02d', $i + 1) ?></span>
+                    <li class="toc__row<?= $playable ? ' toc__row--open toc__row--lead' : '' ?>" data-reveal style="--rd:<?= $i * 90 ?>ms">
+                        <span class="toc__num" aria-hidden="true"><?= sprintf('%02d', $i + 1) ?></span>
                         <figure class="toc__plate">
                             <img src="<?= e($card['image']) ?>" alt="<?= e($card['imageAlt']) ?>" loading="lazy" decoding="async" width="640" height="400">
                             <figcaption><?= $card['kind'] ?></figcaption>
                         </figure>
                         <div class="toc__body">
-                            <p class="toc__era">Chapter <?= $chapterNo[$i] ?? '' ?> · <?= e($card['era']) ?></p>
+                            <p class="toc__era"><?php if ($playable): ?><span class="toc__open-tag">Open now</span><?php endif; ?> Chapter <?= $chapterNo[$i] ?? '' ?> · <?= e($card['era']) ?></p>
                             <h3 class="toc__title">
                                 <?php if ($playable): ?>
                                     <a href="scenario.php?slug=<?= e($card['slug']) ?>"><?= e($card['title']) ?></a>
@@ -101,29 +101,47 @@ require __DIR__ . '/includes/header.php';
         </div>
     </section>
 
+    <!-- ============ STATEMENT ============ -->
+    <section class="statement" aria-label="The idea behind WHAT IF?">
+        <div class="wrap statement__inner" data-reveal>
+            <span class="statement__mark" aria-hidden="true">“</span>
+            <blockquote class="statement__quote">
+                <p>History gave you one line.<br><em>Here you can pull another.</em></p>
+            </blockquote>
+            <p class="statement__by">The idea behind WHAT IF?</p>
+        </div>
+    </section>
+
     <!-- ============ METHOD ============ -->
     <section class="method" id="method" aria-labelledby="methodTitle">
-        <div class="wrap">
-            <header class="sec-head" data-reveal>
+        <div class="wrap method__grid">
+            <header class="method__intro" data-reveal>
                 <p class="kicker">Method</p>
-                <h2 class="sec-head__title" id="methodTitle">Facts first.<br><em>Then the fiction.</em></h2>
+                <h2 class="method__title" id="methodTitle">Facts first.<br><em>Then the fiction.</em></h2>
+                <p class="method__lede">A chapter is built like a small exhibition. The history is checked and sourced; the choice you make is yours alone. Where the two meet, the page says so.</p>
             </header>
 
-            <ol class="method__cols">
-                <li class="method__col" data-reveal style="--rd:0ms">
-                    <span class="method__num">I</span>
-                    <h3>Enter a real moment</h3>
-                    <p>Every scene stands on the historical record: names, dates, places and figures, each with its source. A map and a picture plate show where and when you are.</p>
+            <ol class="method__list">
+                <li class="method__item" data-reveal style="--rd:0ms">
+                    <span class="method__num" aria-hidden="true">I</span>
+                    <div class="method__body">
+                        <h3>Enter a real moment</h3>
+                        <p>Every scene stands on the historical record: names, dates, places and figures, each with its source. A map and a picture plate show where and when you are.</p>
+                    </div>
                 </li>
-                <li class="method__col" data-reveal style="--rd:110ms">
-                    <span class="method__num">II</span>
-                    <h3>Hear it, then decide</h3>
-                    <p>Short narrated lines set the scene. Then history hands you the pen. Two choices stand before you; neither one is safe.</p>
+                <li class="method__item" data-reveal style="--rd:100ms">
+                    <span class="method__num" aria-hidden="true">II</span>
+                    <div class="method__body">
+                        <h3>Hear it, then decide</h3>
+                        <p>Short narrated lines set the scene. Then history hands you the pen. Two choices stand before you; neither one is safe.</p>
+                    </div>
                 </li>
-                <li class="method__col" data-reveal style="--rd:220ms">
-                    <span class="method__num">III</span>
-                    <h3>Compare with what happened</h3>
-                    <p>Your thread grows into a tree of decisions. At the end you see the present you made beside the one we actually have, with the difference marked as fiction.</p>
+                <li class="method__item" data-reveal style="--rd:200ms">
+                    <span class="method__num" aria-hidden="true">III</span>
+                    <div class="method__body">
+                        <h3>Compare with what happened</h3>
+                        <p>Your thread grows into a tree of decisions. At the end you see the present you made beside the one we actually have, with the difference marked as fiction.</p>
+                    </div>
                 </li>
             </ol>
         </div>
@@ -131,11 +149,24 @@ require __DIR__ . '/includes/header.php';
 
     <!-- ============ CTA BAND ============ -->
     <section class="band" aria-labelledby="bandTitle">
-        <div class="wrap band__inner" data-reveal>
-            <p class="band__kicker">Chapter I is open</p>
-            <h2 class="band__title" id="bandTitle">The Library of Alexandria<br><em>is on fire.</em></h2>
-            <p class="band__text">48 BC. The scrolls are one street away from the flames. You have twenty minutes and a ship at the quay.</p>
-            <a class="btn btn--paper" href="scenario.php?slug=alexandria"><span>Pull the first thread</span><?= icon('arrow') ?></a>
+        <div class="wrap band__grid">
+            <div class="band__copy" data-reveal>
+                <p class="band__kicker">Chapter I is open</p>
+                <h2 class="band__title" id="bandTitle">The Library of Alexandria<br><em>is on fire.</em></h2>
+                <p class="band__text">48 BC. The scrolls are one street away from the flames. You have twenty minutes and a ship at the quay.</p>
+                <a class="btn btn--paper" href="scenario.php?slug=alexandria"><span>Pull the first thread</span><?= icon('arrow') ?></a>
+            </div>
+
+            <figure class="band__plate" data-reveal style="--rd:140ms">
+                <div class="band__frame">
+                    <img src="assets/img/history/galle-pharos-1572.jpg" width="1920" height="1594" loading="lazy" decoding="async" alt="Engraving of the Lighthouse of Alexandria: a tall tiered tower on a small island, with ships on the water in front.">
+                </div>
+                <figcaption>
+                    <span class="cap-kind">Reconstruction · 1572</span>
+                    <span class="cap-title">Philip Galle, <em>The Lighthouse of Alexandria</em></span>
+                    <span class="cap-note">An engraving made more than a thousand years after the Pharos was built. A later artist’s reconstruction of a lost building.</span>
+                </figcaption>
+            </figure>
         </div>
     </section>
 </main>

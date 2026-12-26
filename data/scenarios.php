@@ -13,10 +13,15 @@
  *   stats[]        sourced figures for the scene: value, label, note, est (bool)
  *   note, deeper[] the documented history, kept behind "Go deeper"
  *   sources[]      links for the facts on this scene
- *   choices[]      two decisions: label, hint, tag, icon, outcome, knowledge, routes
- *   routes{}       real sea/land lanes as [lat, lon] waypoints (from historical
- *                  sailing directions; see README). Which lanes light up depends
- *                  on your choices — that overlay is fictional.
+ *   choices[]      two decisions: label, hint, tag, icon, outcome, echo,
+ *                  knowledge, routes. 'echo' is a short consequence line shown
+ *                  at the ending; the engine falls back to 'outcome'.
+ *   endings[]      id, min, year..., kicker, epilogue, beats, plate, compare,
+ *                  consequences. 'kicker' is a short label above the title.
+ *   routes{}       real sea/land lanes as [lat, lon] waypoints (schematic
+ *                  reconstructions of historical sailing routes; see README).
+ *                  Which lanes light up depends on your choices — that overlay
+ *                  is fictional.
  *   regions{}      soft "reach of the Library" zones for the alternate timeline
  *                  (fictional overlay, drawn around real areas)
  */
@@ -46,8 +51,8 @@ return [
             'art'      => 'armada',
             'image'    => 'assets/img/history/armada-1588.jpg',
             'imageAlt' => 'Painting of English and Spanish sailing ships fighting at sea in 1588.',
-            'kind'     => 'Painting · c. 1600',
-            'imageCap' => 'English school, <em>English Ships and the Spanish Armada, August 1588</em>. Oil on canvas. Royal Museums Greenwich (BHC0262).',
+            'kind'     => 'Painting · 16th century',
+            'imageCap' => 'English school, <em>English Ships and the Spanish Armada, August 1588</em>. Oil on poplar panel, 16th century. Royal Museums Greenwich (BHC0262).',
         ],
         [
             'slug'     => 'rome',
@@ -71,23 +76,23 @@ return [
         'era'        => '48 BC — today',
         'intro'      => 'The Great Library did not end in one night. It faded — through fire, neglect and war. Here, you get the pen. Four times, history offers you a choice.',
         'maxKnowledge' => 7,
-        'mapNote'    => 'Coastlines and rivers: Natural Earth 1:50m (public domain). City and route positions come from real coordinates.',
+        'mapNote'    => 'Coastlines and rivers: Natural Earth 1:50m (public domain). Cities and attested places are plotted from real coordinates; places are approximate and no political borders are drawn. Sea lanes are schematic reconstructions of historical routes.',
 
-        /* ---- Real sea and land lanes, as [lat, lon] waypoints ----
-           Rome grain lane: Alexandria → Levantine coast → Cyprus → Myra →
-           Rhodes → south of Crete → Sicily → Puteoli → Rome.                    */
+        /* ---- Schematic sea and land lanes, as [lat, lon] waypoints (open sea
+           legs kept clear of land). Rome grain lane: Alexandria → Levantine
+           coast → Cyprus → Myra → Rhodes → south of Crete → Sicily → Rome.     */
         'routes' => [
             'rome' => [
                 'label' => 'Rome', 'city' => 'rome', 'year' => -48,
-                'via'   => [[31.28, 29.55], [32.7, 31.6], [33.8, 34.4], [35.2, 34.0], [36.3, 30.4], [36.25, 29.98], [36.2, 28.2], [35.2, 25.0], [35.9, 14.6], [38.1, 15.5], [40.5, 14.3], [41.7, 12.6]],
+                'via'   => [[31.28, 29.55], [32.7, 31.6], [33.8, 34.4], [34.6, 33.8], [35.4, 31.6], [36.25, 29.98], [36.2, 28.2], [34.85, 25.0], [35.9, 14.6], [37.3, 15.4], [38.2, 15.6], [39.5, 15.4], [40.5, 14.3], [41.75, 12.3]],
             ],
             'aegean' => [
                 'label' => 'Aegean', 'city' => 'athens', 'year' => -48,
-                'via'   => [[31.28, 29.55], [33.6, 27.9], [36.2, 28.2], [37.2, 25.4], [37.85, 23.7]],
+                'via'   => [[31.28, 29.55], [33.6, 27.9], [35.8, 28.4], [36.25, 28.25], [37.3, 25.6], [37.85, 23.7]],
             ],
             'constantinople' => [
                 'label' => 'Constantinople', 'city' => 'constantinople', 'year' => 330,
-                'via'   => [[31.28, 29.55], [34.6, 26.8], [36.2, 28.2], [36.6, 25.5], [38.2, 24.6], [39.9, 25.9], [40.5, 27.2], [40.95, 28.9]],
+                'via'   => [[31.28, 29.55], [34.6, 26.8], [36.2, 28.2], [36.6, 25.5], [38.2, 24.6], [39.6, 25.8], [40.0, 26.12], [40.05, 26.22], [40.18, 26.42], [40.42, 26.8], [40.68, 27.5], [40.95, 28.9]],
             ],
             'levant' => [
                 'label' => 'Levant', 'city' => 'antioch', 'year' => -48,
@@ -95,10 +100,10 @@ return [
             ],
             'venice' => [
                 'label' => 'Venice', 'city' => 'venice', 'year' => 1486,
-                'via'   => [[31.28, 29.55], [34.6, 26.8], [36.2, 28.2], [35.2, 25.0], [36.4, 20.5], [38.2, 18.6], [40.4, 16.6], [42.8, 15.4], [45.2, 12.6]],
+                'via'   => [[31.28, 29.55], [34.6, 26.8], [36.2, 28.2], [34.85, 25.0], [36.4, 20.5], [38.2, 18.6], [40.3, 18.7], [42.4, 15.8], [45.2, 12.6]],
             ],
             'india' => [
-                'label' => 'Red Sea to India', 'city' => '', 'year' => -48,
+                'label' => 'Nile and Red Sea', 'city' => '', 'year' => -48,
                 'via'   => [[31.2, 29.92], [30.0, 31.1], [28.4, 30.9], [27.0, 31.2], [25.9, 32.8], [24.8, 33.9], [23.91, 35.47], [22.6, 36.6], [22.05, 37.6]],
             ],
         ],
@@ -160,11 +165,13 @@ return [
             ['name' => 'Umayyad Caliphate',   'start' => 661,  'end' => 750,  'note' => 'Damascus ruled the caliphate. Alexandria stayed a provincial port.'],
             ['name' => 'Abbasid Caliphate',   'start' => 750,  'end' => 868,  'note' => 'Baghdad became the centre of learning. Alexandria was no longer a capital.'],
             ['name' => 'Tulunid dynasty',     'start' => 868,  'end' => 905,  'note' => 'Ahmad ibn Tulun made Egypt autonomous from Baghdad.'],
+            ['name' => 'Abbasid restoration','start' => 905,  'end' => 935,  'note' => 'Baghdad took Egypt back under direct rule for a generation after the Tulunids fell.'],
             ['name' => 'Ikhshidid dynasty',   'start' => 935,  'end' => 969,  'note' => 'A Turkish military dynasty ruled Egypt from Fustat.'],
             ['name' => 'Fatimid Caliphate',   'start' => 969,  'end' => 1171, 'note' => 'Cairo was founded in 969 beside Fustat. The Fatimids ruled Egypt from there.'],
             ['name' => 'Ayyubid dynasty',     'start' => 1171, 'end' => 1250, 'note' => 'Saladin’s family ruled Egypt and Syria.'],
-            ['name' => 'Mamluk Sultanate',    'start' => 1250, 'end' => 1517, 'note' => 'Mamluks ruled Egypt. Sultan Qaitbay built his fort in 1477–1479 on the site of the ancient Pharos.'],
+            ['name' => 'Mamluk Sultanate',    'start' => 1250, 'end' => 1517, 'note' => 'Mamluks ruled Egypt. Sultan Qaitbay began his fort in 1477, on the site of the ancient Pharos.'],
             ['name' => 'Ottoman Empire',      'start' => 1517, 'end' => 1914, 'note' => 'The Ottomans took Egypt in 1517. Alexandria remained a port under Ottoman rule.'],
+            ['name' => 'Modern Egypt',        'start' => 1914, 'end' => 2100, 'note' => 'A British protectorate from 1914, then an independent kingdom from 1922 and a republic from 1953. Alexandria is again Egypt’s second city.'],
         ],
 
         'nodes' => [
@@ -185,23 +192,24 @@ return [
                 'plate'     => [
                     'src'   => 'assets/img/history/cleopatra-tetradrachm.jpg',
                     'alt'   => 'Silver coin showing the profile head of Cleopatra VII wearing a diadem and a beaded headdress.',
-                    'kind'  => 'Artefact',
+                    'kind'  => 'Artefact · 50–49 BC',
                     'title' => 'Silver tetradrachm of Cleopatra VII',
-                    'cap'   => 'Minted at Ascalon, 1st century BC. A coin of the queen who ruled Egypt when Caesar arrived.',
-                    'credit'=> 'Public domain · via Wikimedia Commons',
+                    'cap'   => 'Minted at Ascalon, in the Levant, in 50–49 BC, probably while Cleopatra was in exile there. A coin of the queen who ruled Egypt when Caesar arrived.',
+                    'credit'=> 'The British Museum · Public domain · via Wikimedia Commons',
                 ],
                 'figures'   => [
                     ['name' => 'Julius Caesar', 'role' => 'Roman general · 100–44 BC', 'lat' => 41.9, 'lon' => 12.5],
                     ['name' => 'Cleopatra VII', 'role' => 'Queen of Egypt · 69–30 BC', 'lat' => 31.2, 'lon' => 29.92],
                 ],
                 'stats'     => [
-                    ['value' => '300,000+', 'label' => 'people in Alexandria, c. 60 BC — free inhabitants', 'note' => 'Diodorus of Sicily, citing the city’s registers. Excludes enslaved people.', 'est' => true],
-                    ['value' => '30k–40k', 'label' => 'scrolls — one modern estimate of the Library’s holdings', 'note' => 'Berti & Costa. Ancient claims reach 400,000+; all counts are estimates.', 'est' => true],
+                    ['value' => '300,000+', 'label' => 'people in Alexandria, c. 60 BC — free inhabitants', 'note' => 'Diodorus of Sicily, reporting what the city’s census records said (Library 17.52.6). Free residents only; modern scholars treat the figure with care.', 'est' => true],
+                    ['value' => '30k–40k', 'label' => 'scrolls — one modern estimate of the Library’s holdings', 'note' => 'Berti & Costa’s modern estimate. Ancient claims range from 40,000 (Seneca) to 700,000 (Gellius and Ammianus); none is a catalogue.', 'est' => true],
                 ],
                 'note'      => 'In 48 BC Egypt was not a Roman province. It was still the independent Ptolemaic kingdom, caught in a civil war between Cleopatra and her brother Ptolemy XIII. Caesar backed Cleopatra and was besieged in the palace quarter.',
                 'deeper'    => [
-                    'Caesar wrote that he burned the ships in the harbour and the dockyards. Later writers — Plutarch, Dio, Seneca — say the fire spread into the city and reached the Library.',
+                    'Caesar wrote that he burned the ships in the harbour and the dockyards. Later writers differ: Plutarch says the great Library burned; Cassius Dio says docks and warehouses burned, with books kept there; Seneca counts 40,000 books lost.',
                     'Most historians now doubt that one fire destroyed the Library. Its decline was long: lost funding, scholars drifting away, and war.',
+                    'The royal quarter was badly damaged in the fighting of the 270s AD under Aurelian. By about 392 the bishop Epiphanius described the Brucheion as waste land.',
                     'Sources differ on the year: the fighting in Alexandria ran from 48 into 47 BC.',
                 ],
                 'sources'   => [
@@ -211,8 +219,8 @@ return [
                 ],
                 'mapRealm'  => [
                     ['t' => 'Ptolemaic Kingdom', 'lat' => 27.6, 'lon' => 30.6, 'size' => 'lg'],
-                    ['t' => 'Roman Republic',    'lat' => 43.4, 'lon' => 10.6, 'size' => 'sm'],
-                    ['t' => 'Roman Syria',       'lat' => 33.0, 'lon' => 38.8, 'size' => 'sm'],
+                    ['t' => 'Roman Republic',    'lat' => 42.7, 'lon' => 12.6, 'size' => 'sm'],
+                    ['t' => 'Roman Syria',       'lat' => 34.0, 'lon' => 37.3, 'size' => 'sm'],
                 ],
                 'caption'   => 'The thread bends toward the waterfront',
                 'choices'   => [
@@ -223,6 +231,7 @@ return [
                         'tag'       => 'Rescue',
                         'icon'      => 'scroll',
                         'outcome'   => 'The scrolls leave Alexandria by ship',
+                        'echo'      => 'You opened the gates. Scrolls left by ship, and copies reached Rome, the Aegean and the East.',
                         'knowledge' => 2,
                         'routes'    => ['rome', 'aegean', 'india'],
                         'ripple'    => true,
@@ -234,6 +243,7 @@ return [
                         'tag'       => 'Stone',
                         'icon'      => 'lock',
                         'outcome'   => 'The fire takes the outer wing',
+                        'echo'      => 'You trusted the stone. The fire took the outer wing, and the oldest shelves were lost.',
                         'knowledge' => -1,
                         'routes'    => [],
                         'ripple'    => false,
@@ -269,13 +279,13 @@ return [
                     ['name' => 'Cyril', 'role' => 'bishop of Alexandria · c. 376–444', 'lat' => 31.2, 'lon' => 29.92],
                 ],
                 'stats'     => [
-                    ['value' => '200k–300k', 'label' => 'people in Alexandria in Late Antiquity — estimate', 'note' => 'Scholarly range for the later city. Roman Alexandria two centuries earlier is put near 500,000.', 'est' => true],
+                    ['value' => '200k–300k', 'label' => 'people in Alexandria in Late Antiquity — estimate', 'note' => 'Rough scholarly range for the later city. Some modern estimates for Roman Alexandria put it near 500,000; others argue it had shrunk sharply by the 7th century.', 'est' => true],
                 ],
                 'note'      => 'Hypatia of Alexandria was a mathematician, astronomer and teacher. In March 415 she was killed by a Christian mob led by a reader named Peter, during a feud between Bishop Cyril and the Roman prefect Orestes.',
                 'deeper'    => [
                     'The earliest account, by Socrates Scholasticus, names Peter the Reader as the ringleader. It does not say Cyril ordered it. Later, hostile writers blame Cyril directly. Historians still debate his role.',
-                    'The Serapeum — part of the old royal quarter, not the Library itself — was demolished in 391 under Bishop Theophilus, with imperial consent.',
-                    'By 415 the Library had already lost much of its royal funding. Its scholars kept working, but the institution was a shadow of its first centuries.',
+                    'The Serapeum stood in the old Egyptian quarter of Rhakotis, not in the royal quarter, and it was not the Library itself. It was demolished in 391 under Bishop Theophilus, with imperial consent. Whether it held a smaller library is disputed.',
+                    'By 415 the royal quarter where the Library had stood was largely waste land, and the institution had long lost its royal funding. Hypatia’s school stood in the city; the scene above is an imagining.',
                 ],
                 'sources'   => [
                     ['t' => 'Encyclopaedia Romana — Hypatia of Alexandria', 'u' => 'https://penelope.uchicago.edu/encyclopaedia_romana/greece/paganism/hypatia.html'],
@@ -284,7 +294,7 @@ return [
                 ],
                 'mapRealm'  => [
                     ['t' => 'Eastern Roman Empire', 'lat' => 39.2, 'lon' => 31.2, 'size' => 'lg'],
-                    ['t' => 'Western Roman Empire', 'lat' => 43.6, 'lon' => 10.2, 'size' => 'sm'],
+                    ['t' => 'Western Roman Empire', 'lat' => 44.6, 'lon' => 8.6, 'size' => 'sm'],
                 ],
                 'caption'   => 'The thread bends around a life',
                 'choices'   => [
@@ -295,6 +305,7 @@ return [
                         'tag'       => 'Shield',
                         'icon'      => 'shield',
                         'outcome'   => 'The colonnade holds',
+                        'echo'      => 'Students stood in the path of the mob, and the colonnade held.',
                         'knowledge' => 1,
                         'routes'    => ['aegean'],
                         'ripple'    => true,
@@ -306,6 +317,7 @@ return [
                         'tag'       => 'Exile',
                         'icon'      => 'ship',
                         'outcome'   => 'The teacher works in hiding',
+                        'echo'      => 'She taught from a quiet house near the harbour, out of the crowd’s reach.',
                         'knowledge' => 0,
                         'routes'    => [],
                         'ripple'    => false,
@@ -331,14 +343,14 @@ return [
                 'plate'     => [
                     'src'   => 'assets/img/history/piri-reis-alexandria.jpg',
                     'alt'   => 'Hand-drawn manuscript map of the walled city of Alexandria on the coast, with a tower on the harbour and palm trees inland.',
-                    'kind'  => 'Map · early 16th century',
+                    'kind'  => 'Map · composed 1521–26; this copy 17th century',
                     'title' => 'Piri Reis, <em>Map of the City of Alexandria</em>',
-                    'cap'   => 'An Ottoman admiral drew this about 870 years after the treaty. The ancient city walls and the Pharos tower still stand on his map.',
-                    'credit'=> 'The Walters Art Museum, W.658 · Public domain',
+                    'cap'   => 'An Ottoman admiral made this map in the 1520s, about 880 years after the treaty. This manuscript copy was made in the 17th century. The city walls and the Pharos tower still stand on his map.',
+                    'credit'=> 'The Walters Art Museum, W.658, fol. 302a · Public domain',
                 ],
                 'figures'   => [
-                    ['name' => 'Amr ibn al-As', 'role' => 'Arab commander in Egypt · c. 573–664', 'lat' => 30.0, 'lon' => 31.2],
-                    ['name' => 'Cyrus of Phasis', 'role' => 'patriarch of Alexandria · signed the treaty', 'lat' => 31.2, 'lon' => 29.92],
+                    ['name' => 'Amr ibn al-As', 'role' => 'Arab commander in Egypt · d. 664', 'lat' => 30.0, 'lon' => 31.2],
+                    ['name' => 'Cyrus of Phasis', 'role' => 'Melkite patriarch of Alexandria · signed the treaty', 'lat' => 31.2, 'lon' => 29.92],
                 ],
                 'stats'     => [
                     ['value' => '8 Nov 641', 'label' => 'treaty signed at Babylon (Old Cairo)', 'note' => 'Cyrus, patriarch of Alexandria, agreed an eleven-month handover with Amr ibn al-As.', 'est' => false],
@@ -369,6 +381,7 @@ return [
                         'tag'       => 'Dialogue',
                         'icon'      => 'scales',
                         'outcome'   => 'Copies travel east and west',
+                        'echo'      => 'Scribes copied the scrolls for safe passage, and the copies went east and west.',
                         'knowledge' => 2,
                         'routes'    => ['levant', 'constantinople', 'india'],
                         'ripple'    => true,
@@ -380,6 +393,7 @@ return [
                         'tag'       => 'Hide',
                         'icon'      => 'arch',
                         'outcome'   => 'The archive goes underground',
+                        'echo'      => 'You sealed the scrolls in the cisterns and told the messenger there was nothing here.',
                         'knowledge' => 0,
                         'routes'    => [],
                         'ripple'    => false,
@@ -397,7 +411,7 @@ return [
                 'mood'      => 'press',
                 'title'     => 'The Press in Venice',
                 'beats'     => [
-                    ['i' => 'press',  't' => 'In Venice, Erhard Ratdolt’s press prints Euclid with movable type.', 'say' => 'In Venice, Air-hart Rat-dolt’s press prints Euclid with movable type.'],
+                    ['i' => 'press',  't' => 'In Venice, Erhard Ratdolt’s press prints Euclid with movable type. His edition came out in 1482.', 'say' => 'In Venice, Air-hart Rat-dolt’s press prints Euclid with movable type. His edition came out in fourteen eighty-two.'],
                     ['i' => 'gear',   't' => 'Your scholars hold a manuscript of Hero of Alexandria: steam engines, gears, automatic doors.'],
                     ['i' => 'scroll', 't' => 'One letter could put these ideas in a thousand hands by winter.'],
                     ['i' => 'lock',   't' => 'Or the city could keep them, and build in secret.'],
@@ -416,26 +430,28 @@ return [
                     ['name' => 'Qaitbay', 'role' => 'Mamluk sultan · r. 1468–1496', 'lat' => 31.2, 'lon' => 29.92],
                 ],
                 'stats'     => [
-                    ['value' => '3,705', 'label' => 'editions printed in Venice before 1501', 'note' => 'About one-seventh of all 15th-century printing. Venice had roughly 150 presses by 1500. (ISTC; Swiss National Museum)', 'est' => false],
-                    ['value' => '1575', 'label' => 'first printed edition of Hero’s Pneumatica', 'note' => 'Urbino, in Latin translation. Without your thread, Hero waits until then. (Library of Congress)', 'est' => false],
+                    ['value' => '3,705', 'label' => 'editions printed in Venice before 1501', 'note' => 'About one-seventh of all 15th-century printing. More than 150 presses were active in Venice by 1500. (ISTC; Swiss National Museum; The Met)', 'est' => false],
+                    ['value' => '1575', 'label' => 'first printed edition of Hero’s Pneumatica (Latin)', 'note' => 'Urbino, Latin translation by Commandino. Without your thread, Hero waits until then. (Library of Congress)', 'est' => false],
                 ],
-                'note'      => 'Printing with movable type began in Europe with Gutenberg around 1450. Venice became its leading centre. Erhard Ratdolt printed the first edition of Euclid there in 1482 and was still working in the city in 1486.',
+                'note'      => 'Printing with movable type began in Europe with Gutenberg around 1450. Venice became its leading centre. Erhard Ratdolt printed the first edition of Euclid there in 1482 and left for Augsburg late in 1486.',
                 'deeper'    => [
-                    'In reality, Hero of Alexandria’s Pneumatica was not printed in the 15th century. The first edition was a Latin translation published at Urbino in 1575. Italian editions of his Automata and Pneumatica followed in 1589.',
+                    'In reality, Hero of Alexandria’s Pneumatica was not printed in the 15th century. The first edition was a Latin translation published at Urbino in 1575. An Italian edition of Pneumatica followed in 1589, printed at Ferrara in a translation by Giambattista Aleotti.',
                     'In 1486 Hero’s work survived only as Greek manuscripts in Italy and Byzantium. A manuscript reaching a Venetian press in that year is your alternate-history change.',
-                    'The Mamluks ruled Egypt from 1250 to 1517. Sultan Qaitbay built his fort at Alexandria in 1477–1479, on the site of the ancient Pharos lighthouse.',
+                    'The Mamluks ruled Egypt from 1250 to 1517. Sultan Qaitbay began his fort at Alexandria in 1477, on the site of the ancient Pharos lighthouse.',
                 ],
                 'sources'   => [
                     ['t' => 'Britannica — Incunabula', 'u' => 'https://www.britannica.com/topic/incunabula'],
                     ['t' => 'Swiss National Museum — Book printing in Europe', 'u' => 'https://blog.nationalmuseum.ch/en/2017/05/book-printing-in-europe-3'],
                     ['t' => 'Library of Congress — Hero, Pneumatica (1575)', 'u' => 'https://www.loc.gov/item/13024091'],
+                    ['t' => 'Library of Congress — Hero, Pneumatica in Italian (Ferrara, 1589)', 'u' => 'https://www.loc.gov/item/2016658744'],
+                    ['t' => 'Library of Congress — Euclid, Elements (Venice, Ratdolt, 1482)', 'u' => 'https://www.loc.gov/item/2021667076'],
                     ['t' => 'Treccani — Erhard Ratdolt', 'u' => 'https://www.treccani.it/enciclopedia/erhard-ratdolt_(Dizionario-Biografico)'],
                     ['t' => 'Met Museum — The Art of the Mamluk Period', 'u' => 'https://www.metmuseum.org/essays/the-art-of-the-mamluk-period-1250-1517'],
                 ],
                 'mapRealm'  => [
                     ['t' => 'Mamluk Sultanate',   'lat' => 28.6, 'lon' => 31.2, 'size' => 'lg'],
                     ['t' => 'Ottoman Empire',     'lat' => 39.4, 'lon' => 31.8, 'size' => 'lg'],
-                    ['t' => 'Republic of Venice', 'lat' => 43.4, 'lon' => 14.2, 'size' => 'sm'],
+                    ['t' => 'Republic of Venice', 'lat' => 45.0, 'lon' => 11.7, 'size' => 'sm'],
                 ],
                 'caption'   => 'The thread reaches every hand',
                 'choices'   => [
@@ -446,6 +462,7 @@ return [
                         'tag'       => 'Spread',
                         'icon'      => 'press',
                         'outcome'   => 'The diagrams go to the printer',
+                        'echo'      => 'Diagrams went to the printer, and the machines travelled with every copy.',
                         'knowledge' => 2,
                         'routes'    => ['venice', 'rome', 'constantinople', 'levant'],
                         'ripple'    => true,
@@ -457,6 +474,7 @@ return [
                         'tag'       => 'Guard',
                         'icon'      => 'lock',
                         'outcome'   => 'The press prints nothing',
+                        'echo'      => 'The press printed nothing, and Alexandria kept its engines to itself.',
                         'knowledge' => 0,
                         'routes'    => [],
                         'ripple'    => false,
@@ -470,6 +488,8 @@ return [
             [
                 'id'        => 'city-of-mind',
                 'min'       => 5,
+                'kicker'    => 'Ending I · The open library',
+                'epilogue'  => 'You chose to share, at every turn. In this imagined thread, the books stayed on the shelf.',
                 'year'      => 'Today',
                 'yearShort' => 'Today',
                 'yearNum'   => 2026,
@@ -480,16 +500,16 @@ return [
                 'plate'     => [
                     'src'   => 'assets/img/history/oxyrhynchus-papyrus.jpg',
                     'alt'   => 'Scattered fragments of an ancient papyrus manuscript, covered in Greek writing, laid on a white background beside a ruler.',
-                    'kind'  => 'What survives',
-                    'title' => 'Papyrus fragments from Oxyrhynchus, Egypt',
-                    'cap'   => 'In our history, what remains of ancient books is mostly torn papyrus like this, dug from a rubbish mound. In your thread, the books themselves survived.',
-                    'credit'=> 'Egypt Exploration Society · Public domain',
+                    'kind'  => 'What survives · 1st–2nd century AD',
+                    'title' => 'Greek Psalms on papyrus, Oxyrhynchus (P.Oxy. LXXVII 5101)',
+                    'cap'   => 'In our history, what survives of ancient books is often torn papyrus like this, dug from a rubbish mound. In your thread, the books themselves survived.',
+                    'credit'=> 'Egypt Exploration Society; Sackler Library, Oxford · Public domain',
                 ],
                 'beats'     => [
                     ['i' => 'book',  't' => 'The Library never closed.'],
                     ['i' => 'ship',  't' => 'Its reading rooms became a university, then a press, then a network across the whole Middle Sea.'],
                     ['i' => 'gear',  't' => 'Hero’s engines were built in the 1500s. Hypatia’s name is on a school, not a tomb.'],
-                    ['i' => 'star',  't' => 'Scholars still call the first reading room by its old name: the Daughter.'],
+                    ['i' => 'star',  't' => 'Scholars still call the first reading room by its old name: the Mouseion.'],
                 ],
                 'note'      => 'In this fictional thread, the archive stayed open because people chose to share it. In our history, no single fire destroyed the Library. It faded over centuries as its funding and scholars left.',
                 'compare'   => [
@@ -517,6 +537,8 @@ return [
             [
                 'id'        => 'long-ember',
                 'min'       => 2,
+                'kicker'    => 'Ending II · The slow flame',
+                'epilogue'  => 'You saved part of the archive. Much of the rest slipped away, as it did in our history.',
                 'year'      => 'Today',
                 'yearShort' => 'Today',
                 'yearNum'   => 2026,
@@ -527,10 +549,10 @@ return [
                 'plate'     => [
                     'src'   => 'assets/img/history/oxyrhynchus-papyrus.jpg',
                     'alt'   => 'Scattered fragments of an ancient papyrus manuscript, covered in Greek writing, laid on a white background beside a ruler.',
-                    'kind'  => 'What survives',
-                    'title' => 'Papyrus fragments from Oxyrhynchus, Egypt',
-                    'cap'   => 'In our history, what remains of ancient books is mostly torn papyrus like this. In your thread, a few more shelves were saved.',
-                    'credit'=> 'Egypt Exploration Society · Public domain',
+                    'kind'  => 'What survives · 1st–2nd century AD',
+                    'title' => 'Greek Psalms on papyrus, Oxyrhynchus (P.Oxy. LXXVII 5101)',
+                    'cap'   => 'In our history, what survives of ancient books is often torn papyrus like this, dug from a rubbish mound. In your thread, a few more shelves were saved.',
+                    'credit'=> 'Egypt Exploration Society; Sackler Library, Oxford · Public domain',
                 ],
                 'beats'     => [
                     ['i' => 'flame', 't' => 'The Library survived — smaller each century, but alive.'],
@@ -564,6 +586,8 @@ return [
             [
                 'id'        => 'silent-archive',
                 'min'       => -99,
+                'kicker'    => 'Ending III · The locked door',
+                'epilogue'  => 'You kept the scrolls safe, and shut the door. A library no one can read changes nothing.',
                 'year'      => 'Today',
                 'yearShort' => 'Today',
                 'yearNum'   => 2026,
@@ -574,10 +598,10 @@ return [
                 'plate'     => [
                     'src'   => 'assets/img/history/oxyrhynchus-papyrus.jpg',
                     'alt'   => 'Scattered fragments of an ancient papyrus manuscript, covered in Greek writing, laid on a white background beside a ruler.',
-                    'kind'  => 'What survives',
-                    'title' => 'Papyrus fragments from Oxyrhynchus, Egypt',
-                    'cap'   => 'In our history, what remains of ancient books is mostly torn papyrus like this. In your thread, the scrolls survive — behind a locked door.',
-                    'credit'=> 'Egypt Exploration Society · Public domain',
+                    'kind'  => 'What survives · 1st–2nd century AD',
+                    'title' => 'Greek Psalms on papyrus, Oxyrhynchus (P.Oxy. LXXVII 5101)',
+                    'cap'   => 'In our history, what survives of ancient books is often torn papyrus like this, dug from a rubbish mound. In your thread, the scrolls survive behind a locked door.',
+                    'credit'=> 'Egypt Exploration Society; Sackler Library, Oxford · Public domain',
                 ],
                 'beats'     => [
                     ['i' => 'lock',  't' => 'The scrolls are safe. The doors are locked.'],

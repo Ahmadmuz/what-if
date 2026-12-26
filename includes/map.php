@@ -9,9 +9,16 @@
  *
  * Layers, bottom to top:
  *   graticule, land, rivers, geographic names, reach zones (fictional overlay),
- *   realm labels (one group per scene year), real sea/land lanes, cities.
+ *   realm labels (one group per scene year), real sea/land lanes, focus ring,
+ *   cities, attested places (Alexandria area; shown when zoomed in).
  *
- * Zoom and pan are applied by scenario.js to #mapViewport.
+ * Optional scenario keys used here:
+ *   places       => [ ['id','label','lat','lon','kind' => harbour|quarter|site|island,
+ *                      'note','side' => left|right|above|below,'dx','dy','major' => bool] ]
+ *   placesTitle  => string (small italic caption inside the map, e.g. "Alexandria: attested places")
+ *
+ * Zoom, pan and the region notes are handled by assets/js/map.js (window.WhatifMap).
+ * The visuals live in assets/css/map.css.
  */
 declare(strict_types=1);
 
@@ -65,11 +72,11 @@ function art_map(array $scenario): string
         $d = geo_zone_path((float) $r['lat'], (float) $r['lon'], (float) $r['rx'], (float) $r['ry'], (float) ($r['rot'] ?? 0));
         $regions .= '<path class="region" data-region="' . e($key) . '" data-label="' . e($r['label']) . '"'
             . ' data-note="' . e($r['note']) . '" data-rule="' . (int) $r['rule'] . '" tabindex="0" role="button"'
-            . ' aria-label="' . e($r['label']) . ' — learn about this region" d="' . $d . '">'
+            . ' aria-pressed="false" aria-label="' . e($r['label']) . '. Fictional reach zone in this alternate history. Learn about this region." d="' . $d . '">'
             . '<title>' . e($r['label']) . ' — reach of the Library (fictional overlay)</title></path>';
     }
 
-    /* Real lanes: smooth curves through verified waypoints */
+    /* Real lanes: smooth curves through checked waypoints */
     $routes = '';
     foreach ($scenario['routes'] ?? [] as $to => $route) {
         $routes .= '<path class="route" data-to="' . e($to) . '" data-city="' . e($route['city'] ?? '') . '" d="' . geo_curve($route['via']) . '"/>';
@@ -91,9 +98,12 @@ function art_map(array $scenario): string
 
     /* Cities at their real coordinates */
     $cities = '';
+    $ax = 0.0;
+    $ay = 0.0;
     foreach ($scenario['cities'] ?? [] as $c) {
         [$x, $y] = geo_xy((float) $c['lat'], (float) $c['lon']);
         $lvl = $c['level'] ?? 'minor';
+        if ($lvl === 'lead') { $ax = (float) $x; $ay = (float) $y; }
         $r = $lvl === 'lead' ? 4.8 : ($lvl === 'major' ? 3.2 : 2.3);
         $halo = $lvl === 'lead' ? 13 : ($lvl === 'major' ? 8.5 : 6.5);
         $cities .= '<g class="city city--' . e($c['id']) . ' city--' . e($lvl) . '" data-city="' . e($c['id']) . '">'
@@ -102,8 +112,46 @@ function art_map(array $scenario): string
             . '<text x="' . round($x + (float) ($c['dx'] ?? 8), 1) . '" y="' . round($y + (float) ($c['dy'] ?? 4), 1) . '" text-anchor="' . e($c['anchor'] ?? 'start') . '">' . e($c['name']) . '</text>'
             . '</g>';
     }
+    if ($ax === 0.0 && $ay === 0.0) {
+        /* Fallback if no lead city is defined: Alexandria. */
+        [$ax, $ay] = geo_xy(31.20, 29.92);
+    }
 
-    [$ax, $ay] = geo_xy(31.20, 29.92);
+    /* Attested places around Alexandria (harbours, quarters, monuments).
+       Coordinates come from the scenario data; nothing is placed by guesswork.
+       Hidden until the map is zoomed in (see map.css / map.js). */
+    $places = '';
+    foreach ($scenario['places'] ?? [] as $p) {
+        if (!isset($p['lat'], $p['lon'])) continue;
+        [$x, $y] = geo_xy((float) $p['lat'], (float) $p['lon']);
+        $kind = (string) ($p['kind'] ?? 'site');
+        $side = (string) ($p['side'] ?? 'right');
+        $dx = (float) ($p['dx'] ?? 0);
+        $dy = (float) ($p['dy'] ?? 0);
+        if ($side === 'left')       { $tx = $x - 10 + $dx; $ty = $y + 5 + $dy;  $anchor = 'end'; }
+        elseif ($side === 'above')  { $tx = $x + $dx;      $ty = $y - 10 + $dy; $anchor = 'middle'; }
+        elseif ($side === 'below')  { $tx = $x + $dx;      $ty = $y + 19 + $dy; $anchor = 'middle'; }
+        else                        { $tx = $x + 10 + $dx; $ty = $y + 5 + $dy;  $anchor = 'start'; }
+        $label = (string) ($p['label'] ?? '');
+        if ($label === '') continue;
+        $tip = $label . (!empty($p['note']) ? ' — ' . $p['note'] : '');
+        $places .= '<g class="place place--' . e($kind) . (!empty($p['major']) ? ' place--major' : '') . '" data-place="' . e($p['id'] ?? '') . '">'
+            . '<title>' . e($tip) . '</title>'
+            . '<rect class="place__mark" x="' . round($x - 2.6, 1) . '" y="' . round($y - 2.6, 1) . '" width="5.2" height="5.2"/>'
+            . '<text x="' . round($tx, 1) . '" y="' . round($ty, 1) . '" text-anchor="' . $anchor . '">' . e($label) . '</text>'
+            . '</g>';
+    }
+    $placesTitle = '';
+    if (!empty($scenario['placesTitle'])) {
+        $placesTitle = '<text class="map__places-title" x="22" y="34">' . e((string) $scenario['placesTitle']) . '</text>';
+    }
+    /* The dashed focus ring is drawn only when attested places are present:
+       at this map extent (36° wide) sub-city sites sit within a few pixels of
+       each other, so they need a much deeper zoom to be readable. */
+    $focusRing = $places !== ''
+        ? '<circle class="map__place-ring" cx="' . round($ax, 1) . '" cy="' . round($ay, 1) . '" r="17"/>'
+        : '';
+
     $scale = 200 / (111.32 * cos(deg2rad(35))) * (float) $base['scale']; // 200 km at 35°N in map units
 
     ob_start(); ?>
@@ -117,7 +165,7 @@ function art_map(array $scenario): string
             </radialGradient>
         </defs>
 
-        <rect width="<?= $W ?>" height="<?= $H ?>" fill="#cfdad5"/>
+        <rect class="map__sea" width="<?= $W ?>" height="<?= $H ?>" fill="#cfdad5"/>
 
         <g id="mapViewport">
             <g class="map__grid" stroke="#1f1a15" stroke-width=".6" opacity=".13"><?= $grid ?></g>
@@ -127,14 +175,18 @@ function art_map(array $scenario): string
             <g class="map__regions"><?= $regions ?></g>
             <g class="map__realms"><?= $realms ?></g>
             <g class="map__routes"><?= $routes ?></g>
+            <?= $focusRing ?>
             <g class="map__ripple" id="mapRipple" aria-hidden="true">
-                <circle class="map-pulse" cx="<?= $ax ?>" cy="<?= $ay ?>" r="14"/>
-                <circle class="map-pulse map-pulse--b" cx="<?= $ax ?>" cy="<?= $ay ?>" r="14"/>
+                <circle class="map-pulse" cx="<?= round($ax, 1) ?>" cy="<?= round($ay, 1) ?>" r="14"/>
+                <circle class="map-pulse map-pulse--b" cx="<?= round($ax, 1) ?>" cy="<?= round($ay, 1) ?>" r="14"/>
             </g>
             <g class="map__cities"><?= $cities ?></g>
+            <g class="map__places"><?= $places ?></g>
         </g>
 
-        <g class="map__compass" transform="translate(<?= $W - 56 ?> 62)" pointer-events="none">
+        <?= $placesTitle ?>
+
+        <g class="map__compass" transform="translate(<?= $W - 56 ?> 62)" pointer-events="none" aria-hidden="true">
             <circle r="22" fill="none" stroke="#1f1a15" stroke-width=".8" opacity=".55"/>
             <circle r="15" fill="none" stroke="#1f1a15" stroke-width=".5" opacity=".3"/>
             <path d="M0,-22 L4.2,-4 L0,0 L-4.2,-4 Z" fill="#1f1a15"/>
@@ -143,11 +195,11 @@ function art_map(array $scenario): string
             <text y="-27" text-anchor="middle">N</text>
         </g>
 
-        <g class="map__scale" transform="translate(24 <?= $H - 22 ?>)" pointer-events="none">
+        <g class="map__scale" transform="translate(24 <?= $H - 22 ?>)" pointer-events="none" aria-hidden="true">
             <path d="M0,0 h<?= round($scale, 1) ?> M0,-4 v8 M<?= round($scale, 1) ?>,-4 v8"/>
             <text x="0" y="-9">200 km at 35°N</text>
         </g>
-        <text class="map__credit" x="<?= $W - 20 ?>" y="<?= $H - 16 ?>" text-anchor="end" pointer-events="none">Coastlines and rivers: Natural Earth 1:50m (public domain)</text>
+        <text class="map__credit" x="<?= $W - 20 ?>" y="<?= $H - 16 ?>" text-anchor="end" pointer-events="none">Coastlines and rivers: Natural Earth 1:50m (public domain). No political borders are drawn.</text>
     </svg>
     <?php
     return (string) ob_get_clean();

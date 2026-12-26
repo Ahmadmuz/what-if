@@ -24,7 +24,7 @@ $metaDesc  = $metaDesc ?? 'WHAT IF? is an interactive history journal. Step into
     <link rel="preload" href="assets/fonts/inter-normal-400.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="<?= e(asset('css/fonts.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/whatif.css')) ?>">
-    <?php if (!empty($extraCss)): ?><link rel="stylesheet" href="<?= e(asset($extraCss)) ?>"><?php endif; ?>
+    <?php if (!empty($extraCss)): foreach ((array) $extraCss as $cssFile): ?><link rel="stylesheet" href="<?= e(asset($cssFile)) ?>"><?php endforeach; endif; ?>
     <script>document.documentElement.classList.add('js');</script>
 </head>
 <body class="<?= e($bodyClass) ?>">

@@ -26,16 +26,24 @@ An interactive alternate-history experience. This folder is a working prototype 
 | `tools/build-map-data.php` | One-time generator that converts Natural Earth GeoJSON into `data/geo/mediterranean.php` |
 | `includes/header.php`, `footer.php`, `bootstrap.php`, `db.php`, `config.php` | Shared page chrome, helpers, optional database connection |
 | `assets/css/whatif.css` | Design tokens, homepage and inner pages |
-| `assets/css/scenario.css` | Scenario layout, map, tree, overlay |
+| `assets/css/scenario.css` | Scenario layout, narration console, decision rows, ending, tree, decision log, ending echoes |
+| `assets/css/map.css` | Map figure shell and every SVG map element (zones, routes, cities, labels, controls); loaded after `scenario.css` |
+| `assets/css/cine.css` | Scene transition ("ink veil") overlay; mobile slide variant and reduced-motion handling |
 | `assets/css/fonts.css`, `assets/fonts/` | Locally stored Cormorant Garamond and Inter (SIL OFL 1.1) |
-| `assets/js/core.js` | Homepage: header state, reveal on scroll, card spotlight, hero parallax, particle canvas |
-| `assets/js/scenario.js` | Scenario engine: state, story render, transition, map, tree, narration and sound hooks |
-| `assets/js/narration.js` | Narration engine: browser voice, voice choice, play/pause/replay, speed, sentence highlight, pronunciation list, recorded-audio track |
-| `assets/js/sound.js` | Procedural sound engine (Web Audio API): scene ambience, music pads, one-shot effects, master mute, independent volume sliders |
+| `assets/js/core.js` | Homepage: header state, reveal on scroll |
+| `assets/js/scenario.js` | Scenario engine: state, story render, choices, ending, decision log, run history, tree, realm strip; delegates transitions to `WhatifCine` and map interaction to `WhatifMap` (with inline fallbacks); exposes `window.WhatifGame` |
+| `assets/js/map.js` | Interactive map module: `window.WhatifMap` (`init`, `setScene`, `reset`, `focusAlexandria`, `clearPick`, `state`): zoom buttons, wheel, double-click, drag, pinch, keyboard region select, zone notes, scene highlighting |
+| `assets/js/cine.js` | Scene transition module: `window.WhatifCine` (`play`, `cancel`, `isBusy`, `ready`): single-flight veil from the clicked element, swap at ~760 ms, done at ~2.0 s, instant on reduced motion |
+| `assets/js/narration.js` | Narration engine: browser voice with ranking and late-loading voice handling, voice choice, play/pause/replay, speed, sentence highlight, pronunciation lexicon, recorded-audio track |
+| `assets/js/sound.js` | Procedural sound engine (Web Audio API): scene ambience, music pads, one-shot effects, master mute, independent volume sliders, fewer nodes on small screens, suspends when the tab is hidden or sound is off |
+| `docs/history-research.md` | Historical research file: verified facts, geography with coordinates, corrections F1–F9 and S1–S18, map label review, image credit review, full source list with URLs |
+| `docs/standards.md` | Phase 4 shared technical standards: file ownership, module APIs, data schema, DOM ids, storage keys |
 | `api/timeline.php` | Optional JSON endpoint that saves/loads a timeline run (MySQL) |
 | `sql/schema.sql` | One table for optional timeline persistence |
 
 `assets/img/` holds the favicon and grain SVG, and `assets/img/history/` holds nine authentic public-domain historical images (paintings, engravings, a coin, a manuscript map, a papyrus, a woodcut). Every picture is shown with its date, maker and credit, and later reconstructions are labelled as reconstructions. There are no AI-generated images.
+
+Chapter page assets load in this order: CSS `whatif.css`, `scenario.css`, `map.css`, `cine.css`; JS `narration.js`, `map.js`, `cine.js`, `scenario.js`, `sound.js`.
 
 ---
 
@@ -79,6 +87,16 @@ The system is **CSS-first and progressively enhanced**. The server renders the w
    - Re-drawn as SVG from state after every decision. Chosen path is a thick gold cubic curve, the option not taken is a faint dashed sibling, and the ending is a star node.
    - New connections draw themselves with `pathLength="1"`, `stroke-dasharray: 1`, `stroke-dashoffset: 1 → 0`.
    - Each chosen node is a `role="button"` (click or Enter/Space). Clicking it rewinds the thread to that scene through the same cinematic transition; the rail's finished steps do the same.
+
+### Phase 4 modules and data (multi-agent upgrade)
+
+- **`window.WhatifCine.play({eyebrow, year, caption, ox, oy, swap, done})`** plays the full-screen ink veil from the clicked point, calls `swap()` while covered, then `done()`. Only one transition runs at a time; `prefers-reduced-motion` swaps and finishes immediately.
+- **`window.WhatifMap`** owns all map input: zoom buttons, wheel around the cursor, double-click, drag, two-finger pinch, zone select by pointer or Enter/Space (Escape clears), and `focusAlexandria()`. `setScene({year, knowledge, routes, ripple})` lights zones from the score, turns on chosen sea lanes and cities, shows the realm labels for that year and prints the year in the figure head. The map figure includes a list of attested places near Alexandria (Pharos, Great Harbour, Eunostos, Heptastadion, Brucheion, Rhakotis, Serapeum) and states that the Library building's site has not been identified. No point markers are drawn for those places because they sit within a few pixels of each other at this scale.
+- **`window.WhatifGame`** is a read-only hook: `preview(ids)` evaluates a list of choice ids without touching state, `state()` returns the current thread, `history()` returns past runs. All content stays in `data/scenarios.php`.
+- **Choice echoes:** each choice can carry `echo`, one consequence line shown in the ending section "What your decisions did". The engine falls back to `outcome`.
+- **Ending extras:** endings can carry `kicker` (short label above the title) and `epilogue` (one closing line), and may use `requires` / `excludes` lists of choice ids in `endingFor`.
+- **Decision log and run history:** the tree panel holds a decision log with a Change button beside each step, and a list of earlier threads on this device. Runs are stored in `localStorage` under `whatif.history.<slug>.v1` as `{v:1, runs:[{endingId, endingTitle, knowledge, choiceIds, at}]}`, newest first, capped at 20. The thread key `whatif.timeline.<slug>.v1` and the MySQL mirror are unchanged.
+- **Historical review:** `docs/history-research.md` lists every correction applied after research (for example the Piri Reis map's dates, the Armada painting medium, the ending name "Mouseion", the Serapeum's location in Rhakotis, and the print and Euclid dates). `credits.php` lists the research sources and links to the research file.
 
 ### Narration
 
@@ -217,7 +235,44 @@ Checks after the design update (Phase 3), same headless Chrome setup, 1440×1000
 - 404 page, credits and reduced-motion behaviour (instant scene change, no transition class) re-checked.
 - `php -l` on every PHP file: no syntax errors.
 
+Checks after the multi-agent upgrade (Phase 4), same headless Chrome setup, 1440×1000 desktop and 390×844 mobile, against the PHP site:
+
+- `php -l` on every PHP file: no syntax errors. `/`, `/index.php`, `/scenario.php?slug=alexandria`, `/credits.php` return 200; unknown slug returns 404 with the styled page; all new CSS/JS files return 200.
+- Modules loaded: `WhatifMap`, `WhatifCine`, `WhatifGame`, `WhatifNarrator`, `WhatifSound`; `WhatifCine.ready()` true; console 0 errors on desktop and mobile.
+- Map: zoom button ×1 → scale 1.32, ×2 → 1.742, reset → 1; real mouse click on a reach zone selects it (`aegyptvs`) and prints its note in the hint line; after the first decision the map shows 3 sea lanes, 3 lit zones and the new year; realm labels follow the year.
+- Narration: switch on shows controls, voice list filled (199 voices in this Chrome), play/pause/replay/rate change and switch off all update labels and highlight (headless Chrome has no audible output; the test checks state, not sound).
+- Sound: dock on, mix panel opens, sliders set to 20 / 90, mute, dock off; no console warnings.
+- Cine: choosing an option activates the veil with the next year and outcome line while the old scene is still shown, then swaps and closes; title changes to "The Teacher of the Colonnade", knowledge 2, one choice recorded.
+- All 16 branches clicked through with reduced motion: 4 → The City of the Mind (7, 5, 5, 6), 8 → The Long Ember (3, 4, 4, 2, 4, 2, 2, 3), 4 → The Silent Archive (0, 1, 1, −1). `WhatifGame.preview` agrees on all 16. Ending shows kicker, epilogue, 4 echoes with the new `echo` text, 4 decision-log rows, 2 comparison bars and the run history (runs stored with `endingId`, `endingTitle`, `knowledge`, `choiceIds`, `at`).
+- Revisit from the decision log rewinds to the earlier scene; keyboard Enter on a focused choice advances the thread; replay starts a new thread; localStorage restore across reload works.
+- Mobile 390×844: 0 horizontal overflow on chapter, ending, decision log, homepage and credits; 0 console errors; the ink veil plays; ending echoes, decision log, history and tree fit at 336 px.
+- Screenshots reviewed: chapter top (coin plate, Piri Reis plate, new caption, attested-places line), sound panel, cine veil, ending with echoes and comparison, mobile top, mobile ending, mobile decision log, homepage desktop/mobile, credits, cine frame.
+
 Not covered by automated checks: real audible speech and sound quality on a human browser (voice availability and sound depend on the device), real touch pinch gestures on a physical phone, Safari/iOS rendering, and the live GitHub Pages copy beyond a basic load check (the code uses standard APIs: `clip-path`, `pathLength`, Pointer Events, `IntersectionObserver`, CSS custom properties, Web Speech, Web Audio).
+
+---
+
+## 4b. Phase 4 task list
+
+Completed:
+
+- Refined homepage and chapter styling within the editorial-museum identity (masthead, contents rows, method, dark band with Galle's Pharos, chapter rail, decision rows, ending layout).
+- Historical research file `docs/history-research.md`: verified facts, geography with coordinates, primary and secondary sources with URLs, corrections F1–F9 and S1–S18.
+- All corrections applied to `data/scenarios.php` and `credits.php`: Piri Reis map dates and folio, Armada painting medium, Oxyrhynchus papyrus identity, Cleopatra coin date and museum, Serapeum location, Mouseion ending line, Euclid 1482 and Ratdolt 1486 dates, Hero 1575 / 1589 editions, Qaitbay fort 1477, Amr and Cyrus descriptions, softened population and book-number caveats, period strip with the 905–935 gap filled and Modern Egypt added, realm label positions moved onto land, sea lanes corrected (Crete, Adriatic, Constantinople, Aegean, Rome) and relabelled as schematic.
+- Interactive map module with zoom, wheel, double-click, drag, pinch, keyboard zone select, zone notes, per-scene realm labels, routes and reach; attested-places list under the figure.
+- Scene transition module (`cine.js`, `cine.css`) with single-flight lock, mobile slide variant and reduced-motion shortcut.
+- Narration engine improvements (voice ranking, late voices, watchdog, local-voice retry, pronunciation lexicon) and quieter, mobile-lighter procedural sound that suspends when hidden or off.
+- Branching engine: decision log with Change buttons, run history, choice echoes, ending kicker and epilogue, `WhatifGame` preview hook.
+- Credits page: corrected image credits, object-page links, primary sources, and a link to the research file.
+- Tested on headless Chrome at 1440×1000 and 390×844 as logged above.
+
+Incomplete or unverified:
+
+- Audible quality of the browser voice and procedural sound was not checked by ear; only state and labels were verified.
+- Touch pinch and drag were not tested on a physical phone.
+- Live MySQL timeline mirroring was not re-tested against a database; the endpoint and keys are unchanged.
+- The map does not draw political borders or point markers for the Alexandria harbour sites; the Library building's exact site is unknown. Both choices are documented on the page.
+- Chapter II and III remain marked "in preparation".
 
 ---
 
@@ -229,8 +284,9 @@ Not covered by automated checks: real audible speech and sound quality on a huma
 2. Upload the project files, keeping the folder structure:
    ```
    index.php  scenario.php  credits.php  README.md
-   api/  assets/  data/  includes/  sql/
+   api/  assets/  data/  docs/  includes/  sql/
    ```
+   `docs/` is optional on the server (it holds the research and standards notes linked from `credits.php` and this README).
    You can upload a ZIP of the folder and use **Extract** in File Manager.
 3. In cPanel **MultiPHP Manager**, make sure the domain uses **PHP 8.0 or newer** (8.2 recommended).
 4. File permissions: folders `755`, files `644` (defaults from Extract are usually correct). No folder needs to be writable.
@@ -265,7 +321,8 @@ CSS and JS links include a `?v=<filemtime>` stamp, so a browser fetches the new 
 
 1. In `data/scenarios.php`, change the card's `status` from `soon` to `playable`.
 2. Add a scenario array beside `alexandria` with the same keys: `slug`, `title`, `question`, `era`, `intro`, `maxKnowledge`, `routes`, `nodes` (each with `year`, `place`, `title`, `text`, `note`, `caption`, `choices`) and `endings`.
-3. Give each choice an `id`, `label`, `hint`, `tag`, `outcome`, `knowledge`, `routes` and `ripple`. `routes` refers to keys in that scenario's `routes` map.
-4. `scenario.php?slug=<new-slug>` plays it immediately; the homepage card, transition, map, tree and endings are driven by the data — no new JavaScript is needed.
+3. Give each choice an `id`, `label`, `hint`, `tag`, `outcome`, `echo`, `knowledge`, `routes` and `ripple`. `echo` is the short consequence line shown at the ending (it falls back to `outcome`). `routes` refers to keys in that scenario's `routes` map.
+4. Endings can add `kicker` and `epilogue`, and `requires` / `excludes` lists of choice ids for finer control beside `min`.
+5. `scenario.php?slug=<new-slug>` plays it immediately; the homepage card, transition, map, tree, decision log and endings are driven by the data — no new JavaScript is needed. The script order in `scenario.php` (`narration.js`, `map.js`, `cine.js`, `scenario.js`) stays the same.
 
 Map fields for a scenario: `cities` (name, `lat`, `lon`, `size`), `regions` (label, `lat`, `lon`, `rx`, `ry`, `rot`, `rule`, `note`), `routes` (`via` as `[lat, lon]` waypoints, `city` key to light up), `seas`, `islands`, `riversLabel`, `mapRealm` per scene and per ending, and `periods` (name, `start`, `end`, `note`). The base map (`data/geo/mediterranean.php`) covers the Eastern Mediterranean only; for another part of the world, change the bounding box in `tools/build-map-data.php` and rebuild.
