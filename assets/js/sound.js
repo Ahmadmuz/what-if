@@ -43,6 +43,7 @@
   var dom = {};
   var gestureBound = false;
   var suspendToken = 0;
+  var moodToken = 0;
   var hideTimer = 0;
   var gestureAt = 0;   /* when the first-gesture start turned sound on: ignore that same click on the dock */
 
@@ -408,6 +409,7 @@
     if (!supported) { updateUI(); return false; }
     if (!ensure()) return false;
     suspendToken++;
+    moodToken++;
     hiddenStop = false;
     if (ctx.state === 'suspended' && ctx.resume) {
       try {
@@ -427,6 +429,7 @@
   function disable() {
     enabled = false;
     wantOn = false;
+    moodToken++;
     savePrefs();
     stopAll();
     updateUI();
@@ -435,11 +438,23 @@
 
   function toggle() { return enabled ? (disable(), false) : enable(); }
 
+  /* Scene change: let the old mood fall quiet for a moment, swap the
+     generators, then bring the new mood up. No click, no hard cut. */
   function setMood(name) {
     name = name || 'home';
     if (mood === name) return;
     mood = name;
-    if (enabled) buildMood(mood);
+    if (!enabled || !ctx || hiddenStop) return;
+    var token = ++moodToken;
+    var t = now();
+    musicBus.gain.setTargetAtTime(0.0001, t, 0.09);
+    sfxBus.gain.setTargetAtTime(0.0001, t, 0.09);
+    window.setTimeout(function () {
+      if (token !== moodToken || !enabled || !ctx || hiddenStop) return;
+      stopAll();
+      buildMood(mood);
+      applyLevels();
+    }, 300);
   }
 
   function setDuck(on) {
@@ -496,9 +511,9 @@
     }
     if (dom.label) dom.label.textContent = enabled ? 'Sound on' : (supported ? 'Sound off' : 'No audio');
     if (dom.mute) dom.mute.textContent = enabled ? 'Mute all sound' : 'Turn sound on';
-    if (dom.music) dom.music.value = String(prefs.music);
+    if (dom.music) { dom.music.value = String(prefs.music); dom.music.setAttribute('aria-valuetext', prefs.music + ' percent'); }
     if (dom.musicOut) dom.musicOut.textContent = String(prefs.music);
-    if (dom.sfx) dom.sfx.value = String(prefs.sfx);
+    if (dom.sfx) { dom.sfx.value = String(prefs.sfx); dom.sfx.setAttribute('aria-valuetext', prefs.sfx + ' percent'); }
     if (dom.sfxOut) dom.sfxOut.textContent = String(prefs.sfx);
   }
 

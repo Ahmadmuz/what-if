@@ -4,7 +4,9 @@
 
    API (see docs/standards.md):
      WhatifMap.init({ svg, viewport, hint, onPick })  -> boolean
-     WhatifMap.setScene({ year, knowledge, routes, ripple })
+     WhatifMap.setScene({ year, knowledge, routes, ripple, focus? })
+                                  focus = { lat, lon, k }: camera target for the scene
+                                  (glides there when it differs from the last focus)
      WhatifMap.reset()            back to the full view and clear a picked zone
      WhatifMap.focusAlexandria()  fly to Alexandria (shows attested places)
      WhatifMap.clearPick()
@@ -17,8 +19,8 @@
 
   var MIN_K = 1;
   var MAX_K = 5;
-  var FOCUS_K = 4.2;           /* deep zoom for the Alexandria focus */
-  var ZOOM_CLASS_K = 2.2;      /* from this zoom on, attested places are shown */
+  var FOCUS_K = 3.2;           /* zoom for the Alexandria focus button */
+  var ZOOM_CLASS_K = 1.8;      /* from this zoom on, attested places are shown (scene city views sit at 1.8) */
   var reduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 
   var map = null;
@@ -64,6 +66,28 @@
     v.k = k;
     clampView();
     apply();
+  }
+
+  /* Same Mercator projection as includes/geo.php; the SVG carries the extent. */
+  function project(lat, lon) {
+    var g = map.geo;
+    var merc = Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) * 180 / Math.PI;
+    return { x: (lon - g.lonMin) * g.scale, y: (g.mercTop - merc) * g.scale };
+  }
+
+  /* Glide the camera to a {lat, lon, k} target. k = 1 means the full overview. */
+  function focusOn(f, ms) {
+    if (!map || !f) return;
+    var k = clamp(Number(f.k) || 1, MIN_K, MAX_K);
+    var target = { k: k, x: 0, y: 0 };
+    if (k > 1.0001) {
+      var p = project(Number(f.lat), Number(f.lon));
+      target.x = map.W / 2 - p.x * k;
+      target.y = map.H / 2 - p.y * k;
+    }
+    target.x = clamp(target.x, map.W - map.W * k, 0);
+    target.y = clamp(target.y, map.H - map.H * k, 0);
+    animateTo(target, typeof ms === 'number' ? ms : 520);
   }
 
   function toSvg(clientX, clientY) {
@@ -176,26 +200,24 @@
     var year = document.getElementById('mapYear');
     if (year && sc.year) year.textContent = sc.year;
 
+    /* The camera follows the story: glide to the scene's place when it changes. */
+    if (sc.focus && typeof sc.focus.lat === 'number' && typeof sc.focus.lon === 'number') {
+      var key = sc.focus.lat + ',' + sc.focus.lon + ',' + (Number(sc.focus.k) || 1);
+      if (key !== map.lastFocusKey) {
+        map.lastFocusKey = key;
+        focusOn(sc.focus, 560);
+      }
+    }
+
     clearPick();
   }
 
   /* ---------- focus ---------- */
   function focusAlexandria() {
     if (!map) return;
-    var dot = map.svg.querySelector('.city--alexandria .city__dot') || map.svg.querySelector('.city--lead .city__dot');
-    if (!dot) return;
-    var cx = parseFloat(dot.getAttribute('cx'));
-    var cy = parseFloat(dot.getAttribute('cy'));
-    if (isNaN(cx) || isNaN(cy)) return;
-    /* Keep Alexandria in the centre, but never push the view outside the map. */
-    var k = FOCUS_K;
-    var half = 34;   /* map units of context to keep around the city edge */
-    var x = map.W / 2 - cx * k;
-    var y = map.H / 2 - cy * k;
-    /* Alexandria sits near the bottom-right corner: clampView() pulls the view
-       back inside the map so the coast stays in frame. */
-    void half;
-    animateTo({ k: k, x: x, y: y }, 460);
+    /* Alexandria sits near the bottom-right corner: clamping keeps the coast in frame. */
+    map.lastFocusKey = null;
+    focusOn({ lat: 31.2, lon: 29.92, k: FOCUS_K }, 460);
   }
 
   function reset() {
@@ -375,12 +397,22 @@
       view: { k: 1, x: 0, y: 0 },
       picked: null,
       lastScene: null,
+      lastFocusKey: null,
       raf: 0,
       pointers: new Map()
     };
 
     var vb = svg.viewBox && svg.viewBox.baseVal;
     if (vb && vb.width && vb.height) { map.W = vb.width; map.H = vb.height; }
+
+    /* data-bbox is [lonMin, latMin, lonMax, latMax] (same order as geo_base());
+       the y formula below mirrors geo_xy() in includes/geo.php. */
+    var bb = (svg.getAttribute('data-bbox') || '8,22,44,46.5').split(',').map(Number);
+    map.geo = {
+      lonMin: bb[0],
+      mercTop: parseFloat(svg.getAttribute('data-merc-top') || '0'),
+      scale: map.W / ((bb[2] - bb[0]) || 36)
+    };
 
     bind();
     apply();
@@ -393,6 +425,6 @@
     reset: reset,
     focusAlexandria: focusAlexandria,
     clearPick: function () { clearPick(); },
-    state: function () { return map ? { k: map.view.k, x: map.view.x, y: map.view.y, picked: map.picked ? (map.picked.getAttribute('data-region') || '?') : null } : null; }
+    state: function () { return map ? { k: map.view.k, x: map.view.x, y: map.view.y, focus: map.lastFocusKey, picked: map.picked ? (map.picked.getAttribute('data-region') || '?') : null } : null; }
   };
 })();
