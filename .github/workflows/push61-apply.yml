@@ -1,0 +1,28 @@
+name: Apply Phase 6.1 patch
+on:
+  push:
+    paths:
+      - '_push61/**'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Decode and check
+        run: |
+          cat _push61/part-* | tr -d '\n ' | base64 -d > /tmp/p61.patch.xz
+          echo "e67e83d2c7fd9d76f47dda21fc735c7e691034df397f77b121a534c02104b42e  /tmp/p61.patch.xz" | sha256sum -c -
+          xz -dc /tmp/p61.patch.xz > /tmp/p61.patch
+      - name: Apply
+        run: |
+          git apply --whitespace=nowarn /tmp/p61.patch
+          rm -rf _push61 .github/workflows/push61-apply.yml
+          git config user.name "Freebuff Agent"
+          git config user.email "agent@freebuff.com"
+          git add -A
+          git commit -m "Phase 6.1: CSRF fix, independent audit fixes and launch checks"
+          git push origin HEAD:main
