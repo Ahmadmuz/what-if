@@ -24,6 +24,7 @@ The site is at `https://ahmadmuz.github.io/what-if/` (static GitHub Pages copy) 
 - [ ] Pinch on the map does not zoom the page; map pinch works (Safari 13+ pointer events).
 - [ ] Start narration in Safari. Safari needs a direct tap on the narration switch; that tap is the user gesture.
 - [ ] Start a line, press the side button to lock, unlock, press Resume. The line restarts if Safari dropped the utterance.
+- [ ] Rotate the phone to landscape and back: no horizontal scroll, the map and its buttons stay on screen.
 - [ ] Mute the phone with the ring switch, play narration: voice is heard only if the page is allowed; Web Audio follows the ring switch. Note what happens on your device.
 - [ ] The sound dock has room above the home indicator; the menu closes on scroll outside.
 - [ ] Check the chapter map labels at 1486 as above.
