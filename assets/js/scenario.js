@@ -332,14 +332,28 @@
     el.meterVal.textContent = (k > 0 ? '+' : '') + k;
   }
 
+  function renderPlate(p) {
+    if (!p || !p.src) return '';
+    return '<figure class="plate">'
+      + '<div class="plate__frame"><img src="' + esc(p.src) + '" alt="' + esc(p.alt || '') + '" loading="eager" decoding="async"></div>'
+      + '<figcaption class="plate__cap">'
+      + '<span class="plate__kind">' + esc(p.kind || '') + '</span>'
+      + '<span class="plate__title">' + (p.title || '') + '</span>'
+      + (p.cap ? '<span class="plate__note">' + esc(p.cap) + '</span>' : '')
+      + (p.credit ? '<span class="plate__credit">' + esc(p.credit) + '</span>' : '')
+      + '</figcaption></figure>';
+  }
+
   function renderBeats(d) {
     var beats = d.beats || [];
-    return beats.map(function (b, i) {
+    var html = renderPlate(d.plate);
+    html += '<div class="beats">' + beats.map(function (b, i) {
       return '<p class="beat" data-beat="' + i + '">'
         + '<span class="beat__ic" aria-hidden="true">' + ic(b.i || 'star') + '</span>'
         + '<span class="beat__text">' + esc(b.t) + '</span>'
         + '</p>';
-    }).join('');
+    }).join('') + '</div>';
+    return html;
   }
 
   function renderFacts(d) {
@@ -624,16 +638,27 @@
     var choices = state.choices;
     var width = T.startX + n * T.stepW + 122;
     var svg = el.treeSvg;
+
+    /* Empty state: a short note instead of an empty chart */
+    if (!choices.length) {
+      svg.setAttribute('viewBox', '0 0 640 96');
+      svg.setAttribute('width', 640);
+      svg.setAttribute('height', 96);
+      svg.setAttribute('aria-label', 'Your branching tree is empty. Make a decision to draw the first line.');
+      svg.innerHTML = '<text class="tnode__year" x="24" y="52" style="font-size:13px;letter-spacing:.14em">YOUR THREAD STARTS AT 48 BC.</text>'
+        + '<text class="tnode__tag" x="24" y="74" style="font-size:12px;letter-spacing:.02em;fill:#7a6d5b">Make a decision and the first line will be drawn here.</text>';
+      return;
+    }
     var lastNew = entering ? choices.length - 1 : -1;
     var out = [];
 
     out.push('<defs><linearGradient id="tGold" x1="0" y1="0" x2="1" y2="0">'
-      + '<stop offset="0" stop-color="#8a6627"/><stop offset=".5" stop-color="#f0c878"/><stop offset="1" stop-color="#d9a94e"/>'
+      + '<stop offset="0" stop-color="#1f1a15"/><stop offset=".55" stop-color="#8e2f1d"/><stop offset="1" stop-color="#8e2f1d"/>'
       + '</linearGradient></defs>');
 
     /* Root */
     out.push('<g class="tnode tnode--root" aria-hidden="true">'
-      + '<circle cx="' + T.rootX + '" cy="' + T.midY + '" r="6" fill="#0d0b09" stroke="#d9a94e" stroke-width="1.4"/>'
+      + '<circle cx="' + T.rootX + '" cy="' + T.midY + '" r="6" fill="#f2ead9" stroke="#1f1a15" stroke-width="1.4"/>'
       + '<text x="' + T.rootX + '" y="' + (T.midY + 26) + '" text-anchor="middle" class="tnode__year">START</text>'
       + '</g>');
 

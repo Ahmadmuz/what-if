@@ -6,13 +6,14 @@ require_once __DIR__ . '/includes/art.php';
 $pageTitle = 'Credits and licences — WHAT IF?';
 $active    = 'credits';
 $bodyClass = 'page-credits';
+$extraJs   = ['js/core.js'];
 require __DIR__ . '/includes/header.php';
 ?>
 <main id="main" class="page">
     <div class="wrap page__wrap">
         <p class="kicker">Credits and licences</p>
         <h1 class="page__title">What this site is<br><em>made of.</em></h1>
-        <p class="page__lede">Everything visual in this prototype is either hand-written vector art or openly licensed. Nothing was generated with AI. Nothing is paid. Any third-party asset keeps its credit here.</p>
+        <p class="page__lede">Every picture on this site is a real, openly licensed historical artwork, map, object or photograph — or hand-written vector art made for the project. Nothing was generated with AI. Nothing is paid. Each asset keeps its credit here and beside the picture itself.</p>
 
         <div class="credit-grid">
             <section class="credit" data-reveal>
@@ -23,11 +24,27 @@ require __DIR__ . '/includes/header.php';
                 </ul>
             </section>
 
+            <section class="credit credit--wide" data-reveal>
+                <h2>Historical images</h2>
+                <p>All pictures are in the public domain. Each one is shown whole, with its date and maker. Where a picture is a later reconstruction or an artist’s imagining, the caption says so. Files are stored in <code>assets/img/history/</code>.</p>
+                <ul>
+                    <li><strong>O. von Corven, <em>The Great Library of Alexandria</em></strong>, 19th-century engraving. A reconstruction from old descriptions, not a view from life. <a href="https://commons.wikimedia.org/wiki/File:Ancientlibraryalex.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>.</li>
+                    <li><strong>Silver tetradrachm of Cleopatra VII</strong>, minted at Ascalon, 1st century BC. <a href="https://commons.wikimedia.org/wiki/File:Cleopatra_VII_tetradrachm_Ascalon_mint.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>.</li>
+                    <li><strong>Charles William Mitchell, <em>Hypatia</em></strong>, 1885, oil on canvas. Laing Art Gallery, Newcastle. An artistic imagining, painted about 1,470 years after her death. <a href="https://commons.wikimedia.org/wiki/File:Hypatia_(Charles_William_Mitchell).jpg" target="_blank" rel="noopener">Wikimedia Commons</a>.</li>
+                    <li><strong>Piri Reis, <em>Map of the City of Alexandria</em></strong>, early 16th century, manuscript. The Walters Art Museum, W.658. <a href="https://commons.wikimedia.org/wiki/File:Piri_Reis_-_Map_of_the_City_of_Alexandria_-_Walters_W658302A_-_Full_Page.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>.</li>
+                    <li><strong>Printing press woodcut</strong>, title page printed by Josse Bade, Paris, 1511. <a href="https://commons.wikimedia.org/wiki/File:Pseudo-Hegesippus_edited_by_Jacques_Lefevre_d_Etaples_-_Historia_de_bello_Iudaico_19_MP_Renaissance_title_page_with_Josse_Bade_printing_press_woodcut_(Paris_1511,_Polona_SD_XVI.F.1786).jpg" target="_blank" rel="noopener">Wikimedia Commons</a>.</li>
+                    <li><strong>Papyrus fragments from Oxyrhynchus</strong>, Roman Egypt (P.Oxy. LXXVII 5101). Egypt Exploration Society. <a href="https://commons.wikimedia.org/wiki/File:POxy_LXXVII_5101.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>.</li>
+                    <li><strong>English school, <em>English Ships and the Spanish Armada, August 1588</em></strong>, oil on canvas. Royal Museums Greenwich, BHC0262. <a href="https://commons.wikimedia.org/wiki/File:English_Ships_and_the_Spanish_Armada,_August_1588_RMG_BHC0262.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>.</li>
+                    <li><strong>Thomas Cole, <em>The Course of Empire: Destruction</em></strong>, 1836, oil on canvas. New-York Historical Society. <a href="https://commons.wikimedia.org/wiki/File:Cole_Thomas_The_Course_of_Empire_Destruction_1836.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>.</li>
+                    <li><strong>Philip Galle, <em>Lighthouse of Alexandria (Pharos)</em></strong>, 1572 engraving. A later reconstruction; held in the project for future use. <a href="https://commons.wikimedia.org/wiki/File:Philip_Galle_-_Lighthouse_of_Alexandria_(Pharos_of_Alexandria)_-_1572.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>.</li>
+                </ul>
+            </section>
+
             <section class="credit" data-reveal>
                 <h2>Artwork</h2>
                 <ul>
-                    <li><strong>Hero scene, card illustrations, icons and favicon</strong>: original SVG drawn for this project. No licence needed. Animation is pure CSS.</li>
-                    <li><strong>Grain texture</strong>: SVG noise filter drawn for this project.</li>
+                    <li><strong>Icons, favicon and sprite</strong>: original inline SVG drawn for this project. No licence needed.</li>
+                    <li><strong>Old hero and card illustrations</strong>: replaced in the design update by real historical pictures. The vector functions stay in <code>includes/art.php</code> for reuse.</li>
                 </ul>
             </section>
 

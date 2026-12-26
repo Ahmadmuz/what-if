@@ -7,15 +7,22 @@
             <p class="site-foot__word">WHAT IF<span>?</span></p>
             <p class="site-foot__line">History gave you one line. Here you can pull another.</p>
         </div>
-        <nav class="site-foot__nav" aria-label="Footer">
-            <a href="index.php#scenarios">Scenarios</a>
-            <a href="scenario.php?slug=alexandria">The Library That Never Burned</a>
-            <a href="index.php#how">How it works</a>
-            <a href="credits.php">Credits and licences</a>
-        </nav>
+        <div class="site-foot__cols">
+            <nav class="site-foot__nav" aria-label="Footer">
+                <p class="site-foot__h">Read</p>
+                <a href="index.php#chapters">All chapters</a>
+                <a href="scenario.php?slug=alexandria">Chapter I — The Library That Never Burned</a>
+                <a href="index.php#method">How a chapter works</a>
+            </nav>
+            <div class="site-foot__col">
+                <p class="site-foot__h">About</p>
+                <a href="credits.php">Sources, images and licences</a>
+                <p class="site-foot__note">Every scene carries its own history notes and sources. Images are public-domain artworks, maps and objects. Nothing here is made with AI images, paid services or trackers.</p>
+            </div>
+        </div>
     </div>
     <div class="site-foot__fine">
-        <p>Built with PHP, hand-written SVG, CSS and a small amount of plain JavaScript. No AI images, no paid services, no trackers. Sound and narration are generated in your browser and start only when you ask.</p>
+        <p>Built with PHP, hand-written SVG, CSS and plain JavaScript. Sound and voice narration are made in your browser and start only when you ask.</p>
         <p>&copy; <?= date('Y') ?> WHAT IF?</p>
     </div>
 </footer>

@@ -35,7 +35,22 @@ An interactive alternate-history experience. This folder is a working prototype 
 | `api/timeline.php` | Optional JSON endpoint that saves/loads a timeline run (MySQL) |
 | `sql/schema.sql` | One table for optional timeline persistence |
 
-`assets/img/` holds only two tiny hand-made SVGs (favicon and grain texture). There are no AI-generated images.
+`assets/img/` holds the favicon and grain SVG, and `assets/img/history/` holds nine authentic public-domain historical images (paintings, engravings, a coin, a manuscript map, a papyrus, a woodcut). Every picture is shown with its date, maker and credit, and later reconstructions are labelled as reconstructions. There are no AI-generated images.
+
+---
+
+## 2a. Design direction
+
+WHAT IF? is styled as a **printed history journal and a museum exhibition**, not a dark template.
+
+- **Palette:** warm paper (`#f2ead9`), deeper paper, ink (`#1f1a15`), and one oxblood accent (`#8e2f1d`). Ochre is used only on dark panels. Real images supply all other colour.
+- **Type:** Cormorant Garamond for display and narration lines; Inter for labels, captions and controls. Labels are small, uppercase and letter-spaced. Headings are large and tight.
+- **Surfaces:** square corners, hairline rules, no shadows, no glow, no glass, no gradient backgrounds. The homepage has no particles, no pointer spotlight and no parallax: motion is limited to a short rise on scroll and the scene change.
+- **Homepage:** a masthead with a large headline beside a framed historical plate and caption; an issue strip; a table of contents with numbered rows, thumbnails and captions (open chapters highlighted, chapters in preparation muted); a three-column method section; a dark closing band.
+- **Chapter page (the exhibition):** a sticky chapter rail, then a reading column (scene label, title, realm, narration console, framed picture plate with caption, narration beats set like pull-quotes, knowledge meter, full-width decision rows) beside a sticky map set as an atlas figure with a figure number, legend, live hint line and source note. Below: the Alexandria timeline strip, the branching tree and a reality-check footnote.
+- **Captions** follow one pattern everywhere: kind label (Reconstruction / Artefact / Map / Painting / Woodcut), title in italic serif, one explanatory line, then the credit.
+- **Ending:** an editorial result page — unlock stamp, thread tags, a two-column comparison of real history and your thread (the fictional side marked as fiction), two bar pairs, three consequences, and replay / contents actions.
+- **Sound dock:** a flat ink bar bottom-right, not a floating glass pill.
 
 ---
 
@@ -131,7 +146,9 @@ php tools/build-map-data.php ne_50m_land.geojson ne_50m_rivers_lake_centerlines.
 | --- | --- | --- |
 | Cormorant Garamond (500–700, italic 500) | Google Fonts, stored locally | SIL OFL 1.1 — Christian Thalmann / Catharsis Fonts |
 | Inter (400–600) | Google Fonts, stored locally | SIL OFL 1.1 — Rasmus Andersson |
-| Hero scene, card art, icons, favicon, grain | Drawn for this project in `includes/art.php` | Original work, no restriction |
+| Icons, favicon, grain | Drawn for this project in `includes/art.php` and `assets/img/` | Original work, no restriction |
+| Historical images (9 files, `assets/img/history/`) | Wikimedia Commons: von Corven engraving, Cleopatra VII tetradrachm (Ascalon), Mitchell *Hypatia* (1885), Piri Reis map of Alexandria (Walters W.658), Josse Bade press woodcut (1511), P.Oxy. LXXVII 5101 papyrus, *English Ships and the Spanish Armada, August 1588* (RMG BHC0262), Thomas Cole *The Course of Empire: Destruction* (1836), Philip Galle *Pharos* (1572) | Public domain; full list with links on `credits.php` |
+| Old SVG hero scene and card illustrations | Drawn for this project in `includes/art.php` | No longer used on the page; kept for reuse |
 | Map coastlines and rivers | Natural Earth 1:50m physical layers (land, rivers), via `nvkelso/natural-earth-vector` | Public domain |
 | Narration voice | Browser `SpeechSynthesis` (or a recorded track added by you) | None needed; browser-dependent |
 | Music and sound effects | Synthesised in `assets/js/sound.js` (Web Audio API) | Original work, no audio files |
@@ -189,6 +206,15 @@ Checks after the narration/map/sound upgrade (same headless Chrome setup, 1440×
 - Ending: &ldquo;The City of the Mind&rdquo;, compare bars 0 / 90 / 0 / 95, three consequences, thread tags.
 - Mobile 390×844: no horizontal page overflow on the story, narration controls, ending, home or credits; first choice is visible without scrolling; compare columns stack; period strip scrolls sideways; sound dock fits.
 - Reduced motion: instant scene swap, no transition class.
+- `php -l` on every PHP file: no syntax errors.
+
+Checks after the design update (Phase 3), same headless Chrome setup, 1440×1000 desktop and 390×844 mobile:
+
+- Homepage: no horizontal overflow at either size; all four page images load; no console errors; table of contents, method and dark band render; credits reveal and render (9 sections, 0 warnings).
+- Chapter: picture plate loads for every scene (coin → Mitchell → Piri Reis → press woodcut → papyrus on endings); map labels now 15–23 viewBox units (about 8–11 CSS px on desktop, 7–9 px on mobile); trusted click on a reach zone selects it and prints the note; sound turns on with `AudioContext` running; narration toggle shows controls and speaks; no console errors.
+- Full path A, A, A, A: four scenes advance, ending shows compare columns, bars 0/90/0/95, three consequences, four chosen tree nodes, no overflow; source scene screenshots inspected.
+- Mobile: no horizontal overflow on home, chapter, ending, credits; rail fits in one row; narration selects stack; choice rows fit; map figure is 348 px wide; compare columns stack; map is no longer sticky on small screens.
+- 404 page, credits and reduced-motion behaviour (instant scene change, no transition class) re-checked.
 - `php -l` on every PHP file: no syntax errors.
 
 Not covered by automated checks: real audible speech and sound quality on a human browser (voice availability and sound depend on the device), real touch pinch gestures on a physical phone, Safari/iOS rendering, and the live GitHub Pages copy beyond a basic load check (the code uses standard APIs: `clip-path`, `pathLength`, Pointer Events, `IntersectionObserver`, CSS custom properties, Web Speech, Web Audio).

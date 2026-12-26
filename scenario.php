@@ -9,7 +9,7 @@ $isPlay   = $scenario !== null && isset($scenario['nodes']);
 
 if (!$isPlay) {
     http_response_code(404);
-    $pageTitle = 'Scenario not found — WHAT IF?';
+    $pageTitle = 'Chapter not found — WHAT IF?';
     $active    = 'scenarios';
     $bodyClass = 'page-404';
     require __DIR__ . '/includes/header.php';
@@ -18,8 +18,8 @@ if (!$isPlay) {
         <div class="wrap page__wrap page__wrap--center">
             <p class="kicker">Not yet written</p>
             <h1 class="page__title">This chapter is still<br><em>in the scriptorium.</em></h1>
-            <p class="page__lede">The thread you asked for does not exist yet. Chapter I — The Library That Never Burned — is ready to play.</p>
-            <p class="page__back"><a class="btn btn--gold" href="scenario.php?slug=alexandria"><span>Enter Chapter I</span><?= icon('arrow') ?></a></p>
+            <p class="page__lede">The thread you asked for does not exist yet. Chapter I — The Library That Never Burned — is ready to read.</p>
+            <p class="page__back"><a class="btn btn--ink" href="scenario.php?slug=alexandria"><span>Enter Chapter I</span><?= icon('arrow') ?></a></p>
         </div>
     </main>
     <?php
@@ -51,9 +51,10 @@ $railYears[] = 'Today';
 ?>
 <main id="main" class="exp">
 
-    <!-- ============ TIMELINE RAIL ============ -->
-    <div class="exp__rail" aria-label="Historical timeline">
-        <div class="exp__rail-inner">
+    <!-- ============ CHAPTER RAIL ============ -->
+    <div class="exp__rail" aria-label="Chapter timeline">
+        <div class="exp__rail-inner wrap">
+            <span class="exp__rail-label" aria-hidden="true">Chapter I · The Library That Never Burned</span>
             <div class="exp__rail-track" aria-hidden="true"><span class="exp__rail-fill" id="railFill"></span></div>
             <ol class="exp__rail-steps" id="railSteps">
                 <?php foreach ($railYears as $i => $year): ?>
@@ -66,13 +67,13 @@ $railYears[] = 'Today';
         </div>
     </div>
 
-    <div class="exp__stage">
+    <div class="exp__stage wrap">
         <!-- ============ STORY ============ -->
-        <section class="story" aria-labelledby="storyTitle">
+        <article class="story" aria-labelledby="storyTitle">
             <header class="story__head" id="storyHead">
                 <p class="story__eyebrow">
                     <span class="story__year" id="storyYear">48 BC</span>
-                    <span class="story__dot" aria-hidden="true"></span>
+                    <span class="story__sep" aria-hidden="true">/</span>
                     <span class="story__place" id="storyPlace">Alexandria, Egypt</span>
                     <span class="story__chapter" id="storyChapter">Decision 1 of 4</span>
                 </p>
@@ -83,11 +84,11 @@ $railYears[] = 'Today';
             <!-- ============ NARRATION ============ -->
             <section class="narr" id="narr" aria-label="Voice narration">
                 <div class="narr__top">
-                    <span class="narr__brand"><?= icon('sound-on') ?><span>Narration</span></span>
+                    <span class="narr__brand"><?= icon('sound-on') ?><span>Listen to this scene</span></span>
                     <label class="narr__switch" for="narrOn">
+                        <span class="narr__state" id="narrState">Off</span>
                         <input type="checkbox" id="narrOn">
                         <span class="narr__track" aria-hidden="true"><span class="narr__thumb"></span></span>
-                        <span class="narr__state" id="narrState">Off</span>
                     </label>
                 </div>
                 <div class="narr__controls" id="narrControls" hidden>
@@ -110,7 +111,7 @@ $railYears[] = 'Today';
                         </select>
                     </label>
                 </div>
-                <p class="narr__note" id="narrNote">Spoken by your device’s built-in voice — not a human recording. The line being read is highlighted below.</p>
+                <p class="narr__note" id="narrNote">Spoken by the voice built into your device — not a human recording. The line being read is marked in the text below.</p>
             </section>
 
             <div class="story__body" id="storyBody" aria-live="polite"></div>
@@ -125,14 +126,14 @@ $railYears[] = 'Today';
 
             <div class="story__facts" id="storyFacts"></div>
             <div class="story__note" id="storyNote"></div>
-        </section>
+        </article>
 
         <!-- ============ MAP ============ -->
         <aside class="map-panel" aria-label="Historical map">
-            <div class="map-panel__frame">
+            <figure class="map-figure">
                 <div class="map-panel__head">
                     <div>
-                        <p class="map-panel__kicker">The Eastern Mediterranean</p>
+                        <p class="map-panel__kicker">Figure 1 · The Eastern Mediterranean</p>
                         <p class="map-panel__year" id="mapYear">48 BC</p>
                     </div>
                     <div class="map-panel__controls" role="group" aria-label="Map controls">
@@ -142,20 +143,20 @@ $railYears[] = 'Today';
                     </div>
                 </div>
                 <div class="map-panel__view" id="mapView" data-map="alexandria"><?= art_map($scenario) ?></div>
-                <div class="map-panel__foot">
-                    <p class="map-panel__legend"><span class="legend__swatch" aria-hidden="true"></span>Reach of the Library in your thread (fictional)</p>
-                    <p class="map-panel__hint" id="mapHint">Drag to move · Scroll or pinch to zoom</p>
-                </div>
-                <p class="map-panel__source">Coastlines and rivers: Natural Earth 1:50m (public domain). Cities and lanes are placed from real coordinates.</p>
-            </div>
+                <figcaption class="map-panel__foot">
+                    <p class="map-panel__legend"><span class="legend__swatch" aria-hidden="true"></span>Reach of the Library in your thread — fictional overlay</p>
+                    <p class="map-panel__hint" id="mapHint">Drag to move · Scroll or pinch to zoom · Select a zone to read about it</p>
+                    <p class="map-panel__source">Coastlines and rivers: Natural Earth 1:50m (public domain). No political borders are drawn. Cities and sea lanes sit at real coordinates; realm names follow the history given on each scene.</p>
+                </figcaption>
+            </figure>
         </aside>
     </div>
 
     <!-- ============ WHO HELD ALEXANDRIA ============ -->
-    <section class="realm-strip" aria-labelledby="realmStripTitle">
+    <section class="realm-strip wrap" aria-labelledby="realmStripTitle">
         <div class="realm-strip__head">
             <p class="kicker" id="realmStripTitle">Alexandria through time</p>
-            <p class="realm-strip__sub">Who ruled the city, from the Ptolemies to the Ottomans. The lit period is where this scene stands. Choose any period to read what changed.</p>
+            <p class="realm-strip__sub">Who ruled the city, from the Ptolemies to today. The marked period is where this scene stands. Select any period to read what changed.</p>
         </div>
         <ol class="realm-strip__list" id="realmStrip">
             <?php foreach ($scenario['periods'] as $p): ?>
@@ -172,12 +173,12 @@ $railYears[] = 'Today';
     </section>
 
     <!-- ============ BRANCHING TREE ============ -->
-    <section class="tree-panel" id="treePanel" aria-labelledby="treeTitle">
+    <section class="tree-panel wrap" id="treePanel" aria-labelledby="treeTitle">
         <div class="tree-panel__head">
             <div>
-                <p class="tree-panel__kicker">Your timeline</p>
+                <p class="kicker">Your timeline</p>
                 <h2 class="tree-panel__title" id="treeTitle">Every choice drew a line</h2>
-                <p class="tree-panel__sub">Click a decision you made to take it again. The other path stays visible, faded.</p>
+                <p class="tree-panel__sub">Select a decision you made to take it again. The other path stays visible, faded.</p>
             </div>
             <button type="button" class="btn btn--ghost btn--sm" id="treeToggle" aria-expanded="true" aria-controls="treeBody">
                 <span class="tree-toggle__label">Hide</span>
@@ -195,13 +196,12 @@ $railYears[] = 'Today';
         </div>
     </section>
 
-    <p class="exp__footnote">Reality check: the events, names and dates on this page follow the historical record. The story text, the choices, the endings and the shaded “reach” on the map are fiction. Open “Go deeper” under each scene for the history and its sources.</p>
+    <p class="exp__footnote wrap"><strong>Reality check.</strong> The events, names and dates in this chapter follow the historical record. The story text, your choices, the endings and the shaded “reach” on the map are fiction. Open “Go deeper” under each scene for the history and its sources.</p>
 </main>
 
-<!-- ============ CINEMATIC TRANSITION ============ -->
+<!-- ============ SCENE TRANSITION ============ -->
 <div class="cine" id="cine" aria-hidden="true">
     <div class="cine__veil"></div>
-    <div class="cine__rings" aria-hidden="true"><span></span><span></span><span></span></div>
     <div class="cine__content">
         <p class="cine__eyebrow" id="cineEyebrow">The thread shifts</p>
         <p class="cine__year" id="cineYear">415 AD</p>

@@ -1,10 +1,11 @@
 <?php
 /**
- * WHAT IF? — interactive historical map.
+ * WHAT IF? — historical map drawn as an editorial chart.
  *
  * Base layer: Natural Earth 1:50m coastlines and rivers (public domain), built by
  * tools/build-map-data.php. Every city, route, zone and label below is placed from
- * real latitude/longitude, so it sits correctly on the coastlines.
+ * real latitude/longitude, so it sits correctly on the coastlines. No political
+ * borders are drawn: they are disputed for these periods.
  *
  * Layers, bottom to top:
  *   graticule, land, rivers, geographic names, reach zones (fictional overlay),
@@ -109,26 +110,17 @@ function art_map(array $scenario): string
     <svg id="mapSvg" class="map" viewBox="0 0 <?= $W ?> <?= $H ?>" role="img" aria-labelledby="mapTitle" aria-describedby="mapHint">
         <title id="mapTitle">Map of the Eastern Mediterranean, drawn from Natural Earth coastlines</title>
         <defs>
-            <radialGradient id="m-sea" cx=".5" cy=".46" r=".72">
-                <stop offset="0" stop-color="#16232c"/><stop offset=".68" stop-color="#0d161c"/><stop offset="1" stop-color="#070c10"/>
-            </radialGradient>
-            <linearGradient id="m-land" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#3a2f1f"/><stop offset="1" stop-color="#221a11"/>
-            </linearGradient>
             <radialGradient id="m-reach" cx=".5" cy=".5" r=".5">
-                <stop offset="0" stop-color="#f4c878" stop-opacity=".62"/>
-                <stop offset=".55" stop-color="#d9a94e" stop-opacity=".26"/>
-                <stop offset="1" stop-color="#d9a94e" stop-opacity="0"/>
-            </radialGradient>
-            <radialGradient id="m-vignette" cx=".5" cy=".5" r=".78">
-                <stop offset=".58" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/>
+                <stop offset="0" stop-color="#8e2f1d" stop-opacity=".42"/>
+                <stop offset=".55" stop-color="#8e2f1d" stop-opacity=".2"/>
+                <stop offset="1" stop-color="#8e2f1d" stop-opacity="0"/>
             </radialGradient>
         </defs>
 
-        <rect width="<?= $W ?>" height="<?= $H ?>" fill="url(#m-sea)"/>
+        <rect width="<?= $W ?>" height="<?= $H ?>" fill="#cfdad5"/>
 
         <g id="mapViewport">
-            <g class="map__grid" stroke="#c9a25c" stroke-width=".6" opacity=".08"><?= $grid ?></g>
+            <g class="map__grid" stroke="#1f1a15" stroke-width=".6" opacity=".13"><?= $grid ?></g>
             <g class="map__land"><?= $land ?></g>
             <g class="map__rivers"><?= $rivers ?></g>
             <g class="map__geo"><?= $geoLabels ?></g>
@@ -142,16 +134,13 @@ function art_map(array $scenario): string
             <g class="map__cities"><?= $cities ?></g>
         </g>
 
-        <rect width="<?= $W ?>" height="<?= $H ?>" fill="url(#m-vignette)" pointer-events="none"/>
-
-        <g class="map__compass" transform="translate(<?= $W - 62 ?> 68)" pointer-events="none">
-            <circle r="24" fill="rgba(8,7,6,.5)" stroke="#d9a94e" stroke-width="1" opacity=".5"/>
-            <circle r="17" fill="none" stroke="#d9a94e" stroke-width=".6" opacity=".3"/>
-            <path d="M0,-24 L4.6,-4 L0,0 L-4.6,-4 Z" fill="#e0b25c"/>
-            <path d="M0,24 L4.6,4 L0,0 L-4.6,4 Z" fill="#8a6a36"/>
-            <path d="M-24,0 L-4,-4.6 L0,0 L-4,4.6 Z" fill="#8a6a36"/>
-            <path d="M24,0 L4,-4.6 L0,0 L4,4.6 Z" fill="#8a6a36"/>
-            <text y="-29" text-anchor="middle">N</text>
+        <g class="map__compass" transform="translate(<?= $W - 56 ?> 62)" pointer-events="none">
+            <circle r="22" fill="none" stroke="#1f1a15" stroke-width=".8" opacity=".55"/>
+            <circle r="15" fill="none" stroke="#1f1a15" stroke-width=".5" opacity=".3"/>
+            <path d="M0,-22 L4.2,-4 L0,0 L-4.2,-4 Z" fill="#1f1a15"/>
+            <path d="M0,22 L4.2,4 L0,0 L-4.2,4 Z" fill="none" stroke="#1f1a15" stroke-width=".7"/>
+            <path d="M-22,0 L-4,-4.2 L0,0 L-4,4.2 Z M22,0 L4,-4.2 L0,0 L4,4.2 Z" fill="none" stroke="#1f1a15" stroke-width=".7"/>
+            <text y="-27" text-anchor="middle">N</text>
         </g>
 
         <g class="map__scale" transform="translate(24 <?= $H - 22 ?>)" pointer-events="none">
