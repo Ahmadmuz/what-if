@@ -1,9 +1,7 @@
 name: Phase 7 apply (temporary)
 
 on:
-  push:
-    paths:
-      - .github/workflows/phase7-apply.yml
+  workflow_dispatch:
 
 permissions:
   contents: write
