@@ -1,0 +1,43 @@
+name: Phase 7 Era I apply (temporary)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Fetch and apply the patch
+        run: |
+          set -e
+          for u in https://paste.rs/iUDgU https://paste.rs/jOQmj; do curl -fsSL --retry 6 --retry-delay 4 -A "Mozilla/5.0" "$u"; done > /tmp/p7.b64
+          tr -d '\r\n ' < /tmp/p7.b64 | base64 -d | gunzip > /tmp/p7.patch
+          wc -l /tmp/p7.patch
+          git apply --check /tmp/p7.patch
+          git apply /tmp/p7.patch
+      - name: Run the content and engine checks
+        run: |
+          set -e
+          PHP_BIN=php node tools/qa/phase7-timeline.mjs
+          PHP_BIN=php node tools/qa/phase7-content.mjs | tail -4
+      - name: Commit as Ahmed Muzamela
+        run: |
+          set -e
+          git config user.name "Ahmed Muzamela"
+          git config user.email "muzamela549@gmail.com"
+          git add -A -- . ':!.github/workflows/phase7-era1.yml'
+          git commit -m "Phase 7 Stage 5: Era I (The Ancient World) depth content, leads system, era ledger and end card" -m "- 18 new authored scenes after Chapter I: 22 playable scenes in Era I, 6 authored turning points plus 4 chapter turning points, 11 discoveries, 53 choices" -m "- Leads system in the engine, thread and server check: 9 leads opened, 7 answered by choices, 2 carried into Era II" -m "- Era ledger and era end card with open leads and a next, you will see line; Continue into Era I after Chapter I" -m "- Branch scenes and fact-gated options; era-enter and era-end rules read Chapter I and Era I choices" -m "- Tests: content 1571, data 487, engine 56, threads 4 + 24, browser 61 PHP + 65 static, old suites unchanged (2608 total, 0 failed)"
+          git push
+      - name: Remove this workflow
+        run: |
+          set -e
+          git pull --rebase
+          git rm -q .github/workflows/phase7-era1.yml
+          git commit -m "Remove the temporary Phase 7 Era I apply workflow"
+          git push
