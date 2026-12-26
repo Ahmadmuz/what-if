@@ -31,9 +31,9 @@ $pageTitle = $scenario['title'] . ' — WHAT IF?';
 $active    = 'scenarios';
 $bodyClass = 'page-scenario';
 $extraCss  = ['css/scenario.css', 'css/map.css', 'css/cine.css'];
-$extraJs   = ['js/narration.js', 'js/map.js', 'js/cine.js', 'js/scenario.js'];
+$extraJs   = ['js/core.js', 'js/narration.js', 'js/map.js', 'js/cine.js', 'js/scenario.js'];
 $inlineJs  = 'window.WHATIF_SCENARIO = ' . whatif_json($scenario) . ';'
-           . 'window.WHATIF_API = ' . whatif_json('api/timeline.php?scenario=' . rawurlencode($slug)) . ';';
+           . 'window.WHATIF_API = ' . (whatif_is_static() ? 'null' : whatif_json('api/timeline.php?scenario=' . rawurlencode($slug))) . ';';
 
 /** Format a period range for the "who held Alexandria" strip. */
 function whatif_years(int $start, int $end): string
@@ -48,6 +48,15 @@ require __DIR__ . '/includes/header.php';
 
 $railYears = array_map(static fn(array $n): string => $n['yearShort'], $scenario['nodes']);
 $railYears[] = 'Today';
+
+/* Span of the "who held Alexandria" chronology, for the to-scale period bar. */
+$pStart = null;
+$pEnd   = null;
+foreach ($scenario['periods'] as $p) {
+    $pStart = $pStart === null ? (int) $p['start'] : min($pStart, (int) $p['start']);
+    $pEnd   = $pEnd === null ? (int) $p['end'] : max($pEnd, (int) $p['end']);
+}
+$pSpan = max(1, (int) $pEnd - (int) $pStart);
 ?>
 <main id="main" class="exp">
 
@@ -137,6 +146,7 @@ $railYears[] = 'Today';
                         <p class="map-panel__year" id="mapYear">48 BC</p>
                     </div>
                     <div class="map-panel__controls" role="group" aria-label="Map controls">
+                        <button type="button" class="map-btn map-btn--text" id="mapFocus" aria-label="Focus the map on Alexandria" title="Focus on Alexandria">Alexandria</button>
                         <button type="button" class="map-btn" id="zoomIn" aria-label="Zoom in"><?= icon('plus') ?></button>
                         <button type="button" class="map-btn" id="zoomOut" aria-label="Zoom out"><?= icon('minus') ?></button>
                         <button type="button" class="map-btn" id="zoomReset" aria-label="Reset map view"><?= icon('reset') ?></button>
@@ -159,6 +169,12 @@ $railYears[] = 'Today';
             <p class="kicker" id="realmStripTitle">Alexandria through time</p>
             <p class="realm-strip__sub">Who ruled the city, from the Ptolemies to today. The marked period is where this scene stands. Select any period to read what changed.</p>
         </div>
+        <div class="realm-scale" id="realmScale" aria-hidden="true">
+            <?php foreach ($scenario['periods'] as $p): $yrs = max(1, (int) $p['end'] - (int) $p['start']); ?>
+                <i class="realm-scale__seg" data-start="<?= (int) $p['start'] ?>" data-end="<?= (int) $p['end'] ?>" style="flex: <?= $yrs ?> 1 0"></i>
+            <?php endforeach; ?>
+        </div>
+        <p class="realm-scale__cap" aria-hidden="true"><?= number_format($pSpan) ?> years, shown to scale · the marked span is the period of this scene</p>
         <ol class="realm-strip__list" id="realmStrip">
             <?php foreach ($scenario['periods'] as $p): ?>
                 <li>
@@ -197,7 +213,7 @@ $railYears[] = 'Today';
         </div>
     </section>
 
-    <p class="exp__footnote wrap"><strong>Reality check.</strong> The events, names and dates in this chapter follow the historical record. The story text, your choices, the endings and the shaded “reach” on the map are fiction. Open “Go deeper” under each scene for the history and its sources.</p>
+    <p class="exp__footnote wrap"><strong>Reality check.</strong> The events, names and dates in this chapter follow the historical record. Each scene marks what is <em>documented</em> and what is <em>imagined here</em>. Your choices, the endings and the shaded “reach” on the map are fiction. Open “Go deeper” under each scene for the history and its sources.</p>
 </main>
 
 <!-- ============ SCENE TRANSITION ============ -->
