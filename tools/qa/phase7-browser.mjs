@@ -58,7 +58,7 @@ try {
   })));
   check('era ruler shows 6 eras', era.length === 6, era.map(e => e.num).join(','));
   check('era I is current and live', era[0].current && era[0].state === 'Live');
-  check('eras II and III are marked In preparation', era[1].state === 'In preparation' && era[2].state === 'In preparation');
+  check('era II is live and era III is marked In preparation', era[1].state === 'Live' && era[2].state === 'In preparation');
   check('eras IV to VI are outlined for a later phase', era.slice(3).every(e => e.state === 'Outlined for a later phase'));
   const eraIText = await page.locator('#eraRuler .era').first().innerText();
   check('era I shows its span 48 BC to 400 AD', /48 BC\s*–\s*400 AD/.test(eraIText), eraIText.replace(/\n/g, ' | '));
@@ -280,21 +280,61 @@ try {
   check('era end card lists the open leads from the thread', card.open.length === 2 && card.open.some(x => /students/.test(x)) && card.open.some(x => /crate/i.test(x)), card.open.join(' | '));
   check('era end card ends with a next, you will see line tied to an open lead', /^Next, you will see/.test(card.next) && /Open lead/.test(card.pull), card.next);
   check('the thread carries two open leads into Era II', Object.values(card.t.leads).filter(l => l.status === 'open').length === 2);
+  /* Closing the Era I card moves straight into Era II, led by the carried leads. */
+  await e.page.locator('[data-era-ack]').click(); await idle(e.page);
+  const into2 = await e.page.evaluate(() => ({
+    title: document.getElementById('storyTitle').textContent,
+    t: window.WhatifGame.thread(),
+    leads: Object.values(window.WhatifGame.thread().leads || {}).map(l => l.id + ':' + l.status + ':' + l.openedEra)
+  }));
+  check('closing Era I moves into Era II on the carried lead teachers-students', into2.t.status === 'playing' && into2.t.eraId === 'era-2' && into2.t.sceneId === 'e2-students' && /Teacher’s Students/.test(into2.title), into2.title + ' / ' + into2.t.sceneId);
+  check('both Era I leads arrive open at the Era II opening', into2.leads.includes('teachers-students:open:era-1') && into2.leads.includes('eastern-crate:open:era-1'), into2.leads.join(' | '));
+  await e.page.locator('.choice[data-era-pos="0"]').click(); await idle(e.page);
+  const afterStudents = await e.page.evaluate(() => ({ title: document.getElementById('storyTitle').textContent, t: window.WhatifGame.thread() }));
+  check('answering teachers-students opens the next carried lead: The Crate from the East', afterStudents.title === 'The Crate from the East' && afterStudents.t.sceneId === 'e2-crate', afterStudents.title);
+  check('teachers-students is resolved in Era II with an outcome', afterStudents.t.leads['teachers-students'].status === 'resolved' && afterStudents.t.leads['teachers-students'].resolvedEra === 'era-2' && afterStudents.t.leads['teachers-students'].outcome.length > 20);
+  await e.page.locator('.choice[data-era-pos="0"]').click(); await idle(e.page);
+  const afterCrate = await e.page.evaluate(() => ({ t: window.WhatifGame.thread() }));
+  check('eastern-crate is resolved in Era II and the story goes on to a new scene', afterCrate.t.leads['eastern-crate'].status === 'resolved' && afterCrate.t.sceneId === 'e2-grammar', afterCrate.t.sceneId);
+  /* Play the rest of Era II, first option each time. */
+  guard = 0;
+  while (guard++ < 40) {
+    const title = await e.page.evaluate(() => document.getElementById('storyTitle').textContent);
+    if (title === 'The Ledger of the Middle Sea') break;
+    const skipBtn = e.page.locator('.era-skip');
+    if (await skipBtn.count()) await skipBtn.click();
+    else await e.page.locator('.choice[data-era-pos="0"]').click();
+    await idle(e.page);
+  }
+  const card2 = await e.page.evaluate(() => ({
+    title: document.getElementById('storyTitle').textContent,
+    open: [...document.querySelectorAll('.era-end__leads .era-end__list li b')].map(b => b.textContent),
+    next: document.querySelector('.era-end__next')?.textContent || '',
+    pull: document.querySelector('.era-end__pull')?.textContent || '',
+    ack: !!document.querySelector('[data-era-ack]'),
+    chapter: document.getElementById('storyChapter').textContent,
+    t: window.WhatifGame.thread()
+  }));
+  check('a full Era II run reaches its end card', card2.title === 'The Ledger of the Middle Sea' && card2.ack && /Era II/.test(card2.chapter), card2.title + ' / ' + card2.chapter);
+  check('the Era II end card lists the open leads from the thread', card2.open.length === 2 && card2.open.some(x => /Cairo/i.test(x) && /door/i.test(x)) && card2.open.some(x => /engines/i.test(x)), card2.open.join(' | '));
+  check('the Era II end card ends with a next, you will see line tied to a carried lead', /^Next, you will see/.test(card2.next) && /Open lead/.test(card2.pull) && /Cairo/.test(card2.pull), card2.next);
+  check('the thread carries two new leads out of Era II', Object.values(card2.t.leads).filter(l => l.status === 'open' && l.openedEra === 'era-2').length === 2, JSON.stringify(Object.values(card2.t.leads).filter(l => l.status === 'open')));
   await e.page.locator('[data-era-ack]').click(); await idle(e.page);
   const over = await e.page.evaluate(() => ({
     t: window.WhatifGame.thread(), contHidden: document.getElementById('threadContinue').hidden,
     note: document.getElementById('threadsNote').textContent, stillCard: !!document.querySelector('.era-end'),
-    soon: document.querySelector('.era-end__soon')?.textContent || '', next: document.querySelector('.era-end__next')?.textContent || ''
+    soon: document.querySelector('.era-end__soon')?.textContent || '', next: document.querySelector('.era-end__next')?.textContent || '',
+    open: [...document.querySelectorAll('.era-end__leads .era-end__list li b')].map(b => b.textContent)
   }));
-  check('closing Era I ends the thread without a chapter ending', over.t.status === 'ended' && over.t.endingId === null);
-  check('era end card stays on screen after closing', over.stillCard && /^Next, you will see/.test(over.next));
-  check('Era II is named as in preparation with its open leads waiting', /Era II/.test(over.soon) && /in preparation/i.test(over.soon) && over.contHidden === true, over.soon + ' / ' + over.contHidden);
-  check('thread note points to Era II in preparation', /Era II/.test(over.note) && /in preparation/i.test(over.note), over.note);
+  check('closing Era II ends the thread without a chapter ending', over.t.status === 'ended' && over.t.endingId === null && over.t.eraId === 'era-2');
+  check('the Era II end card stays on screen after closing, with both open leads', over.stillCard && /^Next, you will see/.test(over.next) && over.open.length === 2);
+  check('Era III is named as in preparation with its open leads waiting', /Era III/.test(over.soon) && /in preparation/i.test(over.soon) && over.contHidden === true, over.soon + ' / ' + over.contHidden);
+  check('thread note points to Era III in preparation', /Era III/.test(over.note) && /in preparation/i.test(over.note), over.note);
   await e.page.reload({ waitUntil: 'load' });
   await e.page.waitForFunction(() => window.WhatifGame && window.WhatifTimeline);
   await e.page.waitForTimeout(250);
-  const back = await e.page.evaluate(() => ({ title: document.getElementById('storyTitle').textContent, card: !!document.querySelector('.era-end'), t: window.WhatifGame.thread() }));
-  check('reload keeps the thread on the Era I end card', back.card && back.title === 'The Ledger of the Ancient World' && back.t.status === 'ended' && back.t.endingId === null, back.title);
+  const back = await e.page.evaluate(() => ({ title: document.getElementById('storyTitle').textContent, card: !!document.querySelector('.era-end'), open: document.querySelectorAll('.era-end__leads .era-end__list li').length, t: window.WhatifGame.thread() }));
+  check('reload keeps the thread on the Era II end card', back.card && back.title === 'The Ledger of the Middle Sea' && back.t.status === 'ended' && back.t.endingId === null && back.open === 2, back.title);
   check('era flow: no console or page errors', e.errors.length === 0, e.errors.slice(0, 3).join(' | '));
   await e.ctx.close();
 

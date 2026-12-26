@@ -31,7 +31,7 @@ function check(name, ok, detail) {
 check('pack slug', PACK.slug === 'alexandria');
 check('six eras', PACK.eras.length === 6);
 check('era I live', PACK.eras[0].status === 'live');
-check('eras II and III planned', PACK.eras[1].status === 'planned' && PACK.eras[2].status === 'planned');
+check('eras I and II live, era III planned', PACK.eras[0].status === 'live' && PACK.eras[1].status === 'live' && PACK.eras[2].status === 'planned');
 check('eras IV to VI outlines', PACK.eras.slice(3).every(e => e.status === 'outline' && e.outline));
 check('four chapter scenes', PACK.scenes.filter(s => s.chapter).length === 4);
 check('all chapter scenes are turning points', PACK.scenes.filter(s => s.chapter).every(s => s.kind === 'turning'));
@@ -101,11 +101,12 @@ check('world record names the Mouseion', t1.world.institutions.some(i => i.id ==
 
 /* ---------- Fixture: an authored test era in memory (no content committed) ---------- */
 const FIX = JSON.parse(JSON.stringify(PACK));
-/* The fixture world has no authored Era I scenes, so a chapter ending
-   continues straight into its era-2 test era. Real Era I content is tested
-   in tools/qa/phase7-content.mjs. */
-FIX.scenes = FIX.scenes.filter(s => s.chapter || s.eraId !== 'era-1');
-FIX.rules = (FIX.rules || []).filter(r => !/^e1-/.test(r.id));
+/* The fixture world keeps only the chapter opening and the fixture era
+   scenes below, so era continuation rules are tested without real era
+   content. Real Era I and II content is tested in phase7-content.mjs. */
+FIX.scenes = FIX.scenes.filter(s => s.chapter);
+FIX.rules = [];
+FIX.eras[1].status = 'live';
 FIX.facts['era2.opened'] = 'Fixture: Era II reads the 48 BC choice.';
 FIX.facts['era2.pressed'] = 'Fixture: a later era reads the 1486 choice.';
 FIX.vars.vocabulary = 'Fixture variable';
@@ -192,9 +193,10 @@ check('a save over 64 KB is refused', TL.parse(FIX, 'x'.repeat(65537)) === null)
 check('two threads stay independent', a2.sceneId !== b2.sceneId && a2.id !== b2.id);
 check('new ids are valid and unique', TL.validId(TL.newId()) && TL.newId() !== TL.newId());
 
-/* ---------- Eras II and III have no content yet (Stage 5 waits) ---------- */
-check('real pack has no Era II scenes yet', TL.scenesOfEra(PACK, 'era-2').length === 0);
-check('real pack Continue is unavailable until Era II content exists', TL.nextEra(PACK, t0) === null);
+/* ---------- Real content: Era II is live, Era III waits ---------- */
+check('real pack has Era II scenes now', TL.scenesOfEra(PACK, 'era-2').length >= 18, String(TL.scenesOfEra(PACK, 'era-2').length));
+check('real pack has no Era III scenes yet', TL.scenesOfEra(PACK, 'era-3').length === 0);
+check('nextEra from a fresh Chapter I thread names era-2 and does not enter it', TL.nextEra(PACK, t0) && TL.nextEra(PACK, t0).id === 'era-2' && t0.eraId === 'era-1');
 
 console.log(`Phase 7 timeline engine: ${pass} passed, ${fail} failed.`);
 process.exit(fail ? 1 : 0);

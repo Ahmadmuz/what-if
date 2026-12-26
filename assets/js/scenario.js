@@ -2069,7 +2069,7 @@
     var next = cur && cur.status === 'ended' ? TL.nextStep(PACK, cur) : null;
     if (el.threadContinue) {
       el.threadContinue.hidden = !next;
-      if (next) el.threadContinue.textContent = next.id === cur.eraId ? 'Continue into Era ' + next.numeral + ': ' + next.title : 'Continue into the next era';
+      if (next) el.threadContinue.textContent = 'Continue into Era ' + next.numeral + ': ' + next.title;
     }
     if (el.threadsNote) {
       var msg = '';

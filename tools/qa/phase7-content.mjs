@@ -119,20 +119,47 @@ check('16 chapter paths reach an ending', chapterEnds.length === 16 && chapterEn
 const reachable = new Set();
 const leadOutcomes = {};
 const endStates = [];
+const cardEvents = [];
 const deadEnds = [];
 const seenEnds = new Set();
+const seenCards = new Set();
 const memo = new Map();
 
-/* Only facts and leads that some later scene or option actually reads can
-   change the rest of the run, so the search key projects onto them. */
-const relFacts = new Set();
-for (const s of authored) {
-  for (const m of JSON.stringify(s.condition || null).matchAll(/"fact":"([^"]+)"/g)) relFacts.add(m[1]);
-  for (const c of s.choices || []) for (const m of JSON.stringify(c.when || null).matchAll(/"fact":"([^"]+)"/g)) relFacts.add(m[1]);
+/* Only facts and leads that some LATER scene or option actually reads can
+   change the rest of the run, so the search key projects onto the suffix.
+   That keeps the search small without changing what it proves. */
+const suffixFacts = [], suffixLeads = [];
+{
+  /* Index in the full scene order; includes the chapter and the end card. */
+  const order = PACK.scenes;
+  const readAt = order.map(sc => {
+    const facts = new Set(), leads = new Set();
+    const scan = (x) => {
+      if (!x) return;
+      const w = JSON.stringify(x);
+      for (const m of w.matchAll(/"fact":"([^"]+)"/g)) facts.add(m[1]);
+      for (const m of w.matchAll(/"(?:lead|leadResolved)":"([^"]+)"/g)) leads.add(m[1]);
+    };
+    if (!sc.chapter) {
+      scan(sc.condition);
+      for (const c of sc.choices || []) scan(c.when);
+    }
+    return { facts, leads };
+  });
+  let f = new Set(), l = new Set();
+  for (let i = order.length - 1; i >= 0; i--) {
+    suffixFacts[i] = new Set(f); suffixLeads[i] = new Set(l);
+    for (const x of readAt[i].facts) f.add(x);
+    for (const x of readAt[i].leads) l.add(x);
+  }
 }
+const orderIndex = {};
+PACK.scenes.forEach((s, i) => { orderIndex[s.id] = i; });
 function stateKey(sc, t) {
-  const f = Object.keys(t.facts).filter(k => t.facts[k] && relFacts.has(k)).sort().join(',');
-  const l = Object.keys(t.leads || {}).sort().map(k => k + ':' + t.leads[k].status).join(',');
+  const i = orderIndex[sc.id];
+  const fs = suffixFacts[i] || new Set(), ls = suffixLeads[i] || new Set();
+  const f = Object.keys(t.facts).filter(k => t.facts[k] && fs.has(k)).sort().join(',');
+  const l = Object.keys(t.leads || {}).filter(k => ls.has(k)).sort().map(k => k + ':' + t.leads[k].status).join(',');
   return sc.id + '|' + f + '|' + l;
 }
 
@@ -143,7 +170,18 @@ function playAuthored(start) {
   if (!sc) return null;
   reachable.add(sc.id);
   if (sc.kind === 'chapter-end') {
+    /* The card is on screen before the era closes: record what it can show. */
+    const ckey = stateKey(sc, start);
+    if (!seenCards.has(ckey)) {
+      seenCards.add(ckey);
+      cardEvents.push({ eraId: sc.eraId, sceneId: sc.id, card: sc.card || {}, open: TL.openLeads(start).map(l => l.id), thread: start });
+    }
     const tEnd = TL.acknowledge(PACK, start, 9);
+    if (tEnd && tEnd.status === 'playing') {
+      /* A later live era follows: keep playing through it. */
+      const r = playAuthored(tEnd);
+      return r ? { min: 1 + r.min, max: 1 + r.max } : null;
+    }
     const key = stateKey(sc, start);
     if (!seenEnds.has(key)) { seenEnds.add(key); endStates.push({ t: tEnd || start, cardScene: sc }); }
     return { min: 1, max: 1 };
@@ -179,6 +217,8 @@ for (const t of chapterEnds) {
   const r = playAuthored(entered);
   if (r) runSpans.push(r);
 }
+const liveAuthored = PACK.eras.filter(e => PACK.scenes.some(s => s.eraId === e.id && !s.chapter)).map(e => e.id);
+console.log('--- Live eras with authored scenes: ' + liveAuthored.join(', ') + ' ---');
 
 /* ---------------- Counts per era ---------------- */
 console.log('--- Era content counts ---');
@@ -207,9 +247,10 @@ check('there are no dead ends', deadEnds.length === 0, [...new Set(deadEnds)].jo
 const totalAuthored = authored.length;
 const minSeen = Math.min(...runSpans.map(r => r.min));
 const maxSeen = Math.max(...runSpans.map(r => r.max));
-console.log(`--- ${runSpans.length} chapter endings searched; one run sees ${minSeen} to ${maxSeen} of ${totalAuthored} authored scenes ---`);
-check('no single run sees every authored scene', maxSeen < totalAuthored, `${maxSeen}/${totalAuthored}`);
-check('a full run through Era I is long enough to be deep', minSeen >= 12 && maxSeen >= 13, `${minSeen}..${maxSeen}`);
+const expectedAuthored = liveAuthored.reduce((n, id) => n + authored.filter(s => s.eraId === id).length, 0);
+console.log(`--- ${runSpans.length} chapter endings searched; one run sees ${minSeen} to ${maxSeen} of ${expectedAuthored} authored scenes across the live eras ---`);
+check('no single run sees every authored scene', maxSeen < expectedAuthored, `${maxSeen}/${expectedAuthored}`);
+check('a full run through the live eras is deep', minSeen >= 30 && maxSeen >= 31, `${minSeen}..${maxSeen}`);
 {
   const cond = (id, facts) => TL.testWhen(byId[id].condition, { facts, vars: {}, leads: {} });
   check('a reading-room thread sees the copy market and never the scholar’s heir',
@@ -242,51 +283,82 @@ check('a resolved lead unlocks a new option later (e1-letter.east needs sealed-r
   check('choosing a gated option is refused without its fact', TL.choose(PACK, JSON.parse(JSON.stringify(Object.assign(fakeB, { sceneId: 'e1-caravan', eraId: 'era-1' }))), 'e1-caravan.diagrams', 5) === null);
 }
 
-/* ---------------- Leads at era end ---------------- */
-check('runs reach the end of Era I', endStates.length > 0, String(endStates.length));
+/* ---------------- Era end cards and carried leads ---------------- */
+check('runs reach the end of the live eras', endStates.length > 0, String(endStates.length));
+const cardsSeen = {};
+for (const ev of cardEvents) {
+  cardsSeen[ev.sceneId] = (cardsSeen[ev.sceneId] || 0) + 1;
+  check('end card ' + ev.sceneId + ' has a next line', /^Next, you will see/.test(ev.card.next || ''), ev.card.next);
+  check('end card ' + ev.sceneId + ' names a lead that is open on the thread', !!ev.card.lead && ev.open.includes(ev.card.lead), ev.card.lead + ' open: ' + ev.open.join(','));
+  check('end card ' + ev.sceneId + ' shows at least one open lead', ev.open.length >= 1, ev.open.join(','));
+}
+const authoredCardIds = authored.filter(s => s.kind === 'chapter-end').map(s => s.id);
+for (const id of authoredCardIds) check('end card ' + id + ' is reached by runs', (cardsSeen[id] || 0) > 0, String(cardsSeen[id] || 0));
+
 let carryMax = 0, carryMin = 99;
-const resolvedInEraViaRun = new Set();
-for (const { t, cardScene } of endStates) {
+for (const { t } of endStates) {
   if (!t || t.status !== 'ended' || t.endingId !== null) { check('era ends with status ended and no chapter ending', false, t && t.status); continue; }
   const open = TL.openLeads(t);
   carryMax = Math.max(carryMax, open.length); carryMin = Math.min(carryMin, open.length);
-  check('era end card was reached with the card data', !!cardScene && cardScene.card && /^Next, you will see/.test(cardScene.card.next));
-  if (!cardScene || !cardScene.card) continue;
-  check('the lead on the end card is open on this thread', open.some(l => l.id === cardScene.card.lead), cardScene.card.lead + ' open: ' + open.map(l => l.id).join(','));
-  check('the end card shows at least one open lead', open.length >= 1);
-  check('the end card shows the question text of its lead', /^Next, you will see/.test(cardScene.card.next) && open.some(l => l.id === cardScene.card.lead && l.question.length > 20));
-  TL.resolvedLeads(t).forEach(l => { if (l.resolvedEra === 'era-1') resolvedInEraViaRun.add(l.id); });
 }
-check('one or two leads stay open deliberately at the end of Era I', carryMin >= 1 && carryMax <= 2, `${carryMin}..${carryMax}`);
-const openedInEra1 = new Set();
-for (const s of PACK.scenes.filter(s => s.eraId === 'era-1')) for (const o of ((s.effects || {}).leads || {}).open || []) openedInEra1.add(o.id);
-const carried = [...openedInEra1].filter(id => !resolvedInEraViaRun.has(id));
-console.log(`--- Era I leads: ${openedInEra1.size} opened, ${resolvedInEraViaRun.size} resolved in a run, carried to Era II: ${carried.join(', ')} ---`);
-check('most leads opened in Era I are resolved within it', resolvedInEraViaRun.size >= openedInEra1.size - 2, resolvedInEraViaRun.size + '/' + openedInEra1.size);
+check('one or two leads stay open deliberately at the end of the last live era', carryMin >= 1 && carryMax <= 2, `${carryMin}..${carryMax}`);
 
-/* ---------------- A lead carries across an era boundary ---------------- */
+/* Per era: how many leads opened there are answered there, and which ones move on. */
+const resolvedViaRun = {};
+for (const { t } of endStates) for (const l of TL.resolvedLeads(t)) (resolvedViaRun[l.resolvedEra] = resolvedViaRun[l.resolvedEra] || new Set()).add(l.id);
+const carriedByEra = {};
+for (const eraId of liveAuthored) {
+  const opened = new Set();
+  for (const s of PACK.scenes.filter(s => s.eraId === eraId && !s.chapter)) for (const o of ((s.effects || {}).leads || {}).open || []) opened.add(o.id);
+  const answered = resolvedViaRun[eraId] || new Set();
+  const carried = [...opened].filter(id => !answered.has(id));
+  carriedByEra[eraId] = carried;
+  console.log(`--- ${eraId} leads: ${opened.size} opened, ${answered.size} answered in a run, carried forward: ${carried.join(', ') || 'none'} ---`);
+  if (opened.size) {
+    check(eraId + ' resolves most of the leads opened in it', answered.size >= opened.size - 2, answered.size + '/' + opened.size);
+    check(eraId + ' carries at most two leads forward', carried.length <= 2, carried.join(','));
+  }
+}
+
+/* ---------------- Era I to Era II: the carried leads open Era II ---------------- */
 {
-  const CARRY = TL.clone(PACK);
-  CARRY.eras[1].status = 'live';
-  CARRY.facts['era2.fixture'] = 'Fixture fact for the carry test.';
-  CARRY.scenes.push({
-    id: 'era2-carry-check', eraId: 'era-2', kind: 'discovery', year: '450 AD', yearShort: '450 AD', title: 'The teacher’s students',
-    condition: { lead: 'teachers-students' },
-    choices: [{ id: 'era2-carry-check.read', label: 'Read the letter', effects: { facts: { 'era2.fixture': true } } }]
-  });
-  CARRY.scenes.push({
-    id: 'era2-carry-quiet', eraId: 'era-2', kind: 'discovery', year: '450 AD', yearShort: '450 AD', title: 'A quiet year',
-    condition: { not: [{ lead: 'teachers-students' }] },
-    choices: [{ id: 'era2-carry-quiet.read', label: 'Read the letter', effects: { facts: { 'era2.fixture': true } } }]
-  });
-  CARRY.scenes.push({ id: 'era2-carry-end', eraId: 'era-2', kind: 'chapter-end', year: '500 AD', yearShort: '500 AD', title: 'Era II ledger', beats: ['The end.'], card: { next: 'Next, you will see: fixture.', lead: 'teachers-students' }, choices: [] });
-  const endT = endStates[0] && endStates[0].t;
-  const nxt = endT ? TL.continueEra(CARRY, endT, 10) : null;
+  /* Close the Era I end card: with Era II live the thread moves straight on. */
+  const ev1 = cardEvents.find(e => e.sceneId === 'e1-ledger');
+  const before = ev1 && ev1.thread;
+  const nxt = before ? TL.acknowledge(PACK, before, 10) : null;
   check('Era II can be entered from the end of Era I', !!nxt && nxt.eraId === 'era-2' && nxt.status === 'playing', nxt && nxt.sceneId);
-  check('an open lead is kept across the era boundary', !!nxt && !!nxt.leads && nxt.leads['teachers-students'] && nxt.leads['teachers-students'].status === 'open' && nxt.leads['teachers-students'].openedEra === 'era-1');
-  check('Era II opening scene reads the carried lead', !!nxt && nxt.sceneId === 'era2-carry-check', nxt && nxt.sceneId);
+  check('open leads are kept across the Era I to Era II boundary', !!nxt && !!nxt.leads && nxt.leads['teachers-students'] && nxt.leads['teachers-students'].status === 'open' && nxt.leads['teachers-students'].openedEra === 'era-1' && nxt.leads['eastern-crate'] && nxt.leads['eastern-crate'].status === 'open');
+  check('Era II opens on the carried lead teachers-students', !!nxt && nxt.sceneId === 'e2-students', nxt && nxt.sceneId);
   check('resolved leads stay resolved across the era boundary', !!nxt && TL.resolvedLeads(nxt).every(l => l.status === 'resolved'));
-  check('a thread ended in Era I does not offer the Chapter I Continue rule again', endT && TL.nextStep(PACK, endT) === null && TL.nextStep(CARRY, endT) && TL.nextStep(CARRY, endT).id === 'era-2');
+  if (nxt) {
+    const endT = TL.clone(before); endT.status = 'ended';
+    const tA = TL.clone(endT); tA.leads['teachers-students'].status = 'resolved';
+    check('with teachers-students answered, Era II opens on eastern-crate', TL.firstAuthored(PACK, 'era-2', tA).id === 'e2-crate', TL.firstAuthored(PACK, 'era-2', tA).id);
+    const tB = TL.clone(tA); tB.leads['eastern-crate'].status = 'resolved';
+    check('with both carried leads answered, Era II goes on to its first new scene', TL.firstAuthored(PACK, 'era-2', tB).id === 'e2-grammar', TL.firstAuthored(PACK, 'era-2', tB).id);
+    /* Answering the carried leads opens later options and routes. */
+    check('answering teachers-students sets a fact that a later Era II option reads', byId['e2-medicine'].condition.any.some(c => c.fact === 'e2.students_east') && byId['e2-medicine'].choices.some(c => c.id === 'e2-medicine.east' && c.when));
+  }
+  check('an era ended in Era II offers no Continue while Era III is not live', endStates.some(e => e.t && e.t.eraId === 'era-2' && TL.nextStep(PACK, e.t) === null));
+  check('the last live era ends the thread cleanly', endStates.every(e => e.t && e.t.status === 'ended' && e.t.endingId === null && e.t.eraId === liveAuthored[liveAuthored.length - 1]));
+}
+
+/* ---------------- Era II branches and gated options ---------------- */
+{
+  const cond = (id, facts) => TL.testWhen(byId[id].condition, { facts, vars: {}, leads: {} });
+  check('the three Era II council scenes exclude each other',
+    cond('e2-chair', { 'e2.chalcedon': true }) && !cond('e2-desert', { 'e2.chalcedon': true }) && !cond('e2-bench', { 'e2.chalcedon': true })
+    && cond('e2-desert', { 'e2.egyptian': true }) && !cond('e2-chair', { 'e2.egyptian': true })
+    && cond('e2-bench', { 'e2.neutral': true }) && !cond('e2-desert', { 'e2.neutral': true }));
+  const threadWith = (facts, leads) => ({ facts: Object.assign({}, facts), vars: {}, leads: Object.assign({}, leads), decisions: {} });
+  const g1 = TL.choicesFor(PACK, threadWith({ 'e2.crate_kept': true }), byId['e2-grammar']).map(c => c.id);
+  const g2 = TL.choicesFor(PACK, threadWith({}), byId['e2-grammar']).map(c => c.id);
+  check('a kept crate changes the options in The Grammar Lesson', g1.includes('e2-grammar.east') && !g2.includes('e2-grammar.east'), g1 + ' / ' + g2);
+  const m1 = TL.choicesFor(PACK, threadWith({ 'e2.students_east': true }), byId['e2-medicine']).map(c => c.id);
+  const m2 = TL.choicesFor(PACK, threadWith({}), byId['e2-medicine']).map(c => c.id);
+  check('students left in the East change the options in The Doctor’s Handbook', m1.includes('e2-medicine.east') && !m2.includes('e2-medicine.east'), m1 + ' / ' + m2);
+  const paperScenes = ['e2-paper-makers', 'e2-baghdad', 'e2-house'];
+  check('Era II branch scenes cover the paper, Baghdad and council choices', paperScenes.every(id => !!byId[id]));
 }
 
 console.log(`Phase 7 content checks: ${pass} passed, ${fail} failed.`);
