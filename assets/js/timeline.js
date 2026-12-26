@@ -10,7 +10,13 @@
      { v:2, id, slug, name, eraId, sceneId, status:'playing'|'ended',
        endingId:null|string, decisions:{sceneId:{choiceId,at}}, facts:{id:bool},
        vars:{name:0..100}, world:{institutions:[],dynasties:[],cities:[]},
-       ack:{sceneId:true}, milestones:[{eraId,endingId,at}], createdAt, updatedAt }
+       ack:{sceneId:true}, milestones:[{eraId,endingId,at}],
+       leads:{leadId:{id, question, openedIn, openedEra, status:'open'|'resolved',
+                      resolvedIn, resolvedEra, outcome}}, createdAt, updatedAt }
+
+   Leads are open questions that pull the player forward. A turning point or
+   era end opens them; a later scene or choice resolves them. A condition or
+   a choice can ask for a lead, so resolving a lead changes text or options.
 
    Rules:
    - A 'turning' scene is mandatory: it cannot be skipped. If it has choices,
@@ -94,6 +100,8 @@
     if (!cond || typeof cond !== 'object') return true;
     if (Array.isArray(cond.all) || Array.isArray(cond.any) || Array.isArray(cond.not)) return testWhen(cond, thread);
     if (typeof cond.fact === 'string' && !thread.facts[cond.fact]) return false;
+    if (typeof cond.lead === 'string' && !leadOpen(thread, cond.lead)) return false;
+    if (typeof cond.leadResolved === 'string' && !leadResolved(thread, cond.leadResolved)) return false;
     if (typeof cond.var === 'string') {
       var n = thread.vars[cond.var] || 0;
       if (typeof cond.gte === 'number' && n < cond.gte) return false;
@@ -106,7 +114,9 @@
 
   /** Rule = {all:[cond], any:[cond], not:[cond]} against facts and variables. */
   function testWhen(when, thread) {
-    if (!when) return true;
+    if (!when || typeof when !== 'object') return true;
+    /* A bare condition such as {fact:'x'}, {lead:'id'} or {var:'x',gte:5}. */
+    if (!Array.isArray(when.all) && !Array.isArray(when.any) && !Array.isArray(when.not)) return testCondition(when, thread);
     var i;
     if (Array.isArray(when.all)) {
       for (i = 0; i < when.all.length; i++) if (!testCondition(when.all[i], thread)) return false;
@@ -122,9 +132,69 @@
     return true;
   }
 
+  var LEAD_REGEX = /^[a-z0-9][a-z0-9-]{2,39}$/;
+
+  function leadOpen(thread, id) {
+    var l = thread && thread.leads ? thread.leads[id] : null;
+    return !!(l && l.status === 'open');
+  }
+
+  function leadResolved(thread, id) {
+    var l = thread && thread.leads ? thread.leads[id] : null;
+    return !!(l && l.status === 'resolved');
+  }
+
+  /** Open leads in the order they were opened. Optionally filter by era. */
+  function openLeads(thread, eraId) {
+    var out = [], k, l, list = (thread && thread.leads) || {};
+    for (k in list) {
+      if (!Object.prototype.hasOwnProperty.call(list, k)) continue;
+      l = list[k];
+      if (l && l.status === 'open' && (!eraId || l.openedEra === eraId)) out.push(l);
+    }
+    return out;
+  }
+
+  /** Resolved leads in the order they were opened. Optionally filter by era. */
+  function resolvedLeads(thread, eraId) {
+    var out = [], k, l, list = (thread && thread.leads) || {};
+    for (k in list) {
+      if (!Object.prototype.hasOwnProperty.call(list, k)) continue;
+      l = list[k];
+      if (l && l.status === 'resolved' && (!eraId || l.openedEra === eraId)) out.push(l);
+    }
+    return out;
+  }
+
   function applyEffects(thread, effects) {
     if (!effects) return thread;
     var k;
+    if (effects.leads) {
+      if (!thread.leads || typeof thread.leads !== 'object') thread.leads = {};
+      (effects.leads.open || []).forEach(function (o) {
+        if (!o || typeof o.id !== 'string' || !LEAD_REGEX.test(o.id)) return;
+        if (thread.leads[o.id]) return;
+        thread.leads[o.id] = {
+          id: o.id,
+          question: String(o.question || '').slice(0, 160),
+          openedIn: thread.sceneId || '',
+          openedEra: thread.eraId || '',
+          status: 'open',
+          resolvedIn: null,
+          resolvedEra: null,
+          outcome: ''
+        };
+      });
+      (effects.leads.resolve || []).forEach(function (r) {
+        var id = typeof r === 'string' ? r : (r && r.id);
+        var l = id && thread.leads ? thread.leads[id] : null;
+        if (!l || l.status !== 'open') return;
+        l.status = 'resolved';
+        l.resolvedIn = thread.sceneId || '';
+        l.resolvedEra = thread.eraId || '';
+        l.outcome = String((r && r.outcome) || '').slice(0, 160);
+      });
+    }
     if (effects.facts) {
       for (k in effects.facts) {
         if (Object.prototype.hasOwnProperty.call(effects.facts, k)) thread.facts[k] = !!effects.facts[k];
@@ -192,6 +262,7 @@
       world: { institutions: [], dynasties: [], cities: [] },
       ack: {},
       milestones: [],
+      leads: {},
       createdAt: ts,
       updatedAt: ts
     };
@@ -287,15 +358,17 @@
       return thread;
     }
     /* No later scene in the pack: the chapter/era is over. */
-    return endCurrent(pack, thread, ts);
+    return endCurrent(pack, thread, ts, index(pack).byId[afterId]);
   }
 
-  function endCurrent(pack, thread, ts) {
+  function endCurrent(pack, thread, ts, finished) {
     var era = eraById(pack, thread.eraId);
-    var isChapter = false;
-    (pack.scenes || []).forEach(function (s) {
-      if (s.chapter && s.eraId === thread.eraId) isChapter = true;
-    });
+    var isChapter = finished ? !!finished.chapter : false;
+    if (!finished) {
+      (pack.scenes || []).forEach(function (s) {
+        if (s.chapter && s.eraId === thread.eraId) isChapter = true;
+      });
+    }
 
     /* Chapter I keeps its old ending rule. The reached ending is recorded as a
        milestone and seeds Era II. The player then decides when to continue. */
@@ -349,6 +422,7 @@
     if (thread.decisions[sc.id]) return null;
     var ch = choiceOf(sc, choiceId);
     if (!ch) return null;
+    if (!testWhen(ch.when, thread)) return null;
     var ts = now(optNow);
     var t = clone(thread);
     t.decisions[sc.id] = { choiceId: ch.id, at: ts };
@@ -371,6 +445,7 @@
     var ts = now(optNow);
     var t = clone(thread);
     t.ack[sc.id] = true;
+    applyEffects(t, sc.effects);
     t.updatedAt = ts;
     return advanceFrom(pack, t, sc.id, ts);
   }
@@ -383,6 +458,9 @@
     var ts = now(optNow);
     var t = clone(thread);
     t.ack[sc.id] = true;
+    /* Leaving a discovery also applies its scene effects: a lead set up on
+       the scene is answered by the default resolution when the player walks by. */
+    applyEffects(t, sc.effects);
     t.updatedAt = ts;
     return advanceFrom(pack, t, sc.id, ts);
   }
@@ -396,7 +474,25 @@
     return !!thread.ack[sc.id];
   }
 
-  /** The next live era that has scenes, or null. Used to show "Continue". */
+  /** True when an era has authored scenes outside Chapter I. */
+  function hasAuthored(pack, eraId) {
+    return scenesOfEra(pack, eraId).some(function (s) { return !s.chapter; });
+  }
+
+  /** First authored (non-chapter) scene of an era whose condition passes. */
+  function firstAuthored(pack, eraId, thread) {
+    var list = scenesOfEra(pack, eraId);
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].chapter) continue;
+      if (testCondition(list[i].condition, thread || { facts: {}, vars: {} })) return list[i];
+    }
+    return null;
+  }
+
+  /**
+   * The next later live era that has scenes, or null. Used by tests and by
+   * nextStep(). After a chapter ending, Era I itself is the next step.
+   */
   function nextEra(pack, thread) {
     var eras = pack.eras || [];
     var ix = -1;
@@ -407,13 +503,25 @@
     return null;
   }
 
+  /**
+   * The era "Continue" moves into, or null. After a chapter ending that is
+   * still the same era when the era has its own scenes (Era I holds Chapter I
+   * as its opening, then its authored scenes). Otherwise it is the next era.
+   */
+  function nextStep(pack, thread) {
+    var cur = thread ? eraById(pack, thread.eraId) : null;
+    if (cur && cur.status === 'live' && thread.endingId && hasAuthored(pack, cur.id)) return cur;
+    return nextEra(pack, thread);
+  }
+
   /** Continue an ended thread into the next live era. Returns a new thread or null. */
   function continueEra(pack, thread, optNow) {
     if (!thread || thread.status !== 'ended') return null;
-    var next = nextEra(pack, thread);
+    var next = nextStep(pack, thread);
     if (!next) return null;
     var t = clone(thread);
-    var first = firstScene(pack, next.id, { facts: t.facts, vars: t.vars });
+    /* Pass the whole thread: an opening scene may read carried leads too. */
+    var first = firstAuthored(pack, next.id, t);
     if (!first) return null;
     var ts = now(optNow);
     t.eraId = next.id;
@@ -445,6 +553,17 @@
     return t;
   }
 
+  /** Choices the player may pick on a scene for this thread (respects `when`). */
+  function choicesFor(pack, thread, sc) {
+    sc = sc || scene(pack, thread);
+    if (!sc) return [];
+    var out = (sc.choices || []).filter(function (c) {
+      if (thread.decisions[sc.id]) return c.id === thread.decisions[sc.id].choiceId;
+      return testWhen(c.when, thread);
+    });
+    return out;
+  }
+
   /** Shape check with no PHP: used before saving in the browser. */
   function validate(pack, thread) {
     if (!thread || typeof thread !== 'object') return false;
@@ -467,6 +586,21 @@
     for (var i = 0; i < names.length; i++) {
       var n = thread.vars ? thread.vars[names[i]] : null;
       if (typeof n !== 'number' || n < 0 || n > 100) return false;
+    }
+    if (thread.leads !== undefined) {
+      if (!thread.leads || typeof thread.leads !== 'object' || Array.isArray(thread.leads)) return false;
+      var count = 0;
+      for (k in thread.leads) {
+        if (!Object.prototype.hasOwnProperty.call(thread.leads, k)) continue;
+        if (++count > 60) return false;
+        var ld = thread.leads[k];
+        if (!ld || typeof ld !== 'object' || ld.id !== k || !LEAD_REGEX.test(k)) return false;
+        if (typeof ld.question !== 'string' || ld.question.length > 160) return false;
+        if (ld.status !== 'open' && ld.status !== 'resolved') return false;
+        if (typeof ld.openedIn !== 'string' || typeof ld.openedEra !== 'string') return false;
+        if (ld.status === 'resolved' && (typeof ld.resolvedIn !== 'string' || typeof ld.resolvedEra !== 'string')) return false;
+        if (typeof ld.outcome !== 'string' || ld.outcome.length > 160) return false;
+      }
     }
     return true;
   }
@@ -496,7 +630,14 @@
     isDiscovery: isDiscovery,
     canSkip: canSkip,
     canAdvance: canAdvance,
+    choicesFor: choicesFor,
+    hasAuthored: hasAuthored,
+    firstAuthored: firstAuthored,
     testWhen: testWhen,
+    openLeads: openLeads,
+    resolvedLeads: resolvedLeads,
+    leadOpen: leadOpen,
+    leadResolved: leadResolved,
     applyEffects: applyEffects,
     resolveRules: resolveRules,
     choose: choose,
@@ -506,6 +647,7 @@
     endingMatches: endingMatches,
     legacyIds: legacyIds,
     nextEra: nextEra,
+    nextStep: nextStep,
     continueEra: continueEra,
     migrateLegacy: migrateLegacy,
     validate: validate,

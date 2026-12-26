@@ -648,7 +648,282 @@
     return html;
   }
 
+  /* ---------------------------------------------------------------------
+     Authored eras (Phase 7, Stage 5): Era I to III scenes from the pack.
+     Chapter I keeps its own rendering above. When the active thread is on an
+     authored scene, renderEraStory takes over the same story elements.
+     --------------------------------------------------------------------- */
+  function tScene(id) {
+    var list = (PACK && PACK.scenes) || [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+
+  /* The active thread on an authored scene: {t, sc} while playing (or the
+     chapter-end scene), {t, sc, over:true} after the era has ended. */
+  function eraNow() {
+    if (!tEnabled()) return null;
+    var t = tActive();
+    if (!t) return null;
+    var sc = tScene(t.sceneId);
+    if (!sc || sc.chapter) return null;
+    if (t.status === 'playing') return { t: t, sc: sc };
+    if (t.status === 'ended' && t.endingId === null) return { t: t, sc: sc, over: true };
+    return null;
+  }
+
+  function eraSceneTitle(id) {
+    var s = tScene(id);
+    return s ? s.title : '';
+  }
+
+  function eraLedgerHtml(t, era) {
+    var visited = [], open = TL.openLeads(t), done = TL.resolvedLeads(t);
+    (PACK.scenes || []).forEach(function (s) {
+      if (s.chapter || s.eraId !== era.id) return;
+      var d = t.decisions[s.id];
+      if (!d) return;
+      var label = '';
+      (s.choices || []).forEach(function (c) { if (c.id === d.choiceId) label = c.label; });
+      visited.push('<li><b>' + esc(s.title) + '</b><span>' + esc(label) + '</span></li>');
+    });
+    var openHtml = open.map(function (l) {
+      return '<li><b>' + esc(l.question) + '</b><span>Open since ' + esc(eraSceneTitle(l.openedIn)) + '</span></li>';
+    }).join('');
+    var doneHtml = done.map(function (l) {
+      return '<li><b>' + esc(l.question) + '</b><span>' + esc(l.outcome || 'Answered.') + '</span></li>';
+    }).join('');
+    return '<section class="era-ledger" aria-label="Era ledger">'
+      + '<p class="era-ledger__title">Era ledger <em>your thread</em></p>'
+      + '<div class="era-ledger__cols">'
+      + '<div class="era-ledger__col"><p class="era-ledger__k">Decisions in this era</p><ol class="era-ledger__list">' + (visited.join('') || '<li><span>No decision yet.</span></li>') + '</ol></div>'
+      + '<div class="era-ledger__col"><p class="era-ledger__k">Open leads</p><ul class="era-ledger__list">' + (openHtml || '<li><span>No lead is open.</span></li>') + '</ul>'
+      + '<p class="era-ledger__k">Leads answered</p><ul class="era-ledger__list era-ledger__list--done">' + (doneHtml || '<li><span>No lead answered yet.</span></li>') + '</ul></div>'
+      + '</div></section>';
+  }
+
+  function eraEndCardHtml(em, era) {
+    var t = em.t, sc = em.sc, card = sc.card || {};
+    var open = TL.openLeads(t), done = TL.resolvedLeads(t);
+    var html = '<div class="ending era-end">'
+      + '<span class="ending__stamp">' + ic('star', 'icon') + 'End of Era ' + esc(era.numeral) + '</span>'
+      + '<p class="ending__epilogue">' + esc(sc.note || '') + '</p>'
+      + '<section class="era-end__leads" aria-label="Open leads">'
+      + '<p class="era-end__k">Open leads <em>questions still pulling at your thread</em></p>'
+      + '<ul class="era-end__list">';
+    open.forEach(function (l) {
+      var carried = l.openedEra !== era.id;
+      html += '<li><b>' + esc(l.question) + '</b><span>Open since ' + esc(eraSceneTitle(l.openedIn)) + (carried ? ' · carried from an earlier era' : '') + '</span></li>';
+    });
+    if (!open.length) html += '<li><span>No lead is open.</span></li>';
+    html += '</ul>';
+    html += '<p class="era-end__k">Leads answered in Era ' + esc(era.numeral) + '</p><p class="era-end__count">' + done.filter(function (l) { return l.resolvedEra === era.id; }).length + ' answered. ' + done.length + ' in total on this thread.</p>';
+    if (card.next) {
+      html += '<p class="era-end__next">' + esc(card.next) + '</p>';
+      if (card.lead && t.leads && t.leads[card.lead]) {
+        html += '<p class="era-end__pull"><span>Open lead</span>' + esc(t.leads[card.lead].question) + '</p>';
+      }
+    }
+    html += '</section>';
+    var next = TL.nextStep ? TL.nextStep(PACK, t) : null;
+    if (!em.over) {
+      html += '<div class="ending__actions"><button type="button" class="btn btn--ink btn--sm" data-era-ack><span>Close Era ' + esc(era.numeral) + ' and read the ledger</span>' + ic('arrow') + '</button></div></div>';
+    } else if (next) {
+      html += '<div class="ending__actions"><button type="button" class="btn btn--ink btn--sm" data-era-next><span>Continue into Era ' + esc(next.numeral || '') + ': ' + esc(next.title || '') + '</span>' + ic('arrow') + '</button></div></div>';
+    } else {
+      var later = '';
+      (PACK.eras || []).forEach(function (e) { if (e.id === (era.next || '')) later = e; });
+      html += '<div class="ending__actions"><p class="era-end__soon">' + (later && later.status === 'planned' ? 'Era ' + esc(later.numeral) + ' is in preparation. These open leads wait for it.' : 'This is the end of the playable thread.') + '</p></div></div>';
+    }
+    return html;
+  }
+
+  function renderEraStory(em, entering) {
+    var sc = em.sc, t = em.t, era = TL.currentEra(PACK, t) || {};
+    el.year.textContent = sc.year || '';
+    el.place.textContent = sc.place || '';
+    el.chapter.textContent = 'Era ' + (era.numeral || '') + ' · ' + (era.title || '');
+    el.title.textContent = sc.title || '';
+    if (el.realm) el.realm.textContent = sc.realm || '';
+
+    var body = '';
+    var im = sc.plate && IMG[sc.plate];
+    if (im) {
+      body += '<figure class="plate"><div class="plate__frame">' + imgTag(sc.plate, '', '(max-width: 900px) 92vw, 560px') + '</div>'
+        + '<figcaption class="plate__cap"><span class="plate__kind">' + esc(im.kind) + '</span>'
+        + '<span class="plate__title">' + esc(im.title) + '</span>'
+        + (im.note ? '<span class="plate__note">' + esc(im.note) + '</span>' : '')
+        + '<span class="plate__credit">' + esc(im.credit) + '</span></figcaption></figure>';
+    }
+    body += '<div class="beats">' + (sc.beats || []).map(function (b, i) {
+      var txt = typeof b === 'string' ? b : (b && b.t) || '';
+      return '<p class="beat" data-beat="' + i + '"><span class="beat__ic" aria-hidden="true">' + ic((b && b.i) || 'star') + '</span><span class="beat__text">' + esc(txt) + '</span></p>';
+    }).join('') + '</div>';
+    el.body.innerHTML = body;
+    if (el.facts) el.facts.innerHTML = '';
+
+    /* Turning point and discovery markers work the same way as in Chapter I. */
+    var playable = !em.over && sc.kind !== 'chapter-end';
+    var isTurning = playable && sc.kind === 'turning';
+    if (el.turning) el.turning.hidden = !isTurning;
+    if (el.turningNote) {
+      el.turningNote.hidden = !playable;
+      el.turningNote.textContent = isTurning
+        ? 'Turning point. This moment cannot be skipped. Make a choice to continue.'
+        : 'Optional discovery. You may read it or leave it for now.';
+    }
+
+    var noteHtml = '';
+    if (sc.note) {
+      noteHtml = '<details class="note" open><summary>Documented and imagined</summary><div class="note__body"><p>' + esc(sc.note) + '</p>'
+        + ((sc.deeper && sc.deeper.length) ? '<ul class="note__deeper">' + sc.deeper.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>' : '')
+        + ((sc.sources && sc.sources.length) ? '<p class="note__src"><span>Sources</span>' + sc.sources.map(function (s) { return '<a href="' + esc(s.u) + '" target="_blank" rel="noopener">' + esc(s.t) + '</a>'; }).join('') + '</p>' : '')
+        + '</div></details>';
+    }
+    el.note.innerHTML = eraLedgerHtml(t, era) + noteHtml;
+
+    if (sc.kind === 'chapter-end') {
+      el.choices.innerHTML = eraEndCardHtml(em, era);
+    } else {
+      var list = em.over ? [] : (TL.choicesFor ? TL.choicesFor(PACK, t, sc) : (sc.choices || []));
+      var html = '<p class="choices__label">' + (isTurning ? 'What do you do?' : 'What do you do?') + '</p>';
+      list.forEach(function (c, idx) {
+        var cim = c.image && IMG[c.image] ? IMG[c.image] : null;
+        html += '<button type="button" class="choice' + (cim ? ' choice--visual' : '') + '" data-era-pos="' + idx + '">'
+          + '<span class="choice__key" aria-hidden="true">' + (idx === 0 ? 'A' : (idx === 1 ? 'B' : 'C')) + '</span>';
+        if (cim) {
+          html += '<span class="choice__media">' + imgTag(c.image, 'choice__img', '(max-width: 720px) 86vw, 150px')
+            + '<span class="choice__cap">' + esc(cim.kind) + (cim.sketch ? '' : ' · ' + esc(cim.by)) + '</span></span>';
+        } else {
+          html += '<span class="choice__glyph" aria-hidden="true">' + ic(c.icon || 'arrow') + '</span>';
+        }
+        html += '<span class="choice__body">'
+          + '<span class="choice__label">' + esc(c.label) + '</span>'
+          + '<span class="choice__hint">' + esc(c.hint || '') + '</span>'
+          + '</span>'
+          + '<span class="choice__tag">' + esc(c.tag || 'Choice') + '</span>'
+          + '<span class="choice__arrow" aria-hidden="true">' + ic('arrow') + '</span>'
+          + '</button>';
+      });
+      if (!em.over && !list.length) {
+        html += '<button type="button" class="btn btn--ink btn--sm era-ack" data-era-ack><span>Turn the page</span>' + ic('arrow') + '</button>';
+      }
+      if (!em.over && sc.kind === 'discovery' && list.length) {
+        html += '<button type="button" class="btn btn--ghost btn--sm era-skip" data-era-skip><span>Leave it for now</span></button>';
+      }
+      el.choices.innerHTML = html;
+    }
+
+    /* Keep the Chapter I meter as it is; it reflects the four chapter choices. */
+    var max = S.maxKnowledge || 0;
+    var seg = '';
+    for (var i = 0; i < max; i++) seg += '<i></i>';
+    el.meterBar.innerHTML = seg;
+    fillMeter(knowledge());
+
+    if (snd && typeof snd.setMood === 'function') snd.setMood(sc.mood || 'node');
+    setNarrationTrack({ beats: (sc.beats || []).map(function (b) { return { t: typeof b === 'string' ? b : (b && b.t) || '' }; }) });
+
+    window.clearTimeout(enterTimer);
+    if (el.story) {
+      el.story.classList.remove('is-enter');
+      if (entering && !reduceMotion.matches) {
+        var risers = [el.head].concat($$('.beat', el.body)).concat([el.note]);
+        if (sc.kind === 'chapter-end' || em.over) risers = risers.concat([$('.ending', el.choices)]);
+        else risers = risers.concat($$('.choice', el.choices));
+        risers.forEach(function (node, idx) {
+          if (!node) return;
+          node.setAttribute('data-rise', '');
+          node.style.setProperty('--i', idx);
+        });
+        void el.story.offsetWidth;
+        el.story.classList.add('is-enter');
+        enterTimer = window.setTimeout(function () {
+          el.story.classList.remove('is-enter');
+        }, 1700);
+      }
+    }
+  }
+
+  function eraStore(t) {
+    tStore(t);
+    tRemoteSave(t);
+  }
+
+  function eraChoose(pos, btn) {
+    if (busy) return;
+    var em = eraNow();
+    if (!em || em.over) return;
+    var list = TL.choicesFor(PACK, em.t, em.sc);
+    var picked = list[pos];
+    if (!picked) return;
+    var t2 = TL.choose(PACK, em.t, picked.id, Date.now());
+    if (!t2) return;
+    var rect = btn && btn.getBoundingClientRect ? btn.getBoundingClientRect() : { left: window.innerWidth / 2, top: window.innerHeight / 2, width: 0, height: 0 };
+    var nx = TL.scene(PACK, t2);
+    var era = TL.currentEra(PACK, t2) || {};
+    stopNarration();
+    sound('choice');
+    $$('.choice', el.choices).forEach(function (b) {
+      if (b === btn) b.classList.add('is-chosen'); else b.classList.add('is-dimmed');
+      b.disabled = true;
+    });
+    runTransition({
+      eyebrow: 'The thread shifts',
+      year: nx && nx.yearShort ? nx.yearShort : (era.span || ''),
+      caption: picked.outcome || picked.label,
+      ox: rect.left + rect.width / 2, oy: rect.top + rect.height / 2,
+      swap: function () {
+        eraStore(t2);
+        state.choices = normalizeChoices(TL.legacyIds(PACK, t2));
+        renderAll(true);
+      },
+      done: afterSwap
+    });
+  }
+
+  function eraSkip() {
+    if (busy) return;
+    var em = eraNow();
+    if (!em || em.over) return;
+    var t2 = TL.skip(PACK, em.t, Date.now());
+    if (!t2) return;
+    stopNarration();
+    sound('back');
+    var nx = TL.scene(PACK, t2);
+    var era = TL.currentEra(PACK, t2) || {};
+    runTransition({
+      eyebrow: 'The thread moves on',
+      year: nx && nx.yearShort ? nx.yearShort : (era.span || ''),
+      caption: 'You leave this for now. It stays in the record.',
+      ox: window.innerWidth / 2, oy: window.innerHeight * 0.55,
+      swap: function () {
+        eraStore(t2);
+        state.choices = normalizeChoices(TL.legacyIds(PACK, t2));
+        renderAll(true);
+      },
+      done: afterSwap
+    });
+  }
+
+  function eraAck() {
+    if (busy) return;
+    var em = eraNow();
+    if (!em || em.over) return;
+    if (em.sc.kind !== 'chapter-end') return;
+    var t2 = TL.acknowledge(PACK, em.t, Date.now());
+    if (!t2) return;
+    stopNarration();
+    sound('chime');
+    eraStore(t2);
+    state.choices = normalizeChoices(TL.legacyIds(PACK, t2));
+    renderAll(true);
+    afterSwap();
+  }
+
   function renderStory(entering) {
+    var emNow = eraNow();
+    if (emNow) { renderEraStory(emNow, entering); return; }
     var cur = currentNode();
     var d = cur.data;
 
@@ -1791,12 +2066,19 @@
           + '</li>';
       }).join('');
     }
-    var next = cur && cur.status === 'ended' ? TL.nextEra(PACK, cur) : null;
-    if (el.threadContinue) el.threadContinue.hidden = !next;
+    var next = cur && cur.status === 'ended' ? TL.nextStep(PACK, cur) : null;
+    if (el.threadContinue) {
+      el.threadContinue.hidden = !next;
+      if (next) el.threadContinue.textContent = next.id === cur.eraId ? 'Continue into Era ' + next.numeral + ': ' + next.title : 'Continue into the next era';
+    }
     if (el.threadsNote) {
       var msg = '';
+      var later = null;
+      if (cur && cur.status === 'ended' && !next) {
+        (PACK.eras || []).forEach(function (e) { if (e.id === ((TL.currentEra(PACK, cur) || {}).next || '')) later = e; });
+      }
       if (tNotice) msg = tNotice;
-      else if (cur && cur.status === 'ended' && !next) msg = 'The next era is in preparation. This thread is saved, and its ending is the bridge into it.';
+      else if (cur && cur.status === 'ended' && !next) msg = (later && later.status === 'planned') ? 'Era ' + later.numeral + ': ' + later.title + ' is in preparation. This thread is saved, and its open leads wait for it.' : 'This thread is complete and saved.';
       else if (docs.length) msg = window.WHATIF_SIGNED_IN ? 'Saved in this browser and to your account.' : 'Saved in this browser only.';
       el.threadsNote.textContent = msg;
     }
@@ -1821,6 +2103,15 @@
     el.choices.addEventListener('click', function (e) {
       var target = e.target;
       if (!target || !target.closest) return;
+
+      var eraBtn = target.closest('[data-era-pos]');
+      if (eraBtn && el.choices.contains(eraBtn)) {
+        eraChoose(parseInt(eraBtn.getAttribute('data-era-pos'), 10), eraBtn);
+        return;
+      }
+      if (target.closest('[data-era-skip]') && el.choices.contains(target.closest('[data-era-skip]'))) { eraSkip(); return; }
+      if (target.closest('[data-era-ack]') && el.choices.contains(target.closest('[data-era-ack]'))) { eraAck(); return; }
+      if (target.closest('[data-era-next]') && el.choices.contains(target.closest('[data-era-next]'))) { threadContinue(); return; }
 
       var choice = target.closest('.choice');
       if (choice && el.choices.contains(choice)) {
