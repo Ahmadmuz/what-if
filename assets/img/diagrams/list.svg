@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-labelledby="lsT lsD">
+  <title id="lsT">The list of names</title>
+  <desc id="lsD">Diagram of a school door with a long list of names pinned beside it, a pen on a cord, and a row of examination desks in front.</desc>
+  <rect width="960" height="600" fill="#f2ead9"/>
+  <g fill="none" stroke="#1f1a15" stroke-width="2">
+    <rect x="40" y="70" width="880" height="460"/>
+    <path d="M120 470V200h150v270M195 200v270"/>
+    <path d="M310 130h230v330H310z"/>
+    <path d="M310 170h230M310 420h230" stroke-width="1.4"/>
+    <path d="M340 210h170M340 245h170M340 280h170M340 315h170M340 350h170M340 385h110" stroke-width="1.2"/>
+    <path d="M560 150l30 20-12 30" stroke="#8e2f1d" stroke-width="1.8"/>
+    <path d="M650 470V300M720 470V300M790 470V300M860 470V300"/>
+    <path d="M640 300h230M700 330h60M770 330h60M840 330h30"/>
+  </g>
+  <g font-family="Georgia, 'Times New Roman', serif" fill="#1f1a15">
+    <text x="80" y="44" font-size="24" font-style="italic">The list of names</text>
+    <text x="195" y="150" font-size="13" text-anchor="middle" fill="#5b5247">the school door</text>
+    <text x="425" y="112" font-size="13" text-anchor="middle" fill="#5b5247">who may enter?</text>
+    <text x="760" y="270" font-size="13" text-anchor="middle" fill="#5b5247">the public examination</text>
+    <text x="660" y="510" font-size="13" fill="#5b5247">one list, every family watching the pen</text>
+    <text x="60" y="566" font-size="12" fill="#5b5247" letter-spacing="1">WHAT IF? DIAGRAM · FICTION</text>
+  </g>
+</svg>

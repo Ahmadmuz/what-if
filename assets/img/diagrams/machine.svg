@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-labelledby="mcT mcD">
+  <title id="mcT">The thinking machine</title>
+  <desc id="mcD">Diagram of a computer cabinet with two tape reels and a screen, beside a cabinet of paper record cards and a keyboard.</desc>
+  <rect width="960" height="600" fill="#f2ead9"/>
+  <g fill="none" stroke="#1f1a15" stroke-width="2">
+    <rect x="40" y="70" width="880" height="460"/>
+    <rect x="110" y="160" width="260" height="310"/>
+    <circle cx="180" cy="230" r="38"/><circle cx="300" cy="230" r="38"/>
+    <path d="M180 230h120M180 268l40 40M300 268l-40 40" stroke-width="1.4"/>
+    <rect x="150" y="350" width="180" height="90"/>
+    <path d="M150 380h180M150 410h180" stroke-width="1"/>
+    <rect x="470" y="160" width="190" height="310"/>
+    <path d="M490 195h150M490 230h150M490 265h150M490 300h150M490 335h150M490 370h150M490 405h150" stroke-width="1.2"/>
+    <rect x="730" y="330" width="140" height="90"/>
+    <path d="M745 355h110M745 375h110M745 395h70" stroke-width="1.2"/>
+    <path d="M800 420v30M740 450h120" stroke-width="1.4"/>
+  </g>
+  <g fill="none" stroke="#8e2f1d" stroke-width="2.2">
+    <path d="M760 240h80v60h-80z"/>
+    <path d="M770 262h60M770 278h40"/>
+    <path d="M380 300h90M470 300l-14-9M470 300l-14 9"/>
+  </g>
+  <g font-family="Georgia, 'Times New Roman', serif" fill="#1f1a15">
+    <text x="80" y="44" font-size="24" font-style="italic">The thinking machine</text>
+    <text x="240" y="145" font-size="13" text-anchor="middle" fill="#5b5247">tape, wire and a screen</text>
+    <text x="565" y="145" font-size="13" text-anchor="middle" fill="#5b5247">the paper record, copied</text>
+    <text x="800" y="220" font-size="13" text-anchor="middle" fill="#5b5247">who may read it?</text>
+    <text x="60" y="566" font-size="12" fill="#5b5247" letter-spacing="1">WHAT IF? DIAGRAM · FICTION</text>
+  </g>
+</svg>

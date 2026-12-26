@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-labelledby="tgT tgD">
+  <title id="tgT">The wire to the harbour</title>
+  <desc id="tgD">Diagram of a telegraph line on poles from the harbour office to the school, with a sending key and a paper tape of dots and dashes.</desc>
+  <rect width="960" height="600" fill="#f2ead9"/>
+  <g fill="none" stroke="#1f1a15" stroke-width="2">
+    <rect x="40" y="70" width="880" height="460"/>
+    <path d="M90 470V180M90 200h120M90 240h120"/>
+    <path d="M330 470V160M330 180h120M330 220h120"/>
+    <path d="M580 470V180M580 200h120M580 240h120"/>
+    <path d="M150 190q90 40 180-16M450 170q70 36 130 14"/>
+    <path d="M700 190q70 30 150 4"/>
+    <path d="M820 470V300h70v170"/>
+    <path d="M120 470h760" stroke-width="1.4"/>
+  </g>
+  <g fill="none" stroke="#8e2f1d" stroke-width="2.2">
+    <path d="M840 340h30M846 360h18M840 380h30M852 400h6"/>
+    <path d="M380 400h200M380 400l16-10M380 400l16 10"/>
+    <path d="M470 400v-40l16-8 16 8v40"/>
+  </g>
+  <g font-family="Georgia, 'Times New Roman', serif" fill="#1f1a15">
+    <text x="80" y="44" font-size="24" font-style="italic">The wire to the harbour</text>
+    <text x="150" y="130" font-size="14" text-anchor="middle" fill="#5b5247">harbour office</text>
+    <text x="580" y="130" font-size="14" text-anchor="middle" fill="#5b5247">the school</text>
+    <text x="855" y="280" font-size="13" text-anchor="middle" fill="#5b5247">the desk</text>
+    <text x="620" y="450" font-size="13" fill="#5b5247">a message in a minute</text>
+    <text x="140" y="510" font-size="13" fill="#5b5247">a key, a wire, and a code of short and long marks</text>
+    <text x="60" y="566" font-size="12" fill="#5b5247" letter-spacing="1">WHAT IF? DIAGRAM · FICTION</text>
+  </g>
+</svg>
