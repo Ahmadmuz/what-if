@@ -323,3 +323,59 @@ Each entry: what it supports in this document.
 8. **The scope of the "reach" zones and sea lanes** — fictional overlay. The sea lanes follow plausible ancient routes (grain fleet Alexandria–Rome via the Levant, Cyprus, Myra, Rhodes, south of Crete and Sicily; Aegean; Constantinople; Levant; Venice; Nile–Red Sea), but the specific waypoint lists are a modern reconstruction and should stay labelled as "schematic lanes" in the map note.
 9. **Rashidun period start** — the treaty is dated November 641 and the city opened in 642; the period strip's 641 start follows the treaty, which is conventional and acceptable, but the caption/note should keep both dates clear (it does).
 10. **Byzantine recapture of Alexandria (645–646)** — attested mainly in later Arabic sources; some scholars question the tradition (Oxford, "The Last Years of Cyrus"). The current note ("briefly retook the city in 645; Arabs held it for good from 646") is the standard textbook account and may stay; optionally add "the story is told by later writers".
+
+---
+
+## 8. Phase 5 review (26 December 2026)
+
+Scope: re-check the text after the Phase 4 corrections, and check the new Phase 5 text: a "Documented / Imagined here" note per scene and per ending, one "because of your earlier choice" line in scenes 2 to 4, two new endings, and the extra source links.
+
+### 8.1 Phase 4 corrections still in place
+
+Spot-checked in `data/scenarios.php` and `credits.php`: F1 (Serapeum on the hill of Rhakotis), F2 (ending name Mouseion), F3 and F8 (Piri Reis, work 1521–26, copy 17th century, fol. 302a, Walters W.658), F4 and F9 (Armada, 16th century, oil on poplar panel), F5 (period strip has 905–935 and Modern Egypt), F6 and F7 (sea lanes clear of Crete and southern Italy; Venice lane through the Strait of Otranto), S1–S18 (Caesar fire wording, 270s Aurelian damage, Epiphanius, Amr d. 664, Cyrus Melkite patriarch, Euclid 1482, Ratdolt left for Augsburg 1486, Pneumatica 1575 Latin and 1589 Italian, Qaitbay fort begun 1477, population and book counts marked as estimates, realm label positions). All present.
+
+### 8.2 Independent check of the facts that carry the new ending text
+
+| Claim used in Phase 5 text | Result | Source checked this pass |
+| --- | --- | --- |
+| First printed edition of Euclid, Venice, Erhard Ratdolt, 25 May 1482 | Confirmed | Library of Congress, item 2021667076 and 73213223; Royal Irish Academy blog; Keio University incunabula 025 |
+| Ratdolt left Venice for Augsburg in 1486 | Confirmed | Royal Irish Academy; Springer chapter on Ratdolt (returned to Augsburg in 1486) |
+| Hero's Pneumatica: first Latin edition by Commandino, 1575 (Urbino); Italian translation by Aleotti, 1589 (Ferrara) | Confirmed | CIUHCT AQUA project page; Library of Congress items 13024091 and 2016658744 |
+| Hypatia killed in March 415; mob led by a reader named Peter; Caesareum; Cinaron; Socrates does not blame Cyril directly | Confirmed | Socrates Scholasticus, Ecclesiastical History 7.15 (Encyclopaedia Romana text; Fordham Medieval Sourcebook) |
+
+One old English introduction (Project Gutenberg) misprints the Aleotti Italian edition as "Bologna, 1547". The library catalogue record (Ferrara, 1589) and the CIUHCT page agree with the text used here. The uncertain 1589 *Automata* attribution from Phase 4 is still kept out of the site text.
+
+Link check from the build sandbox: several source sites (Britannica, UCL, Iranica, Met, Library of Congress) answer bots with 403 or 429, and two (Encyclopaedia Romana, Claremont) refused the sandbox connection. Perseus, Cambridge, Treccani, the Swiss National Museum, catholiclibrary.org and the static Perseus PDF answered 200. A block from a sandbox is not evidence of a dead link; the URLs are unchanged from Phase 4 and were read there.
+
+### 8.3 New text: what is documented and what is imagined
+
+Every scene and ending now shows two short notes under the story text (`reality.documented` and `reality.imagined`). Their documented halves use only claims already verified above:
+
+- **48 BC** — independent Ptolemaic kingdom; Cleopatra VII and Ptolemy XIII in civil war; Caesar backed Cleopatra and was besieged in the palace quarter; Caesar wrote that he burned ships and dockyards; the scope of the fire for the Library is disputed (§1.3).
+- **415 AD** — Hypatia mathematician, astronomer and teacher; killed by a mob led by Peter the Reader in March 415; feud between Cyril and Orestes; Cyril's responsibility debated; royal quarter largely waste land by then (§1.5, §1.4, S3).
+- **642 AD** — treaty November 641; Amr enters September 642; the Umar story is 12th–13th century; no conquest source mentions it (§1.6, §1.7).
+- **1486** — Venice leading printing city; Ratdolt printed Euclid in 1482 and left for Augsburg; Hero not printed until 1575 and 1589; Mamluks; Qaitbay fort begun 1477 (§3.3, §8.2).
+- **Endings** — the Library's own collection is not preserved; no single fire destroyed it; its works survive through later copies; Hero printed in 1575; printing in Europe from about 1450 (§1.3, §1.8, §3.3).
+
+The imagined halves say plainly that the wind and the hour (48 BC), Hypatia teaching under a working Library colonnade (415 AD), the messenger's question and offered bargain (642 AD), Hero's manuscript reaching a Venetian press in 1486, and everything in the endings after "the Library never closed" are fiction.
+
+The only disputed claim in the main reading flow is the 48 BC fire's reach; the scene notes and "Go deeper" both mark it as disputed. The Serapeum "daughter library" remains disputed and never appears as fact in the chapter text.
+
+### 8.4 New endings and choice reactions: fiction, clearly labelled
+
+- **Ending II, The Fortress of the Scrolls** (hidden in 415, hidden in 642, kept in 1486, score at least 0): fiction. Its documented half repeats §1.8. Its bar figures and consequences are invented and labelled as fiction by the comparison note.
+- **Ending III, The Quiet Workshop** (kept the 1486 invention, score at least 2): fiction. Its documented half uses Euclid 1482, Ratdolt's departure in 1486, and Hero's print dates. "For a century the port held an advantage" and the slow leak are fiction.
+- **"Because ..." lines** in scenes 2, 3 and 4 are fiction by construction ("In your thread · since ... · fiction"). They never alter a documented date or name.
+- Ending numbering changed to five endings: I open library, II hidden hoard, III kept flame, IV slow flame, V locked door. This is presentation order only.
+
+### 8.5 Sources added to the chapter's "Sources" lists (all already in §6)
+
+Bagnall, "Alexandria: Library of Dreams" (PDF); Perseus, Diodorus Siculus 17.52; Socrates Scholasticus, Ecclesiastical History 7.15 (catholiclibrary.org); Britannica, Hypatia; Cambridge University Press excerpt, *Egypt in the Byzantine World*; Claremont Coptic Encyclopedia, "Arab Conquest of Egypt"; A. J. Butler, *The Arab Conquest of Egypt* (1902).
+
+### 8.6 Still uncertain, still marked
+
+- Location of the Library building: unknown. The page says so.
+- Reach zones and sea lanes: fictional overlay / schematic lanes. The page says so.
+- No political borders are drawn; realm labels remain text-level simplifications checked in §4.
+- Population and book numbers stay marked as estimates with their sources.
+- The 645–646 Byzantine recapture stays as the standard account, as in Phase 4.

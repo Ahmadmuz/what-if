@@ -80,6 +80,7 @@
     zoomOut: $('#zoomOut'),
     zoomReset: $('#zoomReset'),
     realmStrip: $('#realmStrip'),
+    realmScale: $('#realmScale'),
     realmInfo: $('#realmInfo'),
     treeSvg: $('#treeSvg'),
     treePanel: $('#treePanel'),
@@ -103,6 +104,7 @@
   };
 
   var mapHintDefault = el.mapHint ? el.mapHint.textContent : '';
+  var narrNoteDefault = el.narrNote ? el.narrNote.textContent : '';
 
   /* ---------------------------------------------------------------------
      State
@@ -271,10 +273,11 @@
     if (!ids) ids = state.choices.map(function (c) { return c.id; });
     var i, e;
 
-    /* 1. Conditional endings (requires / excludes), in data order. */
+    /* 1. Conditional endings (requires / excludes, and min when both are given), in data order. */
     for (i = 0; i < list.length; i++) {
       e = list[i];
       if (!e.requires && !e.excludes) continue;
+      if (typeof e.min === 'number' && k < e.min) continue;
       if (endingMatches(e, ids)) return e;
     }
     /* 2. Knowledge thresholds, in data order. */
@@ -332,9 +335,11 @@
   function fillVoices(list) {
     if (!el.narrVoice || !narrator) return;
     if (!list || !list.length) {
-      el.narrVoice.innerHTML = '<option value="">No voices found</option>';
+      el.narrVoice.innerHTML = '<option value="">No voices installed</option>';
+      if (el.narrNote) el.narrNote.textContent = 'This device reports no installed speech voices, so the reading voice cannot play here. The story and the captions below work as normal.';
       return;
     }
+    if (el.narrNote) el.narrNote.textContent = narrNoteDefault;
     el.narrVoice.innerHTML = list.map(function (v) {
       return '<option value="' + esc(narrator.voiceKey(v)) + '">' + esc(v.name) + ' · ' + esc(v.lang) + '</option>';
     }).join('');
@@ -429,6 +434,29 @@
       + (p.cap ? '<span class="plate__note">' + esc(p.cap) + '</span>' : '')
       + (p.credit ? '<span class="plate__credit">' + esc(p.credit) + '</span>' : '')
       + '</figcaption></figure>';
+  }
+
+  /* One line of fiction that reacts to the latest earlier choice it knows. */
+  function renderBecause(d) {
+    if (!d.because) return '';
+    for (var i = state.choices.length - 1; i >= 0; i--) {
+      var b = d.because[state.choices[i].id];
+      if (b) {
+        return '<p class="because"><span class="because__k">In your thread' + (b.from ? ' · since ' + esc(b.from) : '') + ' · fiction</span><span class="because__t">' + esc(b.t) + '</span></p>';
+      }
+    }
+    return '';
+  }
+
+  /* Keep sourced history and invented staging visibly apart. */
+  function renderReality(d) {
+    if (!d.reality || (!d.reality.documented && !d.reality.imagined)) return '';
+    return '<section class="reality" aria-label="Documented history and imagination">'
+      + '<p class="reality__title">What is documented, <em>what is imagined here</em></p>'
+      + '<div class="reality__cols">'
+      + '<div class="reality__col"><span class="reality__k">Documented</span><p>' + esc(d.reality.documented || '') + '</p></div>'
+      + '<div class="reality__col reality__col--im"><span class="reality__k">Imagined in this scene</span><p>' + esc(d.reality.imagined || '') + '</p></div>'
+      + '</div></section>';
   }
 
   function renderBeats(d) {
@@ -557,7 +585,7 @@
     el.title.textContent = d.title;
     if (el.realm) el.realm.textContent = d.realm || '';
 
-    el.body.innerHTML = renderBeats(d);
+    el.body.innerHTML = renderBecause(d) + renderBeats(d) + renderReality(d);
     if (el.facts) el.facts.innerHTML = renderFacts(d);
     el.note.innerHTML = renderNote(d);
 
@@ -672,7 +700,8 @@
       year: cur.data.year,
       knowledge: knowledge(),
       routes: reached,
-      ripple: ripple
+      ripple: ripple,
+      focus: cur.data.mapFocus || null
     };
   }
 
@@ -956,8 +985,25 @@
   /* ---------------------------------------------------------------------
      Who held Alexandria strip
      --------------------------------------------------------------------- */
+  /* Proportional bar above the period cards: duration is shown to scale. */
+  function markScale() {
+    if (!el.realmScale) return;
+    var cur = currentNode();
+    var y = cur.data.yearNum;
+    var selected = null;
+    if (el.realmStrip) {
+      $$('.period.is-selected', el.realmStrip).forEach(function (b) { selected = b.getAttribute('data-start'); });
+    }
+    $$('.realm-scale__seg', el.realmScale).forEach(function (seg) {
+      var s = parseInt(seg.getAttribute('data-start'), 10);
+      var e = parseInt(seg.getAttribute('data-end'), 10);
+      seg.classList.toggle('is-current', typeof y === 'number' && y >= s && y < e);
+      seg.classList.toggle('is-selected', selected !== null && String(s) === selected);
+    });
+  }
+
   function renderRealmStrip() {
-    if (!el.realmStrip) return;
+    if (!el.realmStrip) { markScale(); return; }
     var cur = currentNode();
     var y = cur.data.yearNum;
     var currentBtn = null;
@@ -985,6 +1031,7 @@
       var target = currentBtn.offsetLeft - (el.realmStrip.clientWidth - currentBtn.offsetWidth) / 2;
       el.realmStrip.scrollLeft = Math.max(0, target);
     }
+    markScale();
   }
 
   /* ---------------------------------------------------------------------
@@ -1424,8 +1471,9 @@
         if (!btn) return;
         var was = btn.classList.contains('is-selected');
         $$('.period', el.realmStrip).forEach(function (b) { b.classList.remove('is-selected'); });
-        if (was) return;
+        if (was) { markScale(); return; }
         btn.classList.add('is-selected');
+        markScale();
         sound('tick');
         if (el.realmInfo) {
           var years = $('.period__years', btn);
@@ -1492,7 +1540,7 @@
 
   /* Small read-only hook for QA and future chapters (not required by the UI). */
   window.WhatifGame = {
-    version: 2,
+    version: 3,
     /** Pure evaluation of a list of choice ids; does not touch state or storage. */
     preview: function (ids) {
       var choices = normalizeChoices(ids || []);
