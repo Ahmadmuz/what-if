@@ -18,6 +18,13 @@
  *                  at the ending; the engine falls back to 'outcome'.
  *   endings[]      id, min, year..., kicker, epilogue, beats, plate, compare,
  *                  consequences. 'kicker' is a short label above the title.
+ *   reality[]      (Phase 5) per node and per ending: 'documented' = sourced
+ *                  history, 'imagined' = what this scene invents. Shown under
+ *                  the beats so history and fiction stay separate.
+ *   because{}      (Phase 5) per node: earlierChoiceId => ['from','t']. One
+ *                  line of fiction shown when that earlier choice was made.
+ *   mapFocus{}     (Phase 5) per node and ending: ['lat','lon','k'] camera
+ *                  target for the map when the scene opens.
  *   routes{}       real sea/land lanes as [lat, lon] waypoints (schematic
  *                  reconstructions of historical sailing routes; see README).
  *                  Which lanes light up depends on your choices — that overlay
@@ -216,11 +223,18 @@ return [
                     ['t' => 'Britannica — The fate of the Library of Alexandria', 'u' => 'https://www.britannica.com/topic/Library-of-Alexandria/The-fate-of-the-Library-of-Alexandria'],
                     ['t' => 'Encyclopaedia Romana — Library of Alexandria', 'u' => 'https://penelope.uchicago.edu/encyclopaedia_romana/greece/paganism/library.html'],
                     ['t' => 'Berti & Costa — The Library of Alexandria (PDF)', 'u' => 'https://static.perseus.tufts.edu/publications/Berti-Costa_Alexandria_Kentucky.pdf'],
+                    ['t' => 'Bagnall — Alexandria: Library of Dreams (PDF)', 'u' => 'https://archive.nyu.edu/bitstream/2451/28263/2/D172-Alexandria%20Library%20of%20Dreams.pdf'],
+                    ['t' => 'Perseus — Diodorus Siculus 17.52', 'u' => 'https://www.perseus.tufts.edu/hopper/text?doc=Diod.+17.52'],
                 ],
                 'mapRealm'  => [
                     ['t' => 'Ptolemaic Kingdom', 'lat' => 27.6, 'lon' => 30.6, 'size' => 'lg'],
                     ['t' => 'Roman Republic',    'lat' => 42.7, 'lon' => 12.6, 'size' => 'sm'],
                     ['t' => 'Roman Syria',       'lat' => 34.0, 'lon' => 37.3, 'size' => 'sm'],
+                ],
+                'mapFocus'  => ['lat' => 31.2, 'lon' => 29.92, 'k' => 1.8],
+                'reality'   => [
+                    'documented' => 'In 48 BC Egypt was an independent Ptolemaic kingdom, caught in a civil war between Cleopatra VII and her brother Ptolemy XIII. Caesar backed Cleopatra and was besieged in the palace quarter. He wrote that he burned the ships and dockyards. No ancient source describes this scene, and no single fire is known to have destroyed the Library.',
+                    'imagined'   => 'The wind, the hour you have, the ship at the quay and both decisions are fiction. The fire of 48 BC is real; how much of the Library it reached is disputed.',
                 ],
                 'caption'   => 'The thread bends toward the waterfront',
                 'choices'   => [
@@ -291,10 +305,21 @@ return [
                     ['t' => 'Encyclopaedia Romana — Hypatia of Alexandria', 'u' => 'https://penelope.uchicago.edu/encyclopaedia_romana/greece/paganism/hypatia.html'],
                     ['t' => 'Britannica — Saint Theophilus of Alexandria', 'u' => 'https://www.britannica.com/biography/Saint-Theophilus-of-Alexandria'],
                     ['t' => 'UCL Digital Egypt — Roman and Byzantine Egypt', 'u' => 'https://www.ucl.ac.uk/museums-static/digitalegypt/roman/background.html'],
+                    ['t' => 'Socrates Scholasticus — Ecclesiastical History 7.15', 'u' => 'https://catholiclibrary.org/library/view?docId=/Fathers-EN/SocratesScholasticus.EcclesiasticalHistory.en.html'],
+                    ['t' => 'Britannica — Hypatia', 'u' => 'https://www.britannica.com/biography/Hypatia'],
                 ],
                 'mapRealm'  => [
                     ['t' => 'Eastern Roman Empire', 'lat' => 39.2, 'lon' => 31.2, 'size' => 'lg'],
                     ['t' => 'Western Roman Empire', 'lat' => 44.6, 'lon' => 8.6, 'size' => 'sm'],
+                ],
+                'mapFocus'  => ['lat' => 31.2, 'lon' => 29.92, 'k' => 1.8],
+                'because'   => [
+                    'open' => ['from' => '48 BC', 't' => 'Because you opened the gates in 48 BC, copies left Alexandria by ship. In this thread, some of those copies have come back to the colonnade.'],
+                    'seal' => ['from' => '48 BC', 't' => 'Because you sealed the doors in 48 BC, the fire took the outer wing. In this thread, the students here work from a thinner shelf.'],
+                ],
+                'reality'   => [
+                    'documented' => 'Hypatia was a mathematician, astronomer and teacher in Alexandria. In March 415 a Christian mob led by a reader named Peter killed her, during a feud between Bishop Cyril and the prefect Orestes. Historians still debate Cyril’s responsibility. By then the royal quarter where the Library had stood was largely waste land.',
+                    'imagined'   => 'Hypatia teaching beneath a working Library colonnade, the crowd at the harbour gate and both decisions are fiction.',
                 ],
                 'caption'   => 'The thread bends around a life',
                 'choices'   => [
@@ -367,10 +392,22 @@ return [
                     ['t' => 'Britannica — al-Fustat', 'u' => 'https://www.britannica.com/place/al-Fustat-historical-city-Egypt'],
                     ['t' => 'Encyclopaedia Iranica — Egypt iv. Persian rule', 'u' => 'https://iranicaonline.org/articles/egypt-iv'],
                     ['t' => 'The New York Review — The Vanished Library', 'u' => 'https://www.nybooks.com/articles/1990/09/27/the-vanished-library-2/'],
+                    ['t' => 'Cambridge — Egypt in the Byzantine World (excerpt, PDF)', 'u' => 'https://assets.cambridge.org/97805211/45879/excerpt/9780521145879_excerpt.pdf'],
+                    ['t' => 'Claremont Coptic Encyclopedia — Arab Conquest of Egypt', 'u' => 'https://ccdl.claremont.edu/digital/collection/cce/id/183'],
+                    ['t' => 'A. J. Butler — The Arab Conquest of Egypt (1902)', 'u' => 'https://ndl.ethernet.edu.et/server/api/core/bitstreams/4a2994fa-e2a2-452d-91c2-a750972a5f70/content'],
                 ],
                 'mapRealm'  => [
                     ['t' => 'Rashidun Caliphate',   'lat' => 29.2, 'lon' => 34.2, 'size' => 'lg'],
                     ['t' => 'Eastern Roman Empire', 'lat' => 39.4, 'lon' => 30.6, 'size' => 'sm'],
+                ],
+                'mapFocus'  => ['lat' => 31.0, 'lon' => 32.0, 'k' => 1.9],
+                'because'   => [
+                    'guard'   => ['from' => '415 AD', 't' => 'Because the students guarded Hypatia in 415, her school survived in this thread. Some of its books are among the Greek volumes Amr’s officers are asking about.'],
+                    'harbour' => ['from' => '415 AD', 't' => 'Because Hypatia taught in hiding near the harbour in 415, her students now carry her books to the walls to bargain with.'],
+                ],
+                'reality'   => [
+                    'documented' => 'Alexandria passed to the Rashidun Caliphate by treaty in November 641, and Amr ibn al-As entered the city in September 642. The story that Caliph Umar ordered the Library burned first appears in writers of the 12th and 13th centuries, about 560 years later. No source from the conquest mentions it.',
+                    'imagined'   => 'The messenger’s question, the offered bargain and both decisions are fiction. A treaty, a handover and an army curious about Greek books are documented.',
                 ],
                 'caption'   => 'The thread crosses a border',
                 'choices'   => [
@@ -453,6 +490,15 @@ return [
                     ['t' => 'Ottoman Empire',     'lat' => 39.4, 'lon' => 31.8, 'size' => 'lg'],
                     ['t' => 'Republic of Venice', 'lat' => 45.0, 'lon' => 11.7, 'size' => 'sm'],
                 ],
+                'mapFocus'  => ['lat' => 37.6, 'lon' => 23.5, 'k' => 1.3],
+                'because'   => [
+                    'trade' => ['from' => '642 AD', 't' => 'Because copies went east and west under the treaty of 642, Hero’s manuscript travelled the same road to Italy. A Venetian printer now has it.'],
+                    'hide'  => ['from' => '642 AD', 't' => 'Because the archive went underground in 642 and was opened again centuries later, a Venetian scholar has now carried one manuscript north.'],
+                ],
+                'reality'   => [
+                    'documented' => 'In 1486 Venice was Europe’s leading printing city, and Erhard Ratdolt had printed the first edition of Euclid there in 1482 before leaving for Augsburg. Hero of Alexandria’s Pneumatica was not printed until a Latin edition at Urbino in 1575, with an Italian edition at Ferrara in 1589. The Mamluks ruled Egypt, and Sultan Qaitbay began his fort on the Pharos site in 1477.',
+                    'imagined'   => 'A manuscript of Hero reaching a Venetian press in 1486, and both decisions, are alternate history. Printing, Venice and Hero’s manuscripts are documented.',
+                ],
                 'caption'   => 'The thread reaches every hand',
                 'choices'   => [
                     [
@@ -488,6 +534,7 @@ return [
             [
                 'id'        => 'city-of-mind',
                 'min'       => 5,
+                'requires'  => ['open', 'spread'],
                 'kicker'    => 'Ending I · The open library',
                 'epilogue'  => 'You chose to share, at every turn. In this imagined thread, the books stayed on the shelf.',
                 'year'      => 'Today',
@@ -496,6 +543,7 @@ return [
                 'place'     => 'Alexandria',
                 'realm'     => 'Egypt',
                 'mood'      => 'ending',
+                'mapFocus'  => ['lat' => 35.0, 'lon' => 24.0, 'k' => 1],
                 'title'     => 'The City of the Mind',
                 'plate'     => [
                     'src'   => 'assets/img/history/oxyrhynchus-papyrus.jpg',
@@ -512,6 +560,10 @@ return [
                     ['i' => 'star',  't' => 'Scholars still call the first reading room by its old name: the Mouseion.'],
                 ],
                 'note'      => 'In this fictional thread, the archive stayed open because people chose to share it. In our history, no single fire destroyed the Library. It faded over centuries as its funding and scholars left.',
+                'reality'   => [
+                    'documented' => 'The ancient Library’s own collection is not preserved. Its works survive only through later copies, and no single fire destroyed it. Printing reached Europe around 1450 and Hero’s Pneumatica was first printed in 1575.',
+                    'imagined'   => 'Everything from “The Library never closed” onward is fiction: the continuous Library, the early printing of Hero, and the school named after Hypatia.',
+                ],
                 'compare'   => [
                     'real'  => 'The ancient Library’s own collection is not preserved. Its works survive only through later copies made by others.',
                     'yours' => 'The Library stayed open. Its ideas reached the press, the shipyard and the school.',
@@ -535,9 +587,119 @@ return [
                 ],
             ],
             [
+                'id'        => 'fortress-of-scrolls',
+                'min'       => 0,
+                'requires'  => ['harbour', 'hide', 'keep'],
+                'kicker'    => 'Ending II · The hidden hoard',
+                'epilogue'  => 'You saved the scrolls three times and showed them to no one. A hoard is not yet a library.',
+                'year'      => 'Today',
+                'yearShort' => 'Today',
+                'yearNum'   => 2026,
+                'place'     => 'Alexandria',
+                'realm'     => 'Egypt',
+                'mood'      => 'ending',
+                'mapFocus'  => ['lat' => 35.0, 'lon' => 24.0, 'k' => 1],
+                'title'     => 'The Fortress of the Scrolls',
+                'plate'     => [
+                    'src'   => 'assets/img/history/oxyrhynchus-papyrus.jpg',
+                    'alt'   => 'Scattered fragments of an ancient papyrus manuscript, covered in Greek writing, laid on a white background beside a ruler.',
+                    'kind'  => 'What survives · 1st–2nd century AD',
+                    'title' => 'Greek Psalms on papyrus, Oxyrhynchus (P.Oxy. LXXVII 5101)',
+                    'cap'   => 'In our history, what survives of ancient books is often torn papyrus like this, dug from a rubbish mound. In your thread, the scrolls survive behind a hidden door — and almost nobody has read them.',
+                    'credit'=> 'Egypt Exploration Society; Sackler Library, Oxford · Public domain',
+                ],
+                'beats'     => [
+                    ['i' => 'arch',  't' => 'The scrolls survived in the cisterns, then in a vault under the walls.'],
+                    ['i' => 'lock',  't' => 'No ship carried them and no printer copied them. A few keepers read them by lamplight.'],
+                    ['i' => 'crowd', 't' => 'Outside, the world moved on. New engines were built from other books, or from none at all.'],
+                    ['i' => 'key',   't' => 'The vault is still there. One day someone will open it, and then we will learn what it was worth.'],
+                ],
+                'note'      => 'This ending follows your thread alone: scrolls kept by hiding them, and never shared. A library that no one can read cannot shape the world.',
+                'reality'   => [
+                    'documented' => 'In our history no single fire destroyed the Library, and its collection is not preserved. Its works survive through later copies, made by people who taught and shared them.',
+                    'imagined'   => 'The hidden vault, its keepers and their survival through three sieges are fiction.',
+                ],
+                'compare'   => [
+                    'real'  => 'The Library’s learning survived only where people copied, taught and shared it.',
+                    'yours' => 'The scrolls are safe, but almost no one has read them.',
+                    'bars'  => [
+                        ['label' => 'Scrolls kept safe',       'real' => 0, 'yours' => 92],
+                        ['label' => 'Kept open to readers',    'real' => 0, 'yours' => 3],
+                    ],
+                ],
+                'consequences' => [
+                    ['i' => 'gate',    't' => 'A vault under the walls', 'd' => 'The scrolls survive three fires and three sieges.'],
+                    ['i' => 'teacher', 't' => 'A hidden school', 'd' => 'A handful of keepers read and copy in secret.'],
+                    ['i' => 'ship',    't' => 'No copies at sea', 'd' => 'The ideas never leave the harbour.'],
+                ],
+                'mapRealm'  => [
+                    ['t' => 'Egypt',  'lat' => 27.4, 'lon' => 30.6, 'size' => 'sm'],
+                    ['t' => 'Greece', 'lat' => 39.4, 'lon' => 22.2, 'size' => 'sm'],
+                    ['t' => 'Türkiye', 'lat' => 39.2, 'lon' => 33.2, 'size' => 'sm'],
+                    ['t' => 'Italia', 'lat' => 43.2, 'lon' => 11.2, 'size' => 'sm'],
+                    ['t' => 'Libya',  'lat' => 27.6, 'lon' => 18.0, 'size' => 'sm'],
+                    ['t' => 'Syria',  'lat' => 34.8, 'lon' => 38.6, 'size' => 'sm'],
+                ],
+            ],
+            [
+                'id'        => 'quiet-workshop',
+                'min'       => 2,
+                'requires'  => ['keep'],
+                'kicker'    => 'Ending III · The kept flame',
+                'epilogue'  => 'You kept the last machine for the city. The Library stayed open; the workshop stayed behind a closed door.',
+                'year'      => 'Today',
+                'yearShort' => 'Today',
+                'yearNum'   => 2026,
+                'place'     => 'Alexandria',
+                'realm'     => 'Egypt',
+                'mood'      => 'ending',
+                'mapFocus'  => ['lat' => 35.0, 'lon' => 24.0, 'k' => 1],
+                'title'     => 'The Quiet Workshop',
+                'plate'     => [
+                    'src'   => 'assets/img/history/oxyrhynchus-papyrus.jpg',
+                    'alt'   => 'Scattered fragments of an ancient papyrus manuscript, covered in Greek writing, laid on a white background beside a ruler.',
+                    'kind'  => 'What survives · 1st–2nd century AD',
+                    'title' => 'Greek Psalms on papyrus, Oxyrhynchus (P.Oxy. LXXVII 5101)',
+                    'cap'   => 'In our history, what survives of ancient books is often torn papyrus like this, dug from a rubbish mound. In your thread, the books stayed open and the last machine stayed home.',
+                    'credit'=> 'Egypt Exploration Society; Sackler Library, Oxford · Public domain',
+                ],
+                'beats'     => [
+                    ['i' => 'book',  't' => 'The Library stayed open. Scrolls were copied, borrowed and argued over.'],
+                    ['i' => 'gear',  't' => 'Hero’s engines were built — but inside Alexandria, in workshops that answered to the city alone.'],
+                    ['i' => 'lock',  't' => 'For a century the port held an advantage no other city could match.'],
+                    ['i' => 'key',   't' => 'Then the secret leaked out the slow way, one apprentice at a time.'],
+                ],
+                'note'      => 'Your thread kept the Library open and kept the last invention at home. The advantage holds only while the people who share it stay in one place.',
+                'reality'   => [
+                    'documented' => 'Hero of Alexandria’s Pneumatica was first printed in Latin at Urbino in 1575, and an Italian edition followed at Ferrara in 1589. In our history the ancient Library itself faded as funding and scholars left.',
+                    'imagined'   => 'The open Library, the secret workshop and the slow leak of its designs are fiction.',
+                ],
+                'compare'   => [
+                    'real'  => 'Hero’s Pneumatica waited until 1575 for its first printed edition, and the ancient Library itself faded away.',
+                    'yours' => 'The Library stayed open, and its engines were built in secret inside the city.',
+                    'bars'  => [
+                        ['label' => 'Scrolls kept in the Library', 'real' => 0, 'yours' => 75],
+                        ['label' => 'Kept open to readers',        'real' => 0, 'yours' => 72],
+                    ],
+                ],
+                'consequences' => [
+                    ['i' => 'book', 't' => 'Reading rooms stay open', 'd' => 'Copies circulate inside the city, and students keep coming.'],
+                    ['i' => 'gear', 't' => 'Engines, kept at home', 'd' => 'Hero’s machines are built in Alexandrian workshops, not printed.'],
+                    ['i' => 'lock', 't' => 'The secret leaks slowly', 'd' => 'Apprentices carry the designs out one by one.'],
+                ],
+                'mapRealm'  => [
+                    ['t' => 'Egypt',  'lat' => 27.4, 'lon' => 30.6, 'size' => 'sm'],
+                    ['t' => 'Greece', 'lat' => 39.4, 'lon' => 22.2, 'size' => 'sm'],
+                    ['t' => 'Türkiye', 'lat' => 39.2, 'lon' => 33.2, 'size' => 'sm'],
+                    ['t' => 'Italia', 'lat' => 43.2, 'lon' => 11.2, 'size' => 'sm'],
+                    ['t' => 'Libya',  'lat' => 27.6, 'lon' => 18.0, 'size' => 'sm'],
+                    ['t' => 'Syria',  'lat' => 34.8, 'lon' => 38.6, 'size' => 'sm'],
+                ],
+            ],
+            [
                 'id'        => 'long-ember',
                 'min'       => 2,
-                'kicker'    => 'Ending II · The slow flame',
+                'kicker'    => 'Ending IV · The slow flame',
                 'epilogue'  => 'You saved part of the archive. Much of the rest slipped away, as it did in our history.',
                 'year'      => 'Today',
                 'yearShort' => 'Today',
@@ -545,6 +707,7 @@ return [
                 'place'     => 'Alexandria',
                 'realm'     => 'Egypt',
                 'mood'      => 'ending',
+                'mapFocus'  => ['lat' => 35.0, 'lon' => 24.0, 'k' => 1],
                 'title'     => 'The Long Ember',
                 'plate'     => [
                     'src'   => 'assets/img/history/oxyrhynchus-papyrus.jpg',
@@ -561,6 +724,10 @@ return [
                     ['i' => 'star',  't' => 'But Alexandria still has a reading room, and its lamp is still lit.'],
                 ],
                 'note'      => 'Your choices saved part of the archive, but not all of it. This ending sits close to what really happened: a slow fading, with fragments carried forward by other hands — in Byzantium, Baghdad and later Latin Europe.',
+                'reality'   => [
+                    'documented' => 'The ancient Library faded over centuries as royal funding ended, scholars left and war damaged the royal quarter. Its works survive through later copies made in Byzantium, Baghdad and Latin Europe.',
+                    'imagined'   => 'A smaller Library that survives to today, and the delayed Renaissance, are fiction.',
+                ],
                 'compare'   => [
                     'real'  => 'The Library faded slowly. Its learning was carried on by other centres and by later copyists.',
                     'yours' => 'A smaller Library endures. Some of its ideas travel, centuries late.',
@@ -586,7 +753,7 @@ return [
             [
                 'id'        => 'silent-archive',
                 'min'       => -99,
-                'kicker'    => 'Ending III · The locked door',
+                'kicker'    => 'Ending V · The locked door',
                 'epilogue'  => 'You kept the scrolls safe, and shut the door. A library no one can read changes nothing.',
                 'year'      => 'Today',
                 'yearShort' => 'Today',
@@ -594,6 +761,7 @@ return [
                 'place'     => 'Alexandria',
                 'realm'     => 'Egypt',
                 'mood'      => 'ending',
+                'mapFocus'  => ['lat' => 35.0, 'lon' => 24.0, 'k' => 1],
                 'title'     => 'The Silent Archive',
                 'plate'     => [
                     'src'   => 'assets/img/history/oxyrhynchus-papyrus.jpg',
@@ -610,6 +778,10 @@ return [
                     ['i' => 'key',   't' => 'The Library is still there, under glass, waiting for someone to open the gates.'],
                 ],
                 'note'      => 'Your choices protected the Library as a place, but not its ideas. A library that no one can read cannot shape the world. In our history, the Library faded as its funding and scholars left.',
+                'reality'   => [
+                    'documented' => 'In our history the Library’s learning survived only where people copied, taught and shared it. No single fire destroyed the Library; it faded.',
+                    'imagined'   => 'A Library sealed as a guarded vault, intact to today, is fiction.',
+                ],
                 'compare'   => [
                     'real'  => 'The Library’s learning survived only where people copied, taught and shared it.',
                     'yours' => 'The collection is safe, but almost no one can reach it.',
