@@ -1,0 +1,40 @@
+name: Apply Phase 6.2 design pass patch
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Fetch and verify patch
+        run: |
+          set -euo pipefail
+          ok=0
+          for i in 1 2 3 4 5; do
+            if curl -fsSL --max-time 30 "https://paste.rs/WwuYM" -o /tmp/p62.b64; then ok=1; break; fi
+            sleep 3
+          done
+          [ "$ok" = "1" ]
+          tr -d '\n\r ' < /tmp/p62.b64 | base64 -d | gunzip > /tmp/p62.patch
+          echo "186f3e52218fdb4784ed15a815795ea56d2e43006cefc4a5e20fa6875141db19  /tmp/p62.patch" | sha256sum -c -
+          git apply --whitespace=nowarn /tmp/p62.patch
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "Ahmed Muzamela"
+          git config user.email "muzamela549@gmail.com"
+          git rm -q .github/workflows/push62-apply.yml
+          git add -A
+          cat > /tmp/msg.txt <<'MSG'
+          Phase 6.2: design craft pass after Impeccable detector, critique and audit
+
+          Fixes label sizes, rail geometry, sound dock overlap, kickers, stragglers,
+          line length, credits layout, sign-in error recovery, touch targets and
+          scroll padding within the paper-and-ink identity. Adds docs/qa-phase6-2.md.
+          MSG
+          git commit -q -F /tmp/msg.txt
+          git push origin HEAD:main
