@@ -205,8 +205,7 @@ body.history-open { overflow: hidden; }
 .meters__k {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 5px;
   margin-bottom: 4px;
   font-size: 9.5px;
   font-weight: 600;
@@ -1049,10 +1048,61 @@ dialog.history::backdrop { background: rgba(23, 19, 15, .58); }
   .history__body { padding: 0 26px 48px; }
 }
 
+/* ---------- Phone polish: story-footer dock, caption row, place line, era strip ---------- */
+@media (max-width: 899px) {
+  .page-scenario .play__story > .sound {
+    position: relative;
+    right: auto;
+    bottom: auto;
+    z-index: 30;
+    width: max-content;
+    margin: 10px 0 0 auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .scene-pic__meta {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 2px 10px;
+  }
+  .scene-pic__caption { grid-column: 1 / -1; }
+  .scene-pic__pause { grid-column: 2; justify-self: end; }
+  .scene-pic__info { grid-column: 3; justify-self: end; }
+  .scene-pic__info[open] { grid-column: 1 / -1; }
+
+  .play__eyebrow {
+    display: block;
+    line-height: 1.4;
+    max-height: 2.8em;
+    overflow: hidden;
+  }
+  .play__chapter { margin-left: .4em; }
+  .play__chapter::before { content: "· "; }
+
+  .erastrip { scroll-snap-type: x mandatory; }
+  .erastrip::before,
+  .erastrip::after {
+    content: "";
+    flex: 0 0 calc((100% - 100% / 3) / 2);
+  }
+  .erastrip__item {
+    flex: 0 0 calc(100% / 3);
+    justify-content: center;
+    padding: 6px 4px;
+    gap: 3px;
+    font-size: 9px;
+    letter-spacing: .05em;
+    scroll-snap-align: center;
+  }
+  .erastrip__num { font-size: 13px; }
+}
+
 /* ---------- Small phones ---------- */
 @media (max-width: 380px) {
   .play__stage.wrap { padding-left: 14px; padding-right: 14px; }
-  .erastrip__item { padding: 6px 7px; font-size: 9px; }
+  .erastrip__item { padding: 6px 3px; gap: 2px; font-size: 8.5px; }
   .play__title { font-size: 25px; }
   .play__story-inner { font-size: 17px; }
   .pchoice__label { font-size: 17px; }

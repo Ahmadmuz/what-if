@@ -99,7 +99,7 @@ $pSpan = max(1, (int) $pEnd - (int) $pStart);
 
             <!-- Four-meter game panel (display only) -->
             <aside class="play__meters" id="metersPanel" aria-label="Your four meters">
-                <p class="meters__k">Your thread <span>display only</span></p>
+                <p class="meters__k">Your thread <span>· Display only</span></p>
                 <ol class="meters" id="metersList"></ol>
                 <p class="meters__danger" id="meterDanger" role="status" hidden></p>
             </aside>
@@ -140,6 +140,7 @@ $pSpan = max(1, (int) $pEnd - (int) $pStart);
                     <button type="button" class="btn btn--ghost btn--sm play__historybtn" id="historyOpen" aria-haspopup="dialog" aria-controls="historySheet"><span>History</span></button>
                 </div>
                 <p class="play__thread" id="threadLine"></p>
+                <?php require __DIR__ . '/includes/sound-dock.php'; ?>
             </article>
         </div>
     </section>
@@ -317,4 +318,5 @@ $pSpan = max(1, (int) $pEnd - (int) $pStart);
 </main>
 
 <?= icon_sprite() ?>
+<?php $hideSoundDock = true; ?>
 <?php require __DIR__ . '/includes/footer.php'; ?>

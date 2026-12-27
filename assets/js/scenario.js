@@ -1955,9 +1955,17 @@
       var titleEl = li.querySelector('.erastrip__title');
       if (titleEl) titleEl.textContent = era.theme || era.title || '';
     });
-    if (currentLi && el.eraStrip.scrollWidth > el.eraStrip.clientWidth + 4) {
+    centerPlayEraStrip();
+  }
+
+  function centerPlayEraStrip() {
+    if (!el.eraStrip) return;
+    var currentLi = el.eraStrip.querySelector('.is-current');
+    if (!currentLi) return;
+    if (el.eraStrip.scrollWidth > el.eraStrip.clientWidth + 4) {
       var want = currentLi.offsetLeft - (el.eraStrip.clientWidth - currentLi.offsetWidth) / 2;
-      el.eraStrip.scrollLeft = Math.max(0, want);
+      var max = el.eraStrip.scrollWidth - el.eraStrip.clientWidth;
+      el.eraStrip.scrollLeft = Math.max(0, Math.min(max, want));
     }
   }
 
@@ -3395,6 +3403,11 @@
     bindEvents();
     renderAll(false);
     playInit();
+    centerPlayEraStrip();
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () { requestAnimationFrame(centerPlayEraStrip); });
+    }
+    window.addEventListener('load', function () { requestAnimationFrame(centerPlayEraStrip); });
 
     if (!saved) restoreFromRemote();
     /* No token in the page (for example an older cached page): get one now. */
