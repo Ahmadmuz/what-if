@@ -21,6 +21,8 @@ if (!headers_sent()) {
     header('X-Frame-Options: SAMEORIGIN');
     header("Content-Security-Policy: frame-ancestors 'self'");
     header('Referrer-Policy: strict-origin-when-cross-origin');
+    header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+    header('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()');
     header_remove('X-Powered-By');
 }
 
@@ -43,9 +45,25 @@ $metaDesc  = $metaDesc ?? 'WHAT IF? is an interactive history journal. Step into
     <link rel="stylesheet" href="<?= e(asset('css/fonts.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('css/whatif.css')) ?>">
     <?php if (!empty($extraCss)): foreach ((array) $extraCss as $cssFile): ?><link rel="stylesheet" href="<?= e(asset($cssFile)) ?>"><?php endforeach; endif; ?>
+    <link rel="stylesheet" href="<?= e(asset('css/visual.css')) ?>">
     <script>document.documentElement.classList.add('js');</script>
 </head>
 <body class="<?= e($bodyClass) ?>">
+
+<!-- ============ LOADING SCREEN (decorative, never blocks clicks) ============ -->
+<div class="page-loader" id="pageLoader" role="status">
+    <span class="sr-only">Loading the page</span>
+    <div class="page-loader__inner" aria-hidden="true">
+        <p class="page-loader__kicker">Issue 01 · An interactive history journal</p>
+        <p class="page-loader__word"><span style="--i:0">W</span><span style="--i:1">H</span><span style="--i:2">A</span><span style="--i:3">T</span><span class="gap"></span><span style="--i:4">I</span><span style="--i:5">F</span><em style="--i:6">?</em></p>
+        <span class="page-loader__rule"><i></i></span>
+        <p class="page-loader__line">History is not a single line.</p>
+    </div>
+</div>
+<script>window.setTimeout(function(){var l=document.getElementById('pageLoader');if(l){l.classList.add('is-done');}},3800);</script>
+<div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+<div class="ambient" aria-hidden="true"><span class="ambient__wash"></span><span class="ambient__ring ambient__ring--a"></span><span class="ambient__ring ambient__ring--b"></span><span class="ambient__grain"></span></div>
+
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="site-head" id="siteHead">

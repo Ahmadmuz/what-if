@@ -70,9 +70,11 @@ try {
         }
         whatif_ip_throttle_check('google_start', 60, 600, true);
         $state = bin2hex(random_bytes(16));
+        [$verifier, $challenge] = whatif_google_pkce();
         $_SESSION['whatif_google_state'] = $state;
         $_SESSION['whatif_google_state_at'] = time();
-        header('Location: ' . whatif_google_auth_url($state), true, 302);
+        $_SESSION['whatif_google_verifier'] = $verifier;
+        header('Location: ' . whatif_google_auth_url($state, $challenge), true, 302);
         exit;
     }
 
@@ -83,11 +85,21 @@ try {
         whatif_session_start();
         $state = is_string($_GET['state'] ?? null) ? $_GET['state'] : '';
         $code  = is_string($_GET['code'] ?? null) ? $_GET['code'] : '';
+        $denied = is_string($_GET['error'] ?? null) && $_GET['error'] !== '';
         $want  = is_string($_SESSION['whatif_google_state'] ?? null) ? $_SESSION['whatif_google_state'] : '';
         $at    = (int) ($_SESSION['whatif_google_state_at'] ?? 0);
-        unset($_SESSION['whatif_google_state'], $_SESSION['whatif_google_state_at']);
+        $verifier = is_string($_SESSION['whatif_google_verifier'] ?? null) ? $_SESSION['whatif_google_verifier'] : '';
+        unset($_SESSION['whatif_google_state'], $_SESSION['whatif_google_state_at'], $_SESSION['whatif_google_verifier']);
         if (!whatif_google_configured() || $state === '' || $want === '' || !hash_equals($want, $state)
-            || $code === '' || time() - $at > 600) {
+            || time() - $at > 600) {
+            header('Location: ../account.php?error=google_failed', true, 303);
+            exit;
+        }
+        if ($denied) {
+            header('Location: ../account.php?error=google_cancelled', true, 303);
+            exit;
+        }
+        if ($code === '') {
             header('Location: ../account.php?error=google_failed', true, 303);
             exit;
         }
@@ -97,13 +109,17 @@ try {
             header('Location: ../account.php?error=google_failed', true, 303);
             exit;
         }
-        $token = whatif_http('POST', 'https://oauth2.googleapis.com/token', [
+        $tokenFields = [
             'code'          => $code,
             'client_id'     => whatif_config_str('google_client_id'),
             'client_secret' => whatif_config_str('google_client_secret'),
             'redirect_uri'  => whatif_google_redirect_uri(),
             'grant_type'    => 'authorization_code',
-        ], ['Accept: application/json']);
+        ];
+        if ($verifier !== '') {
+            $tokenFields['code_verifier'] = $verifier;
+        }
+        $token = whatif_http('POST', 'https://oauth2.googleapis.com/token', $tokenFields, ['Accept: application/json']);
         $access = is_array($token) && is_string($token['access_token'] ?? null) ? $token['access_token'] : '';
         if ($access === '') {
             error_log('WHAT IF? Google token exchange failed');
@@ -131,9 +147,26 @@ try {
             if ($row === null) {
                 $row = whatif_find_user_by_email($db, $gEmail);
                 if ($row !== null) {
-                    if (empty($row['google_sub'])) {
+                    if ((string) ($row['status'] ?? 'active') !== 'active') {
+                        header('Location: ../account.php?error=account_disabled', true, 303);
+                        exit;
+                    }
+                    /* Google has verified this address. If the local account had never
+                       proved it, replace its password so whoever typed that address first
+                       cannot keep a key to the account. */
+                    if ((int) ($row['email_verified'] ?? 0) !== 1) {
+                        $up = $db->prepare(
+                            'UPDATE users SET google_sub = COALESCE(NULLIF(google_sub, \'\'), ?),
+                                    email_verified = 1, email_verified_at = COALESCE(email_verified_at, UTC_TIMESTAMP()),
+                                    password_hash = ?
+                             WHERE id = ?'
+                        );
+                        $up->execute([$gSub, password_hash(bin2hex(random_bytes(24)), PASSWORD_DEFAULT), (int) $row['id']]);
+                        $row = whatif_find_user($db, (int) $row['id']);
+                    } elseif (empty($row['google_sub'])) {
                         $up = $db->prepare('UPDATE users SET google_sub = ? WHERE id = ?');
                         $up->execute([$gSub, (int) $row['id']]);
+                        $row = whatif_find_user($db, (int) $row['id']);
                     }
                 } else {
                     $username = whatif_generate_username($db, strstr($gEmail, '@', true) ?: $gEmail);

@@ -128,6 +128,16 @@ function whatif_csrf_from_request(?array $body): string
 /** Host name of a URL, lower-case, without a default port. */
 function whatif_url_host(string $url): string
 {
+    $url = trim($url);
+    if ($url === '') {
+        return '';
+    }
+    /* HTTP_HOST is sent as a bare host (for example whatif.example), while
+       Origin and Referer carry a scheme. Give a bare host a dummy scheme so
+       parse_url() reads it as a host instead of a path. */
+    if (preg_match('~^[a-z][a-z0-9+.-]*://~i', $url) !== 1) {
+        $url = 'http://' . $url;
+    }
     $parts = parse_url($url);
     if (!is_array($parts) || empty($parts['host'])) {
         return '';

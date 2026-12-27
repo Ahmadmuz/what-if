@@ -1,7 +1,7 @@
 <?php
 /**
  * WHAT IF? — map projection helpers.
- * The base map (data/geo/mediterranean.php) comes from Natural Earth 1:50m data
+ * The base map (data/geo/mediterranean.php) comes from Natural Earth 1:10m data
  * (public domain), projected with Mercator. Cities, routes, zones and labels are
  * placed from real latitude/longitude through the same projection, so everything
  * lines up with the coastlines.
@@ -16,6 +16,29 @@ function geo_base(): array
         $base = require WHATIF_ROOT . '/data/geo/mediterranean.php';
     }
     return $base;
+}
+
+/** Load the small world locator inset (cached). */
+function geo_world(): array
+{
+    static $world = null;
+    if ($world === null) {
+        $world = require WHATIF_ROOT . '/data/geo/world.php';
+    }
+    return $world;
+}
+
+/** Project latitude/longitude to world inset units (matches tools/build-map-data.php). */
+function geo_world_xy(float $lat, float $lon): array
+{
+    $w = geo_world();
+    $lat = max((float) $w['bbox'][1], min((float) $w['bbox'][3], $lat));
+    $lon = max((float) $w['bbox'][0], min((float) $w['bbox'][2], $lon));
+    $merc = rad2deg(log(tan(M_PI / 4 + deg2rad($lat) / 2)));
+    return [
+        round(($lon - (float) $w['bbox'][0]) / ((float) $w['bbox'][2] - (float) $w['bbox'][0]) * (float) $w['w'], 1),
+        round(((float) $w['mercTop'] - $merc) / ((float) $w['mercTop'] - (float) $w['mercBottom']) * (float) $w['h'], 1),
+    ];
 }
 
 /** Project latitude/longitude (degrees) to map units (SVG user units). */

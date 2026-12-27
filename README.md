@@ -19,7 +19,8 @@ An interactive alternate-history experience. Step into a real turning point, mak
 | `scenario.php` | Chapter I: narrated scene beats, decisions, realm-period strip, interactive map of the Eastern Mediterranean, branching decision tree, cinematic transition overlay |
 | `credits.php` | All asset credits, font licences, base-map and data sources, narration and sound notes |
 | `data/scenarios.php` | All scenario content: cards, short narration beats, choices, scores, endings, figures, sourced stats, realm chronology, map regions and sea lanes |
-| `data/geo/mediterranean.php` | Generated base map: Natural Earth coastlines and rivers projected for the map |
+| `data/geo/mediterranean.php` | Generated base map: Natural Earth 1:10m coastlines, lakes and rivers projected for the map |
+| `data/geo/world.php` | Generated small world locator inset: Natural Earth 1:110m land |
 | `includes/art.php` | Hand-written SVG artwork: hero scene, three card illustrations, inline icon set and sprite |
 | `includes/geo.php` | Map projection helpers (latitude/longitude to SVG coordinates, curves, soft zones) |
 | `includes/map.php` | Renders the story map: real coastlines, rivers, cities, realm labels, fictional reach zones, sea lanes |
@@ -159,19 +160,21 @@ Narration is short: each scene is 3–4 beats of one or two sentences, not a wal
 
 `assets/js/sound.js` (`window.WhatifSound`) makes all sound with the **Web Audio API**. No audio file is loaded anywhere.
 
-- **Layers:** a sea wash, wind, fire crackle, and a soft tone pad per scene mood (`home`, `fire`, `crowd`, `treaty`, `press`, `ending`), plus one-shot effects (`choice`, `shift`, `back`, `tick`, `chime`).
+- **Layers:** layered sea wash, moving wind, fire crackle and pops, a crowd murmur, and a warm string-like pad per scene mood (`home`, `fire`, `crowd`, `treaty`, `press`, `ending`), plus acoustic-inspired one-shot effects (`choice`, `shift`, `back`, `tick`, `chime`). A generated room impulse and a gentle compressor soften the mix.
+- **Voice:** narration uses the browser's built-in speech voices and ranks natural, neural, online and enhanced voices above old robotic engines. A recorded narration track can replace the browser voice.
 - **Dock:** a small bar on every page lets the visitor turn sound on or off, open the mix panel (`Music` and `Effects` sliders, master mute) and see the state. The choice is saved in `localStorage` (`whatif.sound.v1`).
 - **Autoplay rule:** the audio context is created only after a real click or tap. Sound never starts on page load.
 - **Narration priority:** while the narrator is speaking, the engine lowers music and ambience (`setDuck(true)`) so the voice stays clear.
 
 ### Accurate maps
 
-The story map (`includes/map.php`) uses **real geography from Natural Earth 1:50m** (public domain): land and river centrelines, clipped to longitude 8–44 and latitude 22–46.5 and drawn with a Mercator projection (`includes/geo.php`). `tools/build-map-data.php` builds `data/geo/mediterranean.php` from the GeoJSON. To rebuild:
+The story map (`includes/map.php`) uses **real geography from Natural Earth 1:10m** (public domain): land, lakes and river centrelines, clipped correctly to longitude 8–44 and latitude 22–46.5 and drawn with a Mercator projection (`includes/geo.php`). Every land ring is clipped as a whole, so outside points never become straight chords. `tools/build-map-data.php` builds `data/geo/mediterranean.php` and a small world locator inset at `data/geo/world.php` (Natural Earth 1:110m). To rebuild:
 
 ```bash
-curl -LO https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_land.geojson
-curl -LO https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_rivers_lake_centerlines.geojson
-php tools/build-map-data.php ne_50m_land.geojson ne_50m_rivers_lake_centerlines.geojson
+for f in ne_10m_land ne_10m_lakes ne_10m_rivers_lake_centerlines ne_110m_land; do
+  curl -LO "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/$f.geojson"
+done
+php tools/build-map-data.php ne_10m_land.geojson ne_10m_rivers_lake_centerlines.geojson ne_10m_lakes.geojson ne_110m_land.geojson
 ```
 
 - **No invented borders.** Real political borders for these periods are disputed and hard to verify, so the map draws **none**. It shows coastlines, rivers, real cities at their true latitude and longitude, and a text label for the realm that held the area in each year (checked against the sources listed on each scene). The period strip on the page shows the full chronology.
@@ -209,7 +212,7 @@ php tools/build-map-data.php ne_50m_land.geojson ne_50m_rivers_lake_centerlines.
 | Historical images (13 files, `assets/img/history/`) | Wikimedia Commons: von Corven engraving, Cleopatra VII tetradrachm (Ascalon), Mitchell *Hypatia* (1885), Piri Reis map of Alexandria (Walters W.658), Josse Bade press woodcut (1511), P.Oxy. LXXVII 5101 papyrus, *English Ships and the Spanish Armada, August 1588* (RMG BHC0262), Thomas Cole *The Course of Empire: Destruction* (1836), Philip Galle *Pharos* (1572), Claude Lorrain *Seaport…* (1648), Raphael *The School of Athens* (1509–1511), Natali and Volpato *Piscina Mirabilis* (1768), Euclid *Elements* printed by Ratdolt (1482) | Public domain; full list with links, licence check dates and ratings in `docs/image-register.md` and on `credits.php` |
 | Choice diagrams (4 SVG files, `assets/img/diagrams/`) | Drawn for this project | Original work, no restriction |
 | Old SVG hero scene and card illustrations | Drawn for this project in `includes/art.php` | No longer used on the page; kept for reuse |
-| Map coastlines and rivers | Natural Earth 1:50m physical layers (land, rivers), via `nvkelso/natural-earth-vector` | Public domain |
+| Map coastlines, lakes and rivers | Natural Earth 1:10m physical layers (land, lakes, rivers) and 1:110m world locator, via `nvkelso/natural-earth-vector` | Public domain |
 | Narration voice | Browser `SpeechSynthesis` (or a recorded track added by you) | None needed; browser-dependent |
 | Music and sound effects | Synthesised in `assets/js/sound.js` (Web Audio API) | Original work, no audio files |
 | JavaScript | Written for this project | No library |

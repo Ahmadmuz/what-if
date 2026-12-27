@@ -172,7 +172,7 @@ $pSpan = max(1, (int) $pEnd - (int) $pStart);
                     <p class="map-panel__legend"><span class="legend__swatch" aria-hidden="true"></span>Reach of the Library in your thread — fictional overlay</p>
                     <p class="map-panel__hint" id="mapHint">Drag to move · Scroll or pinch to zoom · Select a zone to read about it</p>
                     <p class="map-panel__places"><strong>Attested places near the city:</strong> Pharos, the Great Harbour, Eunostos, the Heptastadion, Brucheion, Rhakotis and the Serapeum. The site of the Library building itself has not been identified.</p>
-                    <p class="map-panel__source">Coastlines and rivers: Natural Earth 1:50m (public domain). No political borders are drawn. Cities sit at real coordinates and places are approximate; sea lanes are schematic reconstructions. Realm names follow the history given on each scene.</p>
+                    <p class="map-panel__source">Coastlines, lakes and rivers: Natural Earth 1:10m (public domain). No political borders are drawn. Cities sit at real coordinates and places are approximate; sea lanes are schematic reconstructions. Realm names follow the history given on each scene.</p>
                 </figcaption>
             </figure>
         </aside>

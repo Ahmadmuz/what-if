@@ -2,13 +2,13 @@
 /**
  * WHAT IF? — historical map drawn as an editorial chart.
  *
- * Base layer: Natural Earth 1:50m coastlines and rivers (public domain), built by
- * tools/build-map-data.php. Every city, route, zone and label below is placed from
+ * Base layer: Natural Earth 1:10m land, lakes, rivers and coastlines (public
+ * domain), built by tools/build-map-data.php. Every city, route, zone and label below is placed from
  * real latitude/longitude, so it sits correctly on the coastlines. No political
  * borders are drawn: they are disputed for these periods.
  *
  * Layers, bottom to top:
- *   graticule, land, rivers, geographic names, reach zones (fictional overlay),
+ *   graticule, land, lakes, rivers, geographic names, reach zones (fictional overlay),
  *   realm labels (one group per scene year), real sea/land lanes, focus ring,
  *   cities, attested places (Alexandria area; shown when zoomed in).
  *
@@ -28,21 +28,28 @@ function art_map(array $scenario): string
     $W = (int) $base['w'];
     $H = (int) $base['h'];
 
-    /* Graticule every 5° */
+    /* Graticule every 5° with degree labels, like a printed atlas */
     $grid = '';
+    $gridLabels = '';
     for ($lon = 10; $lon <= 40; $lon += 5) {
         [$x] = geo_xy(30, $lon);
         $grid .= '<line x1="' . $x . '" y1="0" x2="' . $x . '" y2="' . $H . '"/>';
+        $gridLabels .= '<text class="map__grid-label" x="' . ($x + 5) . '" y="17">' . $lon . '°E</text>';
     }
     for ($lat = 25; $lat <= 45; $lat += 5) {
         [, $y] = geo_xy($lat, 25);
         $grid .= '<line x1="0" y1="' . $y . '" x2="' . $W . '" y2="' . $y . '"/>';
+        $gridLabels .= '<text class="map__grid-label" x="7" y="' . round($y - 5, 1) . '">' . $lat . '°N</text>';
     }
 
-    /* Natural Earth land and rivers */
+    /* Natural Earth land, lakes and rivers */
     $land = '';
     foreach ($base['land'] as $d) {
         $land .= '<path d="' . $d . '"/>';
+    }
+    $lakes = '';
+    foreach ($base['lakes'] ?? [] as $d) {
+        $lakes .= '<path d="' . $d . '"/>';
     }
     $rivers = '';
     foreach ($base['rivers'] as $d) {
@@ -76,10 +83,15 @@ function art_map(array $scenario): string
             . '<title>' . e($r['label']) . ' — reach of the Library (fictional overlay)</title></path>';
     }
 
-    /* Real lanes: smooth curves through checked waypoints */
+    /* Real lanes: smooth curves through checked waypoints. Each lane carries a
+       small travelling spark (animated in the browser; hidden for reduced motion). */
     $routes = '';
+    $routeIndex = 0;
     foreach ($scenario['routes'] ?? [] as $to => $route) {
-        $routes .= '<path class="route" data-to="' . e($to) . '" data-city="' . e($route['city'] ?? '') . '" d="' . geo_curve($route['via']) . '"/>';
+        $routeIndex++;
+        $rid = 'route-' . preg_replace('/[^a-z0-9_-]+/i', '-', (string) $to) . '-' . $routeIndex;
+        $routes .= '<path id="' . e($rid) . '" class="route" data-to="' . e($to) . '" data-city="' . e($route['city'] ?? '') . '" d="' . geo_curve($route['via']) . '"/>'
+            . '<circle class="route__spark" r="2.4" aria-hidden="true"><animateMotion dur="' . (5 + ($routeIndex % 4)) . 's" repeatCount="indefinite" rotate="auto"><mpath href="#' . e($rid) . '"/></animateMotion></circle>';
     }
 
     /* Realm labels: one group per scene year. Verified historical names. */
@@ -154,6 +166,21 @@ function art_map(array $scenario): string
 
     $scale = 200 / (111.32 * cos(deg2rad(35))) * (float) $base['scale']; // 200 km at 35°N in map units
 
+    /* Small world locator inset: real Natural Earth world outline with a box
+       around the Eastern Mediterranean and a dot at Alexandria. */
+    $world = geo_world();
+    $worldLand = '';
+    foreach ($world['land'] ?? [] as $d) {
+        $worldLand .= '<path d="' . $d . '"/>';
+    }
+    [$wx1, $wy1] = geo_world_xy(46.5, 8.0);
+    [$wx2, $wy2] = geo_world_xy(22.0, 44.0);
+    [$wax, $way] = geo_world_xy(31.2, 29.92);
+    $insetW = (int) $world['w'];
+    $insetH = (int) $world['h'];
+    $insetX = 22;
+    $insetY = $H - $insetH - 46;
+
     ob_start(); ?>
     <svg id="mapSvg" class="map" viewBox="0 0 <?= $W ?> <?= $H ?>" role="img" aria-labelledby="mapTitle" aria-describedby="mapHint"
          data-bbox="<?= e(implode(',', array_map(static fn($v) => (string) $v, $base['bbox']))) ?>" data-merc-top="<?= e((string) $base['mercTop']) ?>">
@@ -170,7 +197,9 @@ function art_map(array $scenario): string
 
         <g id="mapViewport">
             <g class="map__grid" stroke="#1f1a15" stroke-width=".6" opacity=".13"><?= $grid ?></g>
+            <g class="map__grid-labels"><?= $gridLabels ?></g>
             <g class="map__land"><?= $land ?></g>
+            <g class="map__lakes"><?= $lakes ?></g>
             <g class="map__rivers"><?= $rivers ?></g>
             <g class="map__geo"><?= $geoLabels ?></g>
             <g class="map__regions"><?= $regions ?></g>
@@ -187,6 +216,15 @@ function art_map(array $scenario): string
 
         <?= $placesTitle ?>
 
+        <g class="map__inset" transform="translate(<?= $insetX ?> <?= $insetY ?>)" pointer-events="none" aria-hidden="true">
+            <title>World locator: the Eastern Mediterranean</title>
+            <rect class="map__inset-frame" x="-4" y="-4" width="<?= $insetW + 8 ?>" height="<?= $insetH + 8 ?>"/>
+            <rect class="map__inset-sea" width="<?= $insetW ?>" height="<?= $insetH ?>"/>
+            <g class="map__inset-land"><?= $worldLand ?></g>
+            <rect class="map__inset-box" x="<?= $wx1 ?>" y="<?= $wy1 ?>" width="<?= round($wx2 - $wx1, 1) ?>" height="<?= round($wy2 - $wy1, 1) ?>"/>
+            <circle class="map__inset-dot" cx="<?= $wax ?>" cy="<?= $way ?>" r="3"/>
+        </g>
+
         <g class="map__compass" transform="translate(<?= $W - 56 ?> 62)" pointer-events="none" aria-hidden="true">
             <circle r="22" fill="none" stroke="#1f1a15" stroke-width=".8" opacity=".55"/>
             <circle r="15" fill="none" stroke="#1f1a15" stroke-width=".5" opacity=".3"/>
@@ -200,7 +238,7 @@ function art_map(array $scenario): string
             <path d="M0,0 h<?= round($scale, 1) ?> M0,-4 v8 M<?= round($scale, 1) ?>,-4 v8"/>
             <text x="0" y="-9">200 km at 35°N</text>
         </g>
-        <text class="map__credit" x="<?= $W - 20 ?>" y="<?= $H - 16 ?>" text-anchor="end" pointer-events="none">Coastlines: Natural Earth 1:50m (public domain)</text>
+        <text class="map__credit" x="<?= $W - 20 ?>" y="<?= $H - 16 ?>" text-anchor="end" pointer-events="none">Coastlines: Natural Earth 1:10m (public domain)</text>
     </svg>
     <?php
     return (string) ob_get_clean();

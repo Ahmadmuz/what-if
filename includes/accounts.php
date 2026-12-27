@@ -247,20 +247,26 @@ function whatif_abs_url(string $path): string
 function whatif_send_mail(string $to, string $subject, string $body): bool
 {
     $sent = false;
-    if (whatif_mail_configured()) {
-        $from = whatif_config_str('mail_from');
-        $name = whatif_config_str('mail_from_name');
+    /* No address or header may carry a line break (blocks header injection). */
+    $to      = str_replace(["\r", "\n", "\0"], '', trim($to));
+    $subject = str_replace(["\r", "\n", "\0"], '', $subject);
+    $from    = str_replace(["\r", "\n", "\0"], '', whatif_config_str('mail_from'));
+    $plainFrom = preg_match('/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/', $from) === 1;
+    if (whatif_mail_configured() && $plainFrom && whatif_valid_email($to)) {
+        $name = trim((string) preg_replace('/[\r\n\0<>"]+/', '', whatif_config_str('mail_from_name')));
         $headers = [
             'From: ' . ($name !== '' ? $name . ' <' . $from . '>' : $from),
             'Reply-To: ' . $from,
             'MIME-Version: 1.0',
             'Content-Type: text/plain; charset=UTF-8',
+            'Content-Transfer-Encoding: 8bit',
             'X-Mailer: WHAT IF?',
         ];
-        $params = '';
-        $mailHost = whatif_config_str('mail_host');
+        /* -f sets the envelope sender so bounces return to our own mailbox. */
+        $params = '-f' . $from;
+        $mailHost = (string) preg_replace('/[^A-Za-z0-9.-]/', '', whatif_config_str('mail_host'));
         if ($mailHost !== '') {
-            $params = '-f' . $from . ' -h' . $mailHost;
+            $params .= ' -h' . $mailHost;
         }
         $sent = @mail($to, $subject, $body, implode("\r\n", $headers), $params);
     }
@@ -391,11 +397,22 @@ function whatif_google_redirect_uri(): string
     return whatif_abs_url('api/auth.php?action=google_callback');
 }
 
-/** The Google authorisation URL for the code flow. */
-function whatif_google_auth_url(string $state): string
+/**
+ * PKCE pair (RFC 7636) for the code flow: [verifier, S256 challenge].
+ * The verifier stays in this visitor's session; only its hash goes to Google.
+ * A stolen authorisation code cannot be exchanged without the verifier.
+ */
+function whatif_google_pkce(): array
 {
-    $conf = whatif_config();
-    return 'https://accounts.google.com/o/oauth2/v2/auth?' . http_build_query([
+    $verifier  = rtrim(strtr(base64_encode(random_bytes(48)), '+/', '-_'), '=');
+    $challenge = rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '=');
+    return [$verifier, $challenge];
+}
+
+/** The Google authorisation URL for the code flow. */
+function whatif_google_auth_url(string $state, string $challenge = ''): string
+{
+    $params = [
         'client_id'     => whatif_config_str('google_client_id'),
         'redirect_uri'  => whatif_google_redirect_uri(),
         'response_type' => 'code',
@@ -403,7 +420,12 @@ function whatif_google_auth_url(string $state): string
         'state'         => $state,
         'access_type'   => 'online',
         'prompt'        => 'select_account',
-    ], '', '&', PHP_QUERY_RFC3986);
+    ];
+    if ($challenge !== '') {
+        $params['code_challenge'] = $challenge;
+        $params['code_challenge_method'] = 'S256';
+    }
+    return 'https://accounts.google.com/o/oauth2/v2/auth?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986);
 }
 
 /** Small HTTPS POST/GET helper for the token exchange (curl, plain PHP). */

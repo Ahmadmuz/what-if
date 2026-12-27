@@ -81,7 +81,7 @@ $errorText = [
     'blocked_domain'      => 'Please use a different email address. That domain is a temporary inbox.',
     'role_address'        => 'Please use your own email address, not a role address such as info@ or admin@.',
     'random_address'      => 'Please use a real email address. That one looks made up.',
-    'invalid_credentials' => 'That email and password do not match an account.',
+    'invalid_credentials' => 'That email and password do not match an account. If you are new here, create an account first.',
     'weak_password'       => 'Please use a password with at least 10 characters that is not a common password.',
     'invalid_email'       => 'Please enter a valid email address.',
     'invalid_name'        => 'Please use 2 to 60 letters, digits, spaces or . \' - for the display name.',
@@ -92,6 +92,12 @@ $errorText = [
     'server_error'        => 'Something went wrong on the server. Please try again.',
     'google_off'          => 'Google sign-in is off on this site.',
     'google_failed'       => 'Google sign-in did not finish. Please try again.',
+    'google_cancelled'    => 'Google sign-in was cancelled. Please try again.',
+    'cross_origin'        => 'Your browser blocked the security check. Reload the page and try again.',
+    'bad_json'            => 'The form could not be read. Please try again.',
+    'payload_too_large'   => 'That request was too large. Please try again.',
+    'method_not_allowed'  => 'That action is not allowed. Please try again.',
+    'unknown_action'      => 'That action is not known. Reload the page and try again.',
     'invalid_token'       => 'That link is no longer valid. It may have been used already or expired.',
     'account_disabled'    => 'This account is disabled. Please contact the site owner.',
     'not_logged_in'       => 'Please sign in first.',
@@ -240,7 +246,7 @@ require __DIR__ . '/includes/header.php';
                     <?php if ($googleOn): ?>
                         <a class="btn btn--ghost btn--sm" href="api/auth.php?action=google_start"><span>Sign in with Google</span></a>
                     <?php else: ?>
-                        <p class="acc-off">Google sign-in is off on this site.</p>
+                        <p class="acc-off">Google sign-in is off on this site. Use the email and password forms above.</p>
                     <?php endif; ?>
                 </div>
 

@@ -16,12 +16,14 @@
     RewriteEngine On
     RewriteRule (^|/)\.(?!well-known) - [R=404,L]
     RewriteRule ^(tools|sql|includes|data)(/|$) - [R=404,L]
+    RewriteRule (^|/)error_log$ - [R=404,L]
 </IfModule>
 
 # Fallback for hosts where mod_rewrite is off (mod_alias in a folder .htaccess
 # matches the path relative to this folder).
 <IfModule mod_alias.c>
     RedirectMatch 404 "(^|/)(tools|sql|includes|data)(/|$)"
+    RedirectMatch 404 "(^|/)error_log$"
 </IfModule>
 
 <IfModule mod_autoindex.c>

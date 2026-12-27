@@ -16,6 +16,18 @@ require __DIR__ . '/includes/header.php';
 
     <!-- ============ MASTHEAD ============ -->
     <section class="masthead" id="top" aria-labelledby="heroTitle">
+        <svg class="masthead__threads" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+            <path class="th-main" pathLength="1" style="--d:.15s" d="M-40 690 C 220 610 380 800 650 650 S 1100 420 1480 520"/>
+            <path class="th-a" pathLength="1" style="--d:.35s" d="M600 668 C 730 560 840 580 950 455 S 1160 250 1460 235"/>
+            <path class="th-gold" pathLength="1" style="--d:.55s" d="M840 590 C 920 690 1070 740 1200 660 S 1370 500 1490 540"/>
+            <path class="th-a" pathLength="1" style="--d:.75s" d="M330 720 C 420 560 560 480 720 350 S 900 160 1080 40"/>
+            <path class="th-gold" pathLength="1" style="--d:.95s" d="M950 455 C 1040 360 1170 370 1280 300 S 1390 160 1450 120"/>
+            <path class="th-a" pathLength="1" style="--d:1.1s" d="M-30 820 C 240 790 520 900 760 830 S 1140 780 1470 830"/>
+            <circle cx="650" cy="650" r="5" style="--d:1.5s"/>
+            <circle cx="950" cy="455" r="4" style="--d:1.75s"/>
+            <circle cx="1280" cy="300" r="4" style="--d:2s"/>
+            <circle cx="720" cy="350" r="3.5" style="--d:2.1s"/>
+        </svg>
         <div class="wrap masthead__issue" data-reveal>
             <span>Issue 01</span>
             <span>The ancient and early modern world</span>

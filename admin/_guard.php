@@ -28,6 +28,7 @@ function whatif_admin_html_head(string $title, string $active): void
 <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../assets/css/fonts.css">
 <link rel="stylesheet" href="../assets/css/whatif.css">
+<link rel="stylesheet" href="../assets/css/visual.css">
 <style>
     body.admin { background: var(--paper); color: var(--ink); }
     .adm-head { border-bottom: 2px solid var(--ink); background: var(--paper-2); }
@@ -97,13 +98,14 @@ function whatif_admin_html_foot(): void
 {
     ?>
 </main>
+<script src="../assets/js/visual.js" defer></script>
 </body>
 </html>
 <?php
 }
 
 /** Stop with a plain refusal page (403) or a setup notice (503). */
-function whatif_admin_deny(string $heading, string $text, int $status = 403): never
+function whatif_admin_deny(string $heading, string $text, int $status = 403, string $actionHref = '', string $actionLabel = ''): never
 {
     http_response_code($status);
     header('Cache-Control: no-store');
@@ -120,12 +122,13 @@ function whatif_admin_deny(string $heading, string $text, int $status = 403): ne
 <title><?= e($heading) ?> — WHAT IF? admin</title>
 <link rel="stylesheet" href="../assets/css/fonts.css">
 <link rel="stylesheet" href="../assets/css/whatif.css">
+<link rel="stylesheet" href="../assets/css/visual.css">
 </head>
 <body class="admin">
 <main style="max-width:720px;margin:10vh auto;padding:20px;">
     <h1 style="font-family:var(--serif);font-weight:500;font-size:38px;line-height:1.1;"><?= e($heading) ?></h1>
     <p style="margin-top:12px;font-size:15px;line-height:1.65;color:var(--ink-2);"><?= e($text) ?></p>
-    <p style="margin-top:22px;"><a class="btn btn--ghost" href="../index.php"><span>Back to the site</span></a></p>
+    <p style="margin-top:22px;display:flex;flex-wrap:wrap;gap:10px;"><?php if ($actionHref !== '' && $actionLabel !== ''): ?><a class="btn btn--ink" href="<?= e($actionHref) ?>"><span><?= e($actionLabel) ?></span></a><?php endif; ?><a class="btn btn--ghost" href="../index.php"><span>Back to the site</span></a></p>
 </main>
 </body>
 </html>
@@ -143,11 +146,11 @@ if ($adminDb === null) {
 }
 $adminUser = whatif_current_user();
 if ($adminUser === null) {
-    whatif_admin_deny('Admins only', 'Sign in with an admin account to open this page. Normal accounts are refused.', 403);
+    whatif_admin_deny('Admins only', 'Sign in with the admin account to open this page. Normal accounts are refused.', 403, '../account.php', 'Sign in or create an account');
 }
 $adminRaw = whatif_find_user($adminDb, (int) $adminUser['id']);
 if (!whatif_is_admin($adminRaw ?? $adminUser)) {
-    whatif_admin_deny('Admins only', 'Your account does not have the admin role, so this page is closed to you.', 403);
+    whatif_admin_deny('Admins only', 'Your account does not have the admin role, so this page is closed to you.', 403, '../account.php', 'Switch account');
 }
 $adminUser['username'] = (string) ($adminRaw['username'] ?? $adminUser['username'] ?? '');
 

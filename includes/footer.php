@@ -61,6 +61,7 @@
 <!-- Sound engine first: scenario.js reads window.WhatifSound when it loads
      (mood changes and narration ducking depend on it being there already). -->
 <script src="<?= e(asset('js/sound.js')) ?>" defer></script>
+<script src="<?= e(asset('js/visual.js')) ?>" defer></script>
 <?php if (!empty($extraJs)): foreach ($extraJs as $js): ?>
 <script src="<?= e(asset($js)) ?>" defer></script>
 <?php endforeach; endif; ?>

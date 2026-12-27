@@ -83,7 +83,7 @@ return [
         'era'        => '48 BC — today',
         'intro'      => 'The Great Library did not end in one night. It faded — through fire, neglect and war. Here, you get the pen. Four times, history offers you a choice.',
         'maxKnowledge' => 7,
-        'mapNote'    => 'Coastlines and rivers: Natural Earth 1:50m (public domain). Cities and attested places are plotted from real coordinates; places are approximate and no political borders are drawn. Sea lanes are schematic reconstructions of historical routes.',
+        'mapNote'    => 'Coastlines, lakes and rivers: Natural Earth 1:10m (public domain). Cities and attested places are plotted from real coordinates; places are approximate and no political borders are drawn. Sea lanes are schematic reconstructions of historical routes.',
 
         /* ---- Schematic sea and land lanes, as [lat, lon] waypoints (open sea
            legs kept clear of land). Rome grain lane: Alexandria → Levantine
