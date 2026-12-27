@@ -2,9 +2,15 @@
 declare(strict_types=1);
 require_once __DIR__ . '/includes/bootstrap.php';
 require_once __DIR__ . '/includes/art.php';
+require_once __DIR__ . '/includes/timeline.php';
 
-$cards = whatif_data()['cards'];
-$chapterNo = ['I', 'II', 'III'];
+$cards    = whatif_data()['cards'];
+$chapter  = null;
+foreach ($cards as $card) {
+    if (($card['slug'] ?? '') === 'alexandria') { $chapter = $card; break; }
+}
+if ($chapter === null) { $chapter = $cards[0] ?? []; }
+$eras     = whatif_eras()['eras'] ?? [];
 
 $pageTitle = 'WHAT IF? — An interactive history journal';
 $active    = 'home';
@@ -40,9 +46,9 @@ require __DIR__ . '/includes/header.php';
                 <p class="masthead__lede">It is a hundred unfinished ones. Step into a real turning point, choose with the facts in front of you, and watch the centuries bend around that choice.</p>
                 <div class="masthead__actions">
                     <a class="btn btn--ink" href="scenario.php?slug=alexandria">
-                        <span>Enter Chapter I</span><?= icon('arrow') ?>
+                        <span>Play the chapter</span><?= icon('arrow') ?>
                     </a>
-                    <a class="link-arrow" href="#chapters"><span>See the contents</span></a>
+                    <a class="link-arrow" href="read.php?slug=alexandria"><span>Read the chapter</span></a>
                 </div>
             </div>
 
@@ -60,10 +66,10 @@ require __DIR__ . '/includes/header.php';
 
         <div class="wrap masthead__meta">
             <dl class="facts">
-                <div><dt>Chapter I</dt><dd>48 BC — today</dd></div>
-                <div><dt>Decisions</dt><dd>Four turning points</dd></div>
-                <div><dt>Endings</dt><dd>Five timelines</dd></div>
-                <div><dt>Chapter II</dt><dd>The Armada, 1588 — in preparation</dd></div>
+                <div><dt>Thread</dt><dd>One Alexandria thread</dd></div>
+                <div><dt>Eras</dt><dd>Six · 48 BC — distant future</dd></div>
+                <div><dt>Endings</dt><dd>Five timelines · three in the finale</dd></div>
+                <div><dt>Chapter I</dt><dd>The Library That Never Burned</dd></div>
             </dl>
         </div>
     </section>
@@ -72,43 +78,52 @@ require __DIR__ . '/includes/header.php';
     <section class="chapters" id="chapters" aria-labelledby="chaptersTitle">
         <div class="wrap">
             <header class="sec-head" data-reveal>
-                <h2 class="sec-head__title" id="chaptersTitle">Three turning points. <br><em>One pen.</em></h2>
-                <p class="sec-head__lede">Each chapter is a real historical moment, told in short scenes with pictures, maps and sources. You decide what happens next.</p>
+                <h2 class="sec-head__title" id="chaptersTitle">One thread. <br><em>Six eras.</em></h2>
+                <p class="sec-head__lede">One playable chapter: <em>The Library That Never Burned</em>. Follow a single Alexandria thread from 48 BC across six eras to the distant future, then enter the finale for one of three saga endings. Every scene is short, with pictures, maps and sources. You decide what happens next.</p>
             </header>
 
             <ol class="toc">
-                <?php foreach ($cards as $i => $card): $playable = $card['status'] === 'playable'; ?>
-                    <li class="toc__row<?= $playable ? ' toc__row--open toc__row--lead' : '' ?>" data-reveal style="--rd:<?= $i * 90 ?>ms">
-                        <span class="toc__num" aria-hidden="true"><?= sprintf('%02d', $i + 1) ?></span>
-                        <figure class="toc__plate">
-                            <img src="<?= e($card['image']) ?>" alt="<?= e($card['imageAlt']) ?>" loading="lazy" decoding="async" width="640" height="400">
-                            <figcaption><?= $card['kind'] ?></figcaption>
-                        </figure>
-                        <div class="toc__body">
-                            <p class="toc__era"><?php if ($playable): ?><span class="toc__open-tag">Open now</span><?php endif; ?> Chapter <?= $chapterNo[$i] ?? '' ?> · <?= e($card['era']) ?></p>
-                            <h3 class="toc__title">
-                                <?php if ($playable): ?>
-                                    <a href="scenario.php?slug=<?= e($card['slug']) ?>"><?= e($card['title']) ?></a>
-                                <?php else: ?>
-                                    <?= e($card['title']) ?>
-                                <?php endif; ?>
-                            </h3>
-                            <p class="toc__q"><?= e($card['question']) ?></p>
-                            <p class="toc__teaser"><?= e($card['teaser']) ?></p>
-                            <p class="toc__cap"><span><?= $card['imageCap'] ?></span></p>
-                        </div>
-                        <div class="toc__foot">
-                            <?php if ($playable): ?>
-                                <a class="toc__cta" href="scenario.php?slug=<?= e($card['slug']) ?>">
-                                    <span>Read the chapter</span><?= icon('arrow') ?>
-                                </a>
-                            <?php else: ?>
-                                <span class="toc__soon">In preparation</span>
-                            <?php endif; ?>
-                        </div>
-                    </li>
-                <?php endforeach; ?>
+                <li class="toc__row toc__row--open toc__row--lead" data-reveal>
+                    <span class="toc__num" aria-hidden="true">01</span>
+                    <figure class="toc__plate">
+                        <img src="<?= e($chapter['image'] ?? '') ?>" alt="<?= e($chapter['imageAlt'] ?? '') ?>" loading="lazy" decoding="async" width="640" height="400">
+                        <figcaption><?= $chapter['kind'] ?? '' ?></figcaption>
+                    </figure>
+                    <div class="toc__body">
+                        <p class="toc__era"><span class="toc__open-tag">Playable now</span> Chapter I · <?= e($chapter['era'] ?? '48 BC — the distant future') ?></p>
+                        <h3 class="toc__title">
+                            <a href="scenario.php?slug=<?= e($chapter['slug'] ?? 'alexandria') ?>"><?= e($chapter['title'] ?? 'The Library That Never Burned') ?></a>
+                        </h3>
+                        <p class="toc__q"><?= e($chapter['question'] ?? '') ?></p>
+                        <p class="toc__teaser"><?= e($chapter['teaser'] ?? '') ?></p>
+                        <p class="toc__cap"><span><?= $chapter['imageCap'] ?? '' ?></span></p>
+                    </div>
+                    <div class="toc__foot" style="display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;white-space:normal;">
+                        <a class="toc__cta" href="scenario.php?slug=<?= e($chapter['slug'] ?? 'alexandria') ?>">
+                            <span>Play the chapter</span><?= icon('arrow') ?>
+                        </a>
+                        <a class="link-arrow" href="read.php?slug=alexandria"><span>Read the chapter</span></a>
+                    </div>
+                </li>
             </ol>
+
+            <div style="margin-top:30px;">
+                <h3 style="margin:0 0 10px;font-family:var(--sans, Inter, sans-serif);font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);">Inside this thread · six eras</h3>
+                <ol style="list-style:none;margin:0;padding:0;border-top:1px solid var(--line-2);">
+                    <?php foreach ($eras as $era): ?>
+                        <li style="display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--line);">
+                            <span aria-hidden="true" style="flex:none;width:28px;font-family:var(--serif);font-style:italic;font-size:21px;line-height:1.1;color:var(--ox);"><?= e((string) ($era['numeral'] ?? '')) ?></span>
+                            <div style="min-width:0;">
+                                <p style="margin:0;font-family:var(--serif);font-size:20px;line-height:1.2;color:var(--ink);"><?= e((string) ($era['title'] ?? '')) ?>
+                                    <span style="font-family:var(--sans, Inter, sans-serif);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);white-space:nowrap;"> · <?= e((string) ($era['span'] ?? '')) ?></span>
+                                </p>
+                                <p style="margin:4px 0 0;font-size:14px;line-height:1.55;color:var(--muted);max-width:72ch;"><?= e((string) ($era['blurb'] ?? '')) ?></p>
+                            </div>
+                        </li>
+                    <?php endforeach; ?>
+                </ol>
+                <p style="margin:14px 0 0;font-size:13px;line-height:1.55;color:var(--muted);">After Era VI the thread enters the finale for one of three saga endings. Your choices set the facts later eras read.</p>
+            </div>
         </div>
     </section>
 
@@ -143,7 +158,7 @@ require __DIR__ . '/includes/header.php';
                     <span class="method__num" aria-hidden="true">II</span>
                     <div class="method__body">
                         <h3>Hear it, then decide</h3>
-                        <p>Short narrated lines set the scene. Then history hands you the pen. Two choices stand before you; neither one is safe.</p>
+                        <p>Short narrated lines set the scene. Then history hands you the pen. A few short choices stand before you; none is safe.</p>
                     </div>
                 </li>
                 <li class="method__item" data-reveal style="--rd:200ms">
@@ -161,10 +176,13 @@ require __DIR__ . '/includes/header.php';
     <section class="band" aria-labelledby="bandTitle">
         <div class="wrap band__grid">
             <div class="band__copy" data-reveal>
-                <p class="band__kicker">Chapter I is open</p>
+                <p class="band__kicker">Chapter I is playable now</p>
                 <h2 class="band__title" id="bandTitle">The Library of Alexandria <br><em>is on fire.</em></h2>
-                <p class="band__text">48 BC. The scrolls are one street away from the flames. You have twenty minutes and a ship at the quay.</p>
-                <a class="btn btn--paper" href="scenario.php?slug=alexandria"><span>Pull the first thread</span><?= icon('arrow') ?></a>
+                <p class="band__text">48 BC. The scrolls are one street away from the flames. You have twenty minutes and a ship at the quay. One thread will carry your answer through six eras.</p>
+                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px;">
+                    <a class="btn btn--paper" href="scenario.php?slug=alexandria"><span>Pull the first thread</span><?= icon('arrow') ?></a>
+                    <a class="link-arrow" href="read.php?slug=alexandria" style="color:var(--paper-3);"><span>Read the chapter</span></a>
+                </div>
             </div>
 
             <figure class="band__plate" data-reveal style="--rd:140ms">

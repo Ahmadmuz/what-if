@@ -10,8 +10,9 @@
         <div class="site-foot__cols">
             <nav class="site-foot__nav" aria-label="Footer">
                 <p class="site-foot__h">Read</p>
-                <a href="index.php#chapters">All chapters</a>
-                <a href="scenario.php?slug=alexandria">Chapter I — The Library That Never Burned</a>
+                <a href="index.php#chapters">The chapter</a>
+                <a href="scenario.php?slug=alexandria">Play the chapter</a>
+                <a href="read.php?slug=alexandria">Read the chapter</a>
                 <a href="index.php#method">How a chapter works</a>
             </nav>
             <div class="site-foot__col">

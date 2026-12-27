@@ -81,6 +81,6 @@ $metaDesc  = $metaDesc ?? 'WHAT IF? is an interactive history journal. Step into
             <?php if (!whatif_is_static()): ?><a href="account.php"<?= nav_active('account', $active) ?>>Account</a><?php endif; ?>
             <?php if (!whatif_is_static() && $whatifHeaderUser !== null && whatif_is_admin($whatifHeaderUser)): ?><a href="admin/"<?= $active === 'admin' ? ' aria-current="page"' : '' ?>>Admin</a><?php endif; ?>
         </nav>
-        <a class="site-head__cta" href="scenario.php?slug=alexandria">Enter Chapter I</a>
+        <a class="site-head__cta" href="scenario.php?slug=alexandria">Play the chapter</a>
     </div>
 </header>
