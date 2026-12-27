@@ -20,6 +20,7 @@ server 8109 with the Phase 8 test database, PHP server 8105 without a database
 | `tools/test-threads.php` with MariaDB | 24 / 24 |
 | `tools/qa/phase7-browser.mjs` PHP | 121 / 121 |
 | `tools/qa/phase7-browser.mjs` static | 125 / 125 |
+| `tools/qa/phase7-browser.mjs` static, live GitHub Pages | 125 / 125 |
 | `tools/test-backend.php` (no DB) | 38 / 38 |
 | `tools/test-backend-db.php` | 97 / 97 |
 | `tools/qa/phase6-1-csrf.mjs` PHP + MariaDB | 37 / 37 |
@@ -34,6 +35,11 @@ server 8109 with the Phase 8 test database, PHP server 8105 without a database
 | **Phase 8 new:** `tools/qa/phase8-static.php` | 19 / 19 |
 
 Total local run: **9074 checks, 0 failed** (Phase 7 total 8913 + 161 new).
+The live GitHub Pages run (125) is the same suite as the static browser run
+and is not counted again. On the live site: the home page has the plain
+footer line, `scenario.html` has `WHATIF_API = null` and
+`WHATIF_API_PLAY = null`, `assets/js/playtime.js` and `docs/qa-phase8.md`
+return 200, and `/admin/` returns 404.
 
 Migration test: a database made from the Phase 7 `sql/schema.sql` with one
 existing user row (`Old.User+tag@Example.com`) imported
@@ -119,9 +125,10 @@ are present.
 - **Real email delivery** through `mail()` was not tested on the cPanel host.
   Mail-off mode and the logged link are tested. The owner should send one
   test sign-up after setting `WHATIF_MAIL_*`.
-- **Live GitHub Pages** check after the push: run
-  `STATIC=1 BASE=https://<owner>.github.io/<repo> node tools/qa/phase7-browser.mjs`
-  and the Phase 8 static checks on the downloaded export.
+- **Live GitHub Pages**: checked after the push (see above), 125 / 125 browser
+  checks plus the live URL checks. Re-run with
+  `STATIC=1 BASE=https://ahmadmuz.github.io/what-if node tools/qa/phase7-browser.mjs`
+  after a future export change.
 - **Throwaway email blocking** is a best-effort filter of known domains and
   simple local-part rules, not a guarantee. A determined person can still
   register with a bought or self-hosted domain.
