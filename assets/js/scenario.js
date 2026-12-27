@@ -1784,7 +1784,7 @@
           + '<div class="meter__top"><span class="meter__label">' + esc(m.label) + '</span>'
           + '<span class="meter__val" data-val></span><span class="meter__delta" data-delta></span></div>'
           + '<div class="meter__bar" role="progressbar" aria-label="' + esc(m.label) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><i class="meter__fill" data-fill></i></div>'
-          + '<span class="meter__warn" data-warn hidden>Low · danger</span></li>';
+          + (DANGER_ENABLED ? '<span class="meter__warn" data-warn hidden>Low · danger</span>' : '') + '</li>';
       }).join('');
     }
     var danger = [];
