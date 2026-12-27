@@ -17,7 +17,7 @@ Nothing in this file has been run on a real cPanel host: no cPanel login was ava
 
 1. In **File Manager**, open `public_html/` and create a new folder, for example `whatif`. Stay in that folder for every upload below.
 2. Upload the project contents, flat into `whatif/` (so `whatif/index.php` exists), with these rules:
-   - Upload: `index.php`, `scenario.php`, `credits.php`, `account.php`, `.htaccess`, `api/`, `assets/`, `data/`, `docs/`, `includes/`, `sql/`.
+   - Upload: `index.php`, `scenario.php`, `credits.php`, `account.php`, `leaderboard.php`, `.htaccess`, `admin/`, `api/`, `assets/`, `data/`, `docs/`, `includes/`, `sql/`.
    - Do not upload: `_site/`, `tools/`, `.git/`, `.github/`, `.gitignore`, or any local test output. `tools/` is only for tests and is blocked by `.htaccess` anyway; keeping it off the server is cleaner.
 3. File permissions: files `644`, folders `755`. Do not change permissions on `public_html/` or anything outside `whatif/`.
 4. Check: open `https://your-domain/whatif/` in a browser. The home page must load.
@@ -29,7 +29,8 @@ Nothing in this file has been run on a real cPanel host: no cPanel login was ava
 3. Create a user with a long random password, for example `whatif_user` (`account_whatif_user`).
 4. Add that user to that database with **ALL PRIVILEGES**. Do not give it access to any other database.
 5. cPanel → **phpMyAdmin** → select the new database → **Import** → choose `sql/schema.sql` from your local copy → **Go**.
-6. Check: phpMyAdmin lists three tables: `timeline_runs`, `user_runs`, `users`.
+6. Check: phpMyAdmin lists the tables: `timeline_runs`, `user_runs`, `users`, `threads`, `user_sessions`, `email_tokens`, `play_sessions`, `play_era_time`, `play_time_hourly`, `endings_reached`, `user_eras`, `admin_log`.
+7. **Existing Phase 7 database (upgrade):** back up the database first, then in phpMyAdmin select the database → **Import** → choose `sql/migrations/phase8-accounts.sql` → **Go**. Run it once. It adds the Phase 8 columns to `users` and creates the new tables; existing accounts get `username = player<id>` and a filled `email_key`. Existing passwords, runs and threads are unchanged. A new install imports `sql/schema.sql` instead and does not need the migration.
 
 ## Step 3 — Settings (about 5 minutes)
 
@@ -39,6 +40,25 @@ Choose one way to give the site the database details:
 - **Edit `includes/config.php`:** replace the empty defaults with the database name, user and password. This file lives inside `includes/`, which `.htaccess` blocks and PHP executes without printing anything. Set its permission to `600` if File Manager allows it. Keep the edited file out of any repository.
 
 Do not add `WHATIF_THROTTLE_OFF` on the public site.
+
+**Phase 8 keys (all optional, same two ways to set them):**
+
+| Key | What to set |
+| --- | --- |
+| `WHATIF_ADMIN_EMAIL` | The email of your own account. That account can open `/admin/` without any password in a file. Or set the role later with `php tools/make-admin.php you@example.com`. |
+| `WHATIF_MAIL_ENABLED` | `1` to send account mail with PHP `mail()`. Leave unset to keep mail off. |
+| `WHATIF_MAIL_FROM` | A real mailbox on your domain, for example `no-reply@your-domain`. Needed for mail. |
+| `WHATIF_MAIL_FROM_NAME` | `WHAT IF?` (optional). |
+| `WHATIF_MAIL_HOST` | Optional mail host name for the mail envelope (only if your host asks for it). |
+| `WHATIF_MAIL_LOG` | Optional file path. When mail is off, the confirmation and reset links are written to the server error log, and also to this file if set. Use it for your own test, then clear it. Never put it inside the public folder. |
+| `WHATIF_SITE_URL` | `https://your-domain/whatif` (no trailing slash). Used for links in mail and for the Google redirect. |
+| `WHATIF_GOOGLE_CLIENT_ID` | From Google Cloud; see `docs/google-sign-in.md`. |
+| `WHATIF_GOOGLE_CLIENT_SECRET` | From Google Cloud; keep it secret. |
+| `WHATIF_GOOGLE_REDIRECT_URI` | Optional; only if the redirect URL differs from `WHATIF_SITE_URL` + `/api/auth.php?action=google_callback`. |
+
+If the Google values are empty, the Google button is hidden and the page says "Google sign-in is off on this site." If mail is off, the account page says so plainly and the verification link goes to the server log so you can test.
+
+First admin: sign up normally at `account.php`, then either put that email in `WHATIF_ADMIN_EMAIL` or run `php tools/make-admin.php that-email` on the host (or from a local copy pointed at the same database). There is no default password and no hard-coded admin login.
 
 ## Step 4 — `.htaccess` (inside the WHAT IF? folder only)
 

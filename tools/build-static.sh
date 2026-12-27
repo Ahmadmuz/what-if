@@ -49,12 +49,13 @@ for f in index.html scenario.html credits.html 404.html; do
     -e 's#index\.php#index.html#g' \
     -e 's#credits\.php#credits.html#g' \
     -e 's#account\.php#credits.html#g' \
+    -e 's#leaderboard\.php#credits.html#g' \
     "$OUT/$f"
 done
 
 cp -R assets "$OUT/assets"
 mkdir -p "$OUT/docs"
-for d in history-research.md history-check.md phase5-audit.md phase5-plan.md qa-phase5.md qa-phase6.md qa-phase6-1.md qa-phase6-2.md qa-phase7.md qa-phase7-content.md phase7-plan.md content-policy.md image-register.md backend.md cpanel-deployment.md performance.md standards.md audio-listening-checklist.md real-device-checklist.md; do
+for d in history-research.md history-check.md phase5-audit.md phase5-plan.md qa-phase5.md qa-phase6.md qa-phase6-1.md qa-phase6-2.md qa-phase7.md qa-phase7-content.md phase7-plan.md phase8-accounts.md google-sign-in.md qa-phase8.md content-policy.md image-register.md backend.md cpanel-deployment.md performance.md standards.md audio-listening-checklist.md real-device-checklist.md; do
   if [ -f "docs/$d" ]; then cp "docs/$d" "$OUT/docs/$d"; fi
 done
 touch "$OUT/.nojekyll"

@@ -17,8 +17,11 @@
             <div class="site-foot__col">
                 <p class="site-foot__h">About</p>
                 <a href="credits.php">Sources, images and licences</a>
-                <?php if (!whatif_is_static()): ?><a href="account.php">Account and saved threads</a><?php endif; ?>
-                <p class="site-foot__note">Every scene carries its own history notes and sources. Images are public-domain artworks, maps and objects. Nothing here is made with AI images, paid services or trackers.</p>
+                <?php if (!whatif_is_static()): ?>
+                    <a href="account.php">Account and saved threads</a>
+                    <a href="leaderboard.php">Leaderboard</a>
+                <?php endif; ?>
+                <p class="site-foot__note">Every scene carries its own history notes and sources. Images are public-domain artworks, maps and objects. Nothing here is made with AI images, paid services or trackers.<?php if (whatif_is_static()): ?> Accounts, the leaderboard and the admin pages need the full site with the database.<?php endif; ?></p>
             </div>
         </div>
     </div>

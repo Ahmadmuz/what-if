@@ -98,9 +98,10 @@ if ($db === '') {
     $r = req($jarA, 'GET', '/api/threads.php?scenario=alexandria');
     ck('DB: anonymous GET list is 401', $r['status'] === 401, $r['status'] . ' ' . $r['body']);
 
+    $mailStamp = base_convert((string) (time() % 60466176), 10, 36) . random_int(100, 999);
     foreach ([['A', $jarA], ['B', $jarB]] as [$tag, $jar]) {
         $token = csrf($jar);
-        $email = "p7-$tag-$stamp@example.com";
+        $email = "reader-$tag-$mailStamp@example.com";
         $r = req($jar, 'POST', '/api/auth.php?action=register', ['email' => $email, 'displayName' => 'P7 Tester ' . $tag, 'password' => $pw, 'csrf' => $token], ['X-CSRF-Token: ' . $token]);
         ck("DB: register user $tag", $r['status'] === 201 && ($r['json']['ok'] ?? false) === true, $r['status'] . ' ' . $r['body']);
     }

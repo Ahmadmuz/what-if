@@ -208,6 +208,7 @@ if (STATIC) {
   const accHtml = await apage.content();
   check('account.php form holds a 64-hex csrf field', /name="csrf" value="[0-9a-f]{64}"/.test(accHtml), '');
   const email2 = 'phase61.form.' + Math.random().toString(16).slice(2, 10) + '@example.test';
+  await apage.fill('#accRegister input[name="username"]', 'form_' + Math.random().toString(36).slice(2, 10));
   await apage.fill('#accRegister input[name="displayName"]', 'Form Tester');
   await apage.fill('#accRegister input[name="email"]', email2);
   await apage.fill('#accRegister input[name="password"]', pw);

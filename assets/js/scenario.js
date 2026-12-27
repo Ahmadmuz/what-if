@@ -908,6 +908,7 @@
 
   function eraChoose(pos, btn) {
     if (busy) return;
+    playAction();
     var em = eraNow();
     if (!em || em.over) return;
     var list = TL.choicesFor(PACK, em.t, em.sc);
@@ -940,6 +941,7 @@
 
   function eraSkip() {
     if (busy) return;
+    playAction();
     var em = eraNow();
     if (!em || em.over) return;
     var t2 = TL.skip(PACK, em.t, Date.now());
@@ -964,6 +966,7 @@
 
   function eraAck() {
     if (busy) return;
+    playAction();
     var em = eraNow();
     if (!em || em.over) return;
     if (em.sc.kind !== 'chapter-end') return;
@@ -1773,6 +1776,7 @@
      --------------------------------------------------------------------- */
   function choose(pos, btn) {
     if (busy) return;
+    playAction();
     var cur = currentNode();
     if (cur.kind !== 'node') return;
 
@@ -1825,6 +1829,7 @@
 
   function revisit(index) {
     if (busy) return;
+    playAction();
     index = parseInt(index, 10);
     if (isNaN(index) || index < 0 || index >= state.choices.length || !S.nodes[index]) return;
 
@@ -1849,6 +1854,7 @@
 
   function replay() {
     if (busy) return;
+    playNewThreadRun();
 
     stopNarration();
     sound('back');
@@ -1955,6 +1961,7 @@
 
   function threadStart() {
     if (!tEnabled()) return;
+    playNewThreadRun();
     if (tIndex.ids.length >= MAX_THREADS) {
       tNotice = 'You have ' + MAX_THREADS + ' saved threads. Delete one to begin another.';
       renderThreads();
@@ -1971,6 +1978,7 @@
 
   function threadSelect(id) {
     if (!TL.validId(id) || tIndex.ids.indexOf(id) < 0) return;
+    playAction();
     var doc = tLoad(id);
     if (!doc) return;
     stopNarration();
@@ -1993,6 +2001,7 @@
 
   function threadContinue() {
     if (!tEnabled()) return;
+    playAction();
     var doc = tActive();
     if (!doc) return;
     var t = TL.continueEra(PACK, doc, Date.now());
@@ -2151,6 +2160,100 @@
   }
 
   /* ---------------------------------------------------------------------
+     Phase 8: play time tracking (signed-in players only)
+     - The counter is the pure module assets/js/playtime.js. This block sends
+       a light heartbeat every 30 seconds with the current progress.
+     - Guests are never tracked: no request is made unless WHATIF_SIGNED_IN.
+     - The server caps each heartbeat (see api/play.php).
+     --------------------------------------------------------------------- */
+  var pt = null;
+  var ptRunKey = '';
+  var ptSending = false;
+
+  function playEnabled() {
+    return !!(window.WHATIF_SIGNED_IN && window.WHATIF_API_PLAY && window.WhatifPlayTime && window.fetch);
+  }
+  function playNewRun() {
+    var rnd = Math.random().toString(16).slice(2, 10);
+    ptRunKey = 'r-' + Date.now().toString(36) + '-' + rnd;
+    try { window.sessionStorage.setItem('whatif.playrun', ptRunKey); } catch (err) { /* storage blocked */ }
+  }
+  function playProgress() {
+    var out = { eraId: 'era-1', scenesSeen: 0, leadsAnswered: 0, endingsReached: 0, runTime: pt ? pt.countedSeconds : 0, erasFinished: [], endingIds: [] };
+    var t = tActive();
+    if (!t || !PACK) return out;
+    out.eraId = t.eraId || 'era-1';
+    out.scenesSeen = Object.keys(t.decisions || {}).length + Object.keys(t.ack || {}).length;
+    out.leadsAnswered = TL.resolvedLeads ? TL.resolvedLeads(t).length : 0;
+    var seen = {};
+    (t.milestones || []).forEach(function (m) { if (m && m.endingId) seen[m.endingId] = true; });
+    if (t.endingId) seen[t.endingId] = true;
+    out.endingIds = Object.keys(seen);
+    out.endingsReached = out.endingIds.length;
+    var finId = PACK.finale ? PACK.finale.id : 'finale';
+    (PACK.eras || []).forEach(function (era) {
+      var list = TL.scenesOfEra(PACK, era.id);
+      var last = list.length ? list[list.length - 1] : null;
+      if (last && ((t.decisions && t.decisions[last.id]) || (t.ack && t.ack[last.id]))) out.erasFinished.push(era.id);
+    });
+    if (t.eraId === finId && t.status === 'ended' && t.endingId) out.erasFinished.push(finId);
+    return out;
+  }
+  function playSend(delta, keepalive) {
+    if (!playEnabled() || !ptRunKey || ptSending) return;
+    ptSending = true;
+    var progress = playProgress();
+    var payload = {
+      runKey: ptRunKey,
+      deltaSeconds: delta,
+      eraId: progress.eraId,
+      scenesSeen: progress.scenesSeen,
+      leadsAnswered: progress.leadsAnswered,
+      endingsReached: progress.endingsReached,
+      runTime: progress.runTime,
+      erasFinished: progress.erasFinished,
+      endingIds: progress.endingIds
+    };
+    function post(token, retried) {
+      return window.fetch(window.WHATIF_API_PLAY, {
+        method: 'POST', credentials: 'same-origin', keepalive: !!keepalive,
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token, 'Accept': 'application/json' },
+        body: JSON.stringify(payload)
+      }).then(function (r) {
+        if (r.status === 403 && !retried) {
+          return fetchCsrfToken().then(function (tok) { return tok ? post(tok, true) : null; });
+        }
+        return r.json().catch(function () { return null; });
+      });
+    }
+    tToken().then(function (token) { return token ? post(token, false) : null; })
+      .catch(function () {})
+      .then(function () { ptSending = false; });
+  }
+  function playInit() {
+    if (!playEnabled() || pt) return;
+    pt = window.WhatifPlayTime.create({ onHeartbeat: function (delta) { playSend(delta, false); } });
+    var key = '';
+    try { key = window.sessionStorage.getItem('whatif.playrun') || ''; } catch (err) { key = ''; }
+    if (key && /^[A-Za-z0-9][A-Za-z0-9_-]{7,47}$/.test(key)) { ptRunKey = key; } else { playNewRun(); }
+    pt.start(Date.now());
+    document.addEventListener('visibilitychange', function () {
+      if (!pt) return;
+      pt.setHidden(document.visibilityState === 'hidden', Date.now());
+    });
+    window.addEventListener('pagehide', function () { if (pt) pt.flush(Date.now()); });
+    try { window.setInterval(function () { if (pt) pt.tick(Date.now()); }, 1000); } catch (err) { /* ignore */ }
+  }
+  function playAction() {
+    if (pt) pt.action(Date.now());
+  }
+  function playNewThreadRun() {
+    if (!playEnabled() || !pt) return;
+    playNewRun();
+    pt.start(Date.now());
+  }
+
+  /* ---------------------------------------------------------------------
      Bindings
      --------------------------------------------------------------------- */
   function bindEvents() {
@@ -2269,6 +2372,7 @@
     ensureLogBox();
     bindEvents();
     renderAll(false);
+    playInit();
 
     if (!saved) restoreFromRemote();
     /* No token in the page (for example an older cached page): get one now. */

@@ -362,7 +362,7 @@ function whatif_ip_throttle_record(string $bucket, int $window): void
 
 /* ---------------------------------------------------------------- users --- */
 
-/** The signed-in user as ['id','email','displayName'], or null. */
+/** The signed-in user, or null when signed out, disabled or the database is down. */
 function whatif_current_user(): ?array
 {
     whatif_session_start();
@@ -375,18 +375,41 @@ function whatif_current_user(): ?array
         return null;
     }
     try {
-        $stmt = $db->prepare('SELECT id, email, display_name FROM users WHERE id = ? LIMIT 1');
+        $stmt = $db->prepare(
+            'SELECT id, email, email_key, display_name, username, role, status, email_verified,
+                    email_verified_at, leaderboard_opt_out, google_sub, total_seconds, runs_count,
+                    endings_count, eras_finished, leads_answered, created_at, last_seen
+             FROM users WHERE id = ? LIMIT 1'
+        );
         $stmt->execute([$id]);
         $row = $stmt->fetch();
     } catch (Throwable $e) {
         error_log('WHAT IF? user lookup failed: ' . $e->getMessage());
         return null;
     }
-    if ($row === false) {
+    if ($row === false || (string) ($row['status'] ?? 'active') !== 'active') {
         unset($_SESSION['whatif_user_id']);
         return null;
     }
-    return ['id' => (int) $row['id'], 'email' => (string) $row['email'], 'displayName' => (string) $row['display_name']];
+    return [
+        'id'                 => (int) $row['id'],
+        'email'              => (string) $row['email'],
+        'displayName'        => (string) $row['display_name'],
+        'username'           => (string) ($row['username'] ?? ''),
+        'role'               => (string) ($row['role'] ?? 'user'),
+        'status'             => (string) ($row['status'] ?? 'active'),
+        'emailVerified'      => (int) ($row['email_verified'] ?? 0) === 1,
+        'emailVerifiedAt'    => $row['email_verified_at'] ?? null,
+        'leaderboardOptOut'  => (int) ($row['leaderboard_opt_out'] ?? 0) === 1,
+        'googleLinked'       => !empty($row['google_sub']),
+        'totalSeconds'       => (int) ($row['total_seconds'] ?? 0),
+        'runsCount'          => (int) ($row['runs_count'] ?? 0),
+        'endingsCount'       => (int) ($row['endings_count'] ?? 0),
+        'erasFinished'       => (int) ($row['eras_finished'] ?? 0),
+        'leadsAnswered'      => (int) ($row['leads_answered'] ?? 0),
+        'createdAt'          => (string) ($row['created_at'] ?? ''),
+        'lastSeen'           => $row['last_seen'] ?? null,
+    ];
 }
 
 /** Sign a user in: new session id and a new CSRF token, remember the user. */
@@ -406,8 +429,16 @@ function whatif_logout_user(): void
     $_SESSION = ['whatif_csrf' => bin2hex(random_bytes(32))];
 }
 
-/** Public shape of a user row for JSON responses. */
+/** Shape of the signed-in user's own row for JSON responses (never another player's email). */
 function whatif_user_public(array $u): array
 {
-    return ['id' => (int) $u['id'], 'email' => (string) $u['email'], 'displayName' => (string) ($u['display_name'] ?? $u['displayName'] ?? '')];
+    $username = (string) ($u['username'] ?? '');
+    return [
+        'id'           => (int) $u['id'],
+        'email'        => (string) $u['email'],
+        'displayName'  => (string) ($u['display_name'] ?? $u['displayName'] ?? $username),
+        'username'     => $username,
+        'emailVerified'=> (int) ($u['email_verified'] ?? 0) === 1,
+        'leaderboardOptOut' => (int) ($u['leaderboard_opt_out'] ?? 0) === 1,
+    ];
 }

@@ -5,6 +5,15 @@
  */
 require_once __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/art.php';
+require_once __DIR__ . '/db.php';
+
+/* Admin link is shown only to a signed-in admin on the full (PHP) site.
+   The static GitHub Pages export never starts a session or shows live links. */
+$whatifHeaderUser = null;
+if (!whatif_is_static() && whatif_db_configured()) {
+    require_once __DIR__ . '/accounts.php';
+    $whatifHeaderUser = whatif_current_user();
+}
 
 /* Baseline security headers for every HTML page. */
 if (!headers_sent()) {
@@ -49,7 +58,10 @@ $metaDesc  = $metaDesc ?? 'WHAT IF? is an interactive history journal. Step into
         <nav class="site-nav" id="siteNav" aria-label="Main">
             <a href="index.php#chapters"<?= nav_active('scenarios', $active) ?>>Chapters</a>
             <a href="index.php#method"<?= nav_active('how', $active) ?>>Method</a>
+            <?php if (!whatif_is_static()): ?><a href="leaderboard.php"<?= nav_active('leaderboard', $active) ?>>Leaderboard</a><?php endif; ?>
             <a href="credits.php"<?= nav_active('credits', $active) ?>>Sources &amp; credits</a>
+            <?php if (!whatif_is_static()): ?><a href="account.php"<?= nav_active('account', $active) ?>>Account</a><?php endif; ?>
+            <?php if (!whatif_is_static() && $whatifHeaderUser !== null && whatif_is_admin($whatifHeaderUser)): ?><a href="admin/"<?= $active === 'admin' ? ' aria-current="page"' : '' ?>>Admin</a><?php endif; ?>
         </nav>
         <a class="site-head__cta" href="scenario.php?slug=alexandria">Enter Chapter I</a>
     </div>

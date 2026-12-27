@@ -267,10 +267,11 @@ function refEnding(ids) {
   await page.screenshot({ path: OUT + '/home-mobile-menu.png', fullPage: false });
   await page.keyboard.press('Escape');
   const nav2 = await page.evaluate(() => ({ nav: getComputedStyle(document.querySelector('#siteNav')).display, exp: document.querySelector('#navToggle').getAttribute('aria-expanded') }));
-  check('mobile: menu opens with 3 links, Escape closes it', nav0.btn !== 'none' && nav0.nav === 'none' && nav1.nav === 'flex' && nav1.exp === 'true' && nav1.links.length === 3 && nav2.nav === 'none' && nav2.exp === 'false', JSON.stringify({ nav0, nav1: { nav: nav1.nav, links: nav1.links }, nav2 }));
+  const navCount = STATIC ? 3 : 5;   /* full site adds Leaderboard and Account */
+  check('mobile: menu opens with all links, Escape closes it', nav0.btn !== 'none' && nav0.nav === 'none' && nav1.nav === 'flex' && nav1.exp === 'true' && nav1.links.length === navCount && nav2.nav === 'none' && nav2.exp === 'false', JSON.stringify({ nav0, nav1: { nav: nav1.nav, links: nav1.links }, nav2 }));
   check('mobile menu causes no horizontal overflow', nav1.overflow === 0, 'overflow=' + nav1.overflow);
   await page.locator('#navToggle').click();
-  await page.locator('#siteNav a').nth(2).click();
+  await page.locator('#siteNav a[href^="credits."]').click();
   await page.waitForTimeout(400);
   check('mobile menu link opens the credits page', /credits\.(php|html)/.test(page.url()), page.url());
 

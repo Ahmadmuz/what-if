@@ -31,7 +31,7 @@ $pageTitle = $scenario['title'] . ' — WHAT IF?';
 $active    = 'scenarios';
 $bodyClass = 'page-scenario';
 $extraCss  = ['css/scenario.css', 'css/map.css', 'css/cine.css', 'css/timeline.css'];
-$extraJs   = ['js/core.js', 'js/narration.js', 'js/map.js', 'js/cine.js', 'js/timeline.js', 'js/scenario.js'];
+$extraJs   = ['js/core.js', 'js/narration.js', 'js/map.js', 'js/cine.js', 'js/timeline.js', 'js/playtime.js', 'js/scenario.js'];
 $inlineJs  = 'window.WHATIF_SCENARIO = ' . whatif_json($scenario) . ';'
            . 'window.WHATIF_API = ' . (whatif_is_static() ? 'null' : whatif_json('api/timeline.php?scenario=' . rawurlencode($slug))) . ';'
            . 'window.WHATIF_IMAGES = ' . whatif_json(whatif_images_public()) . ';'
@@ -42,8 +42,9 @@ if (!whatif_is_static()) {
     $inlineJs .= 'window.WHATIF_CSRF = ' . whatif_json(whatif_csrf_token()) . ';';
     $inlineJs .= 'window.WHATIF_API_THREADS = ' . whatif_json('api/threads.php') . ';';
     $inlineJs .= 'window.WHATIF_SIGNED_IN = ' . (whatif_current_user() !== null ? 'true' : 'false') . ';';
+    $inlineJs .= 'window.WHATIF_API_PLAY = ' . whatif_json('api/play.php') . ';';
 } else {
-    $inlineJs .= 'window.WHATIF_API_THREADS = null; window.WHATIF_SIGNED_IN = false;';
+    $inlineJs .= 'window.WHATIF_API_THREADS = null; window.WHATIF_SIGNED_IN = false; window.WHATIF_API_PLAY = null;';
 }
 
 /** Format a period range for the "who held Alexandria" strip. */
