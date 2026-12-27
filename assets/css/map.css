@@ -43,9 +43,14 @@
   -webkit-tap-highlight-color: transparent;
 }
 .map.is-grabbing { cursor: grabbing; }
+.map .map__sea-name--lg { transition: opacity .45s var(--ease); }
+.map.is-zoomed .map__sea-name--lg { opacity: 0; }
 .map__grid { pointer-events: none; }
 .map__land path { fill: #ece0c6; stroke: #4a4136; stroke-width: .7; stroke-linejoin: round; vector-effect: non-scaling-stroke; pointer-events: none; }
+.map__lakes path { fill: #cfdad5; stroke: #6f8f97; stroke-width: .55; stroke-linejoin: round; vector-effect: non-scaling-stroke; pointer-events: none; }
 .map__rivers path { fill: none; stroke: #6f8f97; stroke-width: .8; vector-effect: non-scaling-stroke; pointer-events: none; }
+.map__grid-labels { pointer-events: none; }
+.map__grid-label { font-family: var(--sans); font-size: 12px; letter-spacing: .03em; fill: rgba(31, 26, 21, .42); }
 
 /* SVG type is set in viewBox units: the chart is shown at about half size on
    desktop, so these sizes are roughly double the intended on-screen size. */
@@ -86,6 +91,9 @@
 .route { fill: none; stroke: rgba(31, 26, 21, .3); stroke-width: 1.1; stroke-dasharray: 5 5; opacity: 0; pointer-events: none; transition: opacity .6s; vector-effect: non-scaling-stroke; }
 .route.is-on { opacity: 1; stroke: var(--ox); stroke-width: 1.6; stroke-dasharray: 6 5; animation: mapRouteMove 2.4s linear infinite; }
 @keyframes mapRouteMove { to { stroke-dashoffset: -22; } }
+/* A small spark travels along each active lane */
+.route__spark { fill: var(--ox); stroke: var(--paper-3); stroke-width: .8; opacity: 0; pointer-events: none; transition: opacity .5s; }
+.route.is-on + .route__spark { opacity: .95; }
 
 /* Cities: real coordinates. Dots and labels sit above the overlay. */
 .city { pointer-events: none; }
@@ -138,6 +146,14 @@
 .map__ripple.is-on .map-pulse--b { animation-delay: 1.3s; }
 @keyframes mapPulse { 0% { opacity: .6; r: 8; } 100% { opacity: 0; r: 24; } }
 
+/* World locator inset: a small real-world outline with the map region marked */
+.map__inset-frame { fill: rgba(250, 246, 236, .94); stroke: var(--ink); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.map__inset-sea { fill: #cfdad5; }
+.map__inset-land path { fill: #ece0c6; stroke: #5b5145; stroke-width: .35; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.map__inset-box { fill: rgba(142, 47, 29, .14); stroke: var(--ox); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.map__inset-dot { fill: var(--ox); stroke: #f7f0e1; stroke-width: .8; transform-box: fill-box; transform-origin: center; animation: insetPulse 2.8s ease-in-out infinite; }
+@keyframes insetPulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.55); opacity: .65; } }
+
 /* Compass, scale bar and credit (SVG units) */
 .map__compass text { font-family: var(--serif); font-size: 20px; fill: var(--ink); }
 .map__scale path { fill: none; stroke: var(--ink); stroke-width: 1; }
@@ -170,6 +186,7 @@
   .place--major text { font-size: 20px; }
   .map__places-title { font-size: 19px; }
   .map__compass text { font-size: 24px; }
+  .map__grid-label { font-size: 16px; }
   .map__scale text { font-size: 18px; }
   .map__credit { font-size: 15px; }
 }
@@ -178,6 +195,8 @@
 @media (prefers-reduced-motion: reduce) {
   .region, .route, .map__realm, .place, .map__place-ring { transition: none !important; }
   .route.is-on, .map__ripple.is-on .map-pulse { animation: none !important; }
+  .route__spark { display: none !important; }
+  .map__inset-dot { animation: none !important; }
   .map__ripple.is-on .map-pulse { opacity: .45; }
 }
 

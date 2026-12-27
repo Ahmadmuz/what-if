@@ -172,20 +172,26 @@
     if (lang === 'en-us') s += 1;
     else if (lang === 'en-gb') s += 0.5;
 
-    /* Natural-sounding families across Chrome, Edge, Safari and Android. */
-    if (/natural|neural/i.test(name)) s += 10;
-    if (/online|network/i.test(name)) s += 6;
-    if (/google|siri/i.test(name)) s += 5;
-    if (/premium|enhanced/i.test(name)) s += 5;
-    if (/wavenet/i.test(name)) s += 4;
-    if (/samantha|serena|daniel|karen|moira|tessa|alex|ava|zoe|aria|guy|jenny|ryan|sonia|libby|allison|emily|kate|tom|mark|hazel|susan|nicky|aaron/i.test(name)) s += 3;
+    /* Natural-sounding families across Chrome, Edge, Safari and Android.
+       Strong preference: these are the voices that sound like a person, not a
+       machine reading letters. */
+    if (/natural|neural/i.test(name)) s += 18;
+    if (/online|network/i.test(name)) s += 9;
+    if (/google|siri/i.test(name)) s += 7;
+    if (/premium|enhanced/i.test(name)) s += 8;
+    if (/wavenet|journey|studio|multilingual/i.test(name)) s += 6;
+    if (/samantha|serena|daniel|karen|moira|tessa|alex|ava|zoe|aria|guy|jenny|ryan|sonia|libby|allison|emily|kate|tom|mark|hazel|susan|nicky|aaron|andrew|brian|emma|nathan|evan|noelle|maisie|thomas|charlotte|eleanor|oliver|joanna|matthew|stephen|amy|brian|arthur/i.test(name)) s += 5;
+    if (/google us english|google uk english/i.test(name)) s += 7;
 
     /* Network voices usually sound better than the old local ones. */
-    if (v.localService === false) s += 2;
+    if (v.localService === false) s += 3;
     if (v['default']) s += 1;
 
-    /* Known robotic legacy engines: usable, but last. */
-    if (/espeak|festival|compact|robot/i.test(name)) s -= 8;
+    /* Known robotic legacy engines and old desktop voices: still usable when
+       they are the only choice, but never picked ahead of a natural voice. */
+    if (/espeak|festival|compact|robot|speakjet|pyttsx|sam\b/i.test(name)) s -= 28;
+    if (/desktop/i.test(name)) s -= 6;
+    if (/microsoft (david|zira|mark|hazel) - english/i.test(name)) s -= 3;
     return s;
   }
 

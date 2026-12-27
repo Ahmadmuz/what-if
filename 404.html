@@ -9,11 +9,27 @@
     <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
     <link rel="preload" href="assets/fonts/cormorantgaramond-normal-500.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="assets/fonts/inter-normal-400.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="assets/css/fonts.css?v=1798344213">
-    <link rel="stylesheet" href="assets/css/whatif.css?v=1798344213">
-        <script>document.documentElement.classList.add('js');</script>
+    <link rel="stylesheet" href="assets/css/fonts.css?v=1798394115">
+    <link rel="stylesheet" href="assets/css/whatif.css?v=1798394115">
+        <link rel="stylesheet" href="assets/css/visual.css?v=1798394115">
+    <script>document.documentElement.classList.add('js');</script>
 </head>
 <body class="page-404">
+
+<!-- ============ LOADING SCREEN (decorative, never blocks clicks) ============ -->
+<div class="page-loader" id="pageLoader" role="status">
+    <span class="sr-only">Loading the page</span>
+    <div class="page-loader__inner" aria-hidden="true">
+        <p class="page-loader__kicker">Issue 01 · An interactive history journal</p>
+        <p class="page-loader__word"><span style="--i:0">W</span><span style="--i:1">H</span><span style="--i:2">A</span><span style="--i:3">T</span><span class="gap"></span><span style="--i:4">I</span><span style="--i:5">F</span><em style="--i:6">?</em></p>
+        <span class="page-loader__rule"><i></i></span>
+        <p class="page-loader__line">History is not a single line.</p>
+    </div>
+</div>
+<script>window.setTimeout(function(){var l=document.getElementById('pageLoader');if(l){l.classList.add('is-done');}},3800);</script>
+<div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+<div class="ambient" aria-hidden="true"><span class="ambient__wash"></span><span class="ambient__ring ambient__ring--a"></span><span class="ambient__ring ambient__ring--b"></span><span class="ambient__grain"></span></div>
+
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="site-head" id="siteHead">
@@ -28,14 +44,14 @@
             <a href="index.html#method">Method</a>
                         <a href="credits.html">Sources &amp; credits</a>
                                 </nav>
-        <a class="site-head__cta" href="scenario.html">Enter Chapter I</a>
+        <a class="site-head__cta" href="scenario.html">Play the chapter</a>
     </div>
 </header>
     <main id="main" class="page">
         <div class="wrap page__wrap page__wrap--center">
             <h1 class="page__title">This chapter is still <br><em>in the scriptorium.</em></h1>
-            <p class="page__lede">The thread you asked for does not exist yet. Chapter I — The Library That Never Burned — is ready to read.</p>
-            <p class="page__back"><a class="btn btn--ink" href="scenario.html"><span>Enter Chapter I</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a></p>
+            <p class="page__lede">The thread you asked for does not exist yet. Chapter I — The Library That Never Burned — is ready to play.</p>
+            <p class="page__back"><a class="btn btn--ink" href="scenario.html"><span>Play the chapter</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a></p>
         </div>
     </main>
     <footer class="site-foot">
@@ -47,8 +63,9 @@
         <div class="site-foot__cols">
             <nav class="site-foot__nav" aria-label="Footer">
                 <p class="site-foot__h">Read</p>
-                <a href="index.html#chapters">All chapters</a>
-                <a href="scenario.html">Chapter I — The Library That Never Burned</a>
+                <a href="index.html#chapters">The chapter</a>
+                <a href="scenario.html">Play the chapter</a>
+                <a href="read.html">Read the chapter</a>
                 <a href="index.html#method">How a chapter works</a>
             </nav>
             <div class="site-foot__col">
@@ -92,6 +109,7 @@
 
 <!-- Sound engine first: scenario.js reads window.WhatifSound when it loads
      (mood changes and narration ducking depend on it being there already). -->
-<script src="assets/js/sound.js?v=1798344213" defer></script>
+<script src="assets/js/sound.js?v=1798394115" defer></script>
+<script src="assets/js/visual.js?v=1798394115" defer></script>
 </body>
 </html>

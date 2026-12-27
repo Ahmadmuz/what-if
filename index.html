@@ -9,11 +9,27 @@
     <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
     <link rel="preload" href="assets/fonts/cormorantgaramond-normal-500.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="assets/fonts/inter-normal-400.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="assets/css/fonts.css?v=1798344213">
-    <link rel="stylesheet" href="assets/css/whatif.css?v=1798344213">
-        <script>document.documentElement.classList.add('js');</script>
+    <link rel="stylesheet" href="assets/css/fonts.css?v=1798394115">
+    <link rel="stylesheet" href="assets/css/whatif.css?v=1798394115">
+        <link rel="stylesheet" href="assets/css/visual.css?v=1798394115">
+    <script>document.documentElement.classList.add('js');</script>
 </head>
 <body class="page-home">
+
+<!-- ============ LOADING SCREEN (decorative, never blocks clicks) ============ -->
+<div class="page-loader" id="pageLoader" role="status">
+    <span class="sr-only">Loading the page</span>
+    <div class="page-loader__inner" aria-hidden="true">
+        <p class="page-loader__kicker">Issue 01 · An interactive history journal</p>
+        <p class="page-loader__word"><span style="--i:0">W</span><span style="--i:1">H</span><span style="--i:2">A</span><span style="--i:3">T</span><span class="gap"></span><span style="--i:4">I</span><span style="--i:5">F</span><em style="--i:6">?</em></p>
+        <span class="page-loader__rule"><i></i></span>
+        <p class="page-loader__line">History is not a single line.</p>
+    </div>
+</div>
+<script>window.setTimeout(function(){var l=document.getElementById('pageLoader');if(l){l.classList.add('is-done');}},3800);</script>
+<div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+<div class="ambient" aria-hidden="true"><span class="ambient__wash"></span><span class="ambient__ring ambient__ring--a"></span><span class="ambient__ring ambient__ring--b"></span><span class="ambient__grain"></span></div>
+
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="site-head" id="siteHead">
@@ -28,13 +44,25 @@
             <a href="index.html#method">Method</a>
                         <a href="credits.html">Sources &amp; credits</a>
                                 </nav>
-        <a class="site-head__cta" href="scenario.html">Enter Chapter I</a>
+        <a class="site-head__cta" href="scenario.html">Play the chapter</a>
     </div>
 </header>
 <main id="main">
 
     <!-- ============ MASTHEAD ============ -->
     <section class="masthead" id="top" aria-labelledby="heroTitle">
+        <svg class="masthead__threads" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+            <path class="th-main" pathLength="1" style="--d:.15s" d="M-40 690 C 220 610 380 800 650 650 S 1100 420 1480 520"/>
+            <path class="th-a" pathLength="1" style="--d:.35s" d="M600 668 C 730 560 840 580 950 455 S 1160 250 1460 235"/>
+            <path class="th-gold" pathLength="1" style="--d:.55s" d="M840 590 C 920 690 1070 740 1200 660 S 1370 500 1490 540"/>
+            <path class="th-a" pathLength="1" style="--d:.75s" d="M330 720 C 420 560 560 480 720 350 S 900 160 1080 40"/>
+            <path class="th-gold" pathLength="1" style="--d:.95s" d="M950 455 C 1040 360 1170 370 1280 300 S 1390 160 1450 120"/>
+            <path class="th-a" pathLength="1" style="--d:1.1s" d="M-30 820 C 240 790 520 900 760 830 S 1140 780 1470 830"/>
+            <circle cx="650" cy="650" r="5" style="--d:1.5s"/>
+            <circle cx="950" cy="455" r="4" style="--d:1.75s"/>
+            <circle cx="1280" cy="300" r="4" style="--d:2s"/>
+            <circle cx="720" cy="350" r="3.5" style="--d:2.1s"/>
+        </svg>
         <div class="wrap masthead__issue" data-reveal>
             <span>Issue 01</span>
             <span>The ancient and early modern world</span>
@@ -47,8 +75,8 @@
                 <p class="masthead__lede">It is a hundred unfinished ones. Step into a real turning point, choose with the facts in front of you, and watch the centuries bend around that choice.</p>
                 <div class="masthead__actions">
                     <a class="btn btn--ink" href="scenario.html">
-                        <span>Enter Chapter I</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15M13 6l6 6-6 6"/></svg>                    </a>
-                    <a class="link-arrow" href="#chapters"><span>See the contents</span></a>
+                        <span>Play the chapter</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15M13 6l6 6-6 6"/></svg>                    </a>
+                    <a class="link-arrow" href="read.html"><span>Read the chapter</span></a>
                 </div>
             </div>
 
@@ -66,10 +94,10 @@
 
         <div class="wrap masthead__meta">
             <dl class="facts">
-                <div><dt>Chapter I</dt><dd>48 BC — today</dd></div>
-                <div><dt>Decisions</dt><dd>Four turning points</dd></div>
-                <div><dt>Endings</dt><dd>Five timelines</dd></div>
-                <div><dt>Chapter II</dt><dd>The Armada, 1588 — in preparation</dd></div>
+                <div><dt>Thread</dt><dd>One Alexandria thread</dd></div>
+                <div><dt>Eras</dt><dd>Six · 48 BC — distant future</dd></div>
+                <div><dt>Endings</dt><dd>Five timelines · three in the finale</dd></div>
+                <div><dt>Chapter I</dt><dd>The Library That Never Burned</dd></div>
             </dl>
         </div>
     </section>
@@ -78,68 +106,88 @@
     <section class="chapters" id="chapters" aria-labelledby="chaptersTitle">
         <div class="wrap">
             <header class="sec-head" data-reveal>
-                <h2 class="sec-head__title" id="chaptersTitle">Three turning points. <br><em>One pen.</em></h2>
-                <p class="sec-head__lede">Each chapter is a real historical moment, told in short scenes with pictures, maps and sources. You decide what happens next.</p>
+                <h2 class="sec-head__title" id="chaptersTitle">One thread. <br><em>Six eras.</em></h2>
+                <p class="sec-head__lede">One playable chapter: <em>The Library That Never Burned</em>. Follow a single Alexandria thread from 48 BC across six eras to the distant future, then enter the finale for one of three saga endings. Every scene is short, with pictures, maps and sources. You decide what happens next.</p>
             </header>
 
             <ol class="toc">
-                                    <li class="toc__row toc__row--open toc__row--lead" data-reveal style="--rd:0ms">
-                        <span class="toc__num" aria-hidden="true">01</span>
-                        <figure class="toc__plate">
-                            <img src="assets/img/history/library-alexandria-corven.jpg" alt="Engraving of a columned reading room in the ancient Library of Alexandria, with scholars and scrolls." loading="lazy" decoding="async" width="640" height="400">
-                            <figcaption>Reconstruction · 19th century</figcaption>
-                        </figure>
-                        <div class="toc__body">
-                            <p class="toc__era"><span class="toc__open-tag">Open now</span> Chapter I · 48 BC — today</p>
-                            <h3 class="toc__title">
-                                                                    <a href="scenario.html">The Library That Never Burned</a>
-                                                            </h3>
-                            <p class="toc__q">What if the Library of Alexandria had never been lost?</p>
-                            <p class="toc__teaser">Four decisions. Two thousand years. One archive that could have changed everything.</p>
-                            <p class="toc__cap"><span>O. von Corven, <em>The Great Library of Alexandria</em>, 19th century. Engraving after an ancient description — an imagined scene, not a view from life.</span></p>
-                        </div>
-                        <div class="toc__foot">
-                                                            <a class="toc__cta" href="scenario.html">
-                                    <span>Read the chapter</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15M13 6l6 6-6 6"/></svg>                                </a>
-                                                    </div>
-                    </li>
-                                    <li class="toc__row" data-reveal style="--rd:90ms">
-                        <span class="toc__num" aria-hidden="true">02</span>
-                        <figure class="toc__plate">
-                            <img src="assets/img/history/armada-1588.jpg" alt="Painting of English and Spanish sailing ships fighting at sea in 1588." loading="lazy" decoding="async" width="640" height="400">
-                            <figcaption>Painting · 16th century</figcaption>
-                        </figure>
-                        <div class="toc__body">
-                            <p class="toc__era"> Chapter II · 1588</p>
-                            <h3 class="toc__title">
-                                                                    The Invincible Armada                                                            </h3>
-                            <p class="toc__q">What if the Spanish Armada had reached the English shore?</p>
-                            <p class="toc__teaser">A storm, a fleet, and the shape of the Atlantic world.</p>
-                            <p class="toc__cap"><span>English school, <em>English Ships and the Spanish Armada, August 1588</em>. Oil on poplar panel, 16th century. Royal Museums Greenwich (BHC0262).</span></p>
-                        </div>
-                        <div class="toc__foot">
-                                                            <span class="toc__soon">In preparation</span>
-                                                    </div>
-                    </li>
-                                    <li class="toc__row" data-reveal style="--rd:180ms">
-                        <span class="toc__num" aria-hidden="true">03</span>
-                        <figure class="toc__plate">
-                            <img src="assets/img/history/cole-destruction.jpg" alt="Painting of a classical city in flames, a statue toppled in the foreground and crowds fleeing." loading="lazy" decoding="async" width="640" height="400">
-                            <figcaption>Painting · 1836</figcaption>
-                        </figure>
-                        <div class="toc__body">
-                            <p class="toc__era"> Chapter III · 476 AD</p>
-                            <h3 class="toc__title">
-                                                                    Rome Without End                                                            </h3>
-                            <p class="toc__q">What if Rome had never fallen?</p>
-                            <p class="toc__teaser">An empire that learned to share its power — or lost it all the same.</p>
-                            <p class="toc__cap"><span>Thomas Cole, <em>The Course of Empire: Destruction</em>, 1836. Oil on canvas. New-York Historical Society.</span></p>
-                        </div>
-                        <div class="toc__foot">
-                                                            <span class="toc__soon">In preparation</span>
-                                                    </div>
-                    </li>
-                            </ol>
+                <li class="toc__row toc__row--open toc__row--lead" data-reveal>
+                    <span class="toc__num" aria-hidden="true">01</span>
+                    <figure class="toc__plate">
+                        <img src="assets/img/history/library-alexandria-corven.jpg" alt="Engraving of a columned reading room in the ancient Library of Alexandria, with scholars and scrolls." loading="lazy" decoding="async" width="640" height="400">
+                        <figcaption>Reconstruction · 19th century</figcaption>
+                    </figure>
+                    <div class="toc__body">
+                        <p class="toc__era"><span class="toc__open-tag">Playable now</span> Chapter I · 48 BC — the distant future</p>
+                        <h3 class="toc__title">
+                            <a href="scenario.html">The Library That Never Burned</a>
+                        </h3>
+                        <p class="toc__q">What if the Library of Alexandria had never been lost?</p>
+                        <p class="toc__teaser">One Alexandria thread. Six eras, from 48 BC to the distant future. Three saga endings after the finale.</p>
+                        <p class="toc__cap"><span>O. von Corven, <em>The Great Library of Alexandria</em>, 19th century. Engraving after an ancient description — an imagined scene, not a view from life.</span></p>
+                    </div>
+                    <div class="toc__foot" style="display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;white-space:normal;">
+                        <a class="toc__cta" href="scenario.html">
+                            <span>Play the chapter</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15M13 6l6 6-6 6"/></svg>                        </a>
+                        <a class="link-arrow" href="read.html"><span>Read the chapter</span></a>
+                    </div>
+                </li>
+            </ol>
+
+            <div style="margin-top:30px;">
+                <h3 style="margin:0 0 10px;font-family:var(--sans, Inter, sans-serif);font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);">Inside this thread · six eras</h3>
+                <ol style="list-style:none;margin:0;padding:0;border-top:1px solid var(--line-2);">
+                                            <li style="display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--line);">
+                            <span aria-hidden="true" style="flex:none;width:28px;font-family:var(--serif);font-style:italic;font-size:21px;line-height:1.1;color:var(--ox);">I</span>
+                            <div style="min-width:0;">
+                                <p style="margin:0;font-family:var(--serif);font-size:20px;line-height:1.2;color:var(--ink);">The Ancient World                                    <span style="font-family:var(--sans, Inter, sans-serif);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);white-space:nowrap;"> · 48 BC – 400 AD</span>
+                                </p>
+                                <p style="margin:4px 0 0;font-size:14px;line-height:1.55;color:var(--muted);max-width:72ch;">The Library’s survival, its scholars, its political alliances, and the first copies that travel.</p>
+                            </div>
+                        </li>
+                                            <li style="display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--line);">
+                            <span aria-hidden="true" style="flex:none;width:28px;font-family:var(--serif);font-style:italic;font-size:21px;line-height:1.1;color:var(--ox);">II</span>
+                            <div style="min-width:0;">
+                                <p style="margin:0;font-family:var(--serif);font-size:20px;line-height:1.2;color:var(--ink);">The Transforming Mediterranean                                    <span style="font-family:var(--sans, Inter, sans-serif);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);white-space:nowrap;"> · 400 – 1000 AD</span>
+                                </p>
+                                <p style="margin:4px 0 0;font-size:14px;line-height:1.55;color:var(--muted);max-width:72ch;">Successor states, changing political powers, scientific competition, religious and cultural change. The school’s students, the Persian count and the paper road.</p>
+                            </div>
+                        </li>
+                                            <li style="display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--line);">
+                            <span aria-hidden="true" style="flex:none;width:28px;font-family:var(--serif);font-style:italic;font-size:21px;line-height:1.1;color:var(--ox);">III</span>
+                            <div style="min-width:0;">
+                                <p style="margin:0;font-family:var(--serif);font-size:20px;line-height:1.2;color:var(--ink);">The Medieval World                                    <span style="font-family:var(--sans, Inter, sans-serif);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);white-space:nowrap;"> · 1000 – 1450 AD</span>
+                                </p>
+                                <p style="margin:4px 0 0;font-size:14px;line-height:1.55;color:var(--muted);max-width:72ch;">New centres of knowledge, expanding trade networks, new technologies and institutional change. The Cairo vault, the book of engines, the sultan’s colleges and the printing letter.</p>
+                            </div>
+                        </li>
+                                            <li style="display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--line);">
+                            <span aria-hidden="true" style="flex:none;width:28px;font-family:var(--serif);font-style:italic;font-size:21px;line-height:1.1;color:var(--ox);">IV</span>
+                            <div style="min-width:0;">
+                                <p style="margin:0;font-family:var(--serif);font-size:20px;line-height:1.2;color:var(--ink);">The Age of Global Transformation                                    <span style="font-family:var(--sans, Inter, sans-serif);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);white-space:nowrap;"> · 1450 – 1850</span>
+                                </p>
+                                <p style="margin:4px 0 0;font-size:14px;line-height:1.55;color:var(--muted);max-width:72ch;">Exploration, industrialisation, scientific revolutions and new political systems. The printer’s letter, the pilot’s charts, the press in the capital, the commission of scholars and the press at Bulaq.</p>
+                            </div>
+                        </li>
+                                            <li style="display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--line);">
+                            <span aria-hidden="true" style="flex:none;width:28px;font-family:var(--serif);font-style:italic;font-size:21px;line-height:1.1;color:var(--ox);">V</span>
+                            <div style="min-width:0;">
+                                <p style="margin:0;font-family:var(--serif);font-size:20px;line-height:1.2;color:var(--ink);">The Modern World                                    <span style="font-family:var(--sans, Inter, sans-serif);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);white-space:nowrap;"> · 1850 – today</span>
+                                </p>
+                                <p style="margin:4px 0 0;font-size:14px;line-height:1.55;color:var(--muted);max-width:72ch;">An invented modern world of institutions, knowledge and technology, with no real named countries: the engine on the quay, the wire, the city of lamps, the school in wartime, the right to learn, the thinking machine and the open network.</p>
+                            </div>
+                        </li>
+                                            <li style="display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--line);">
+                            <span aria-hidden="true" style="flex:none;width:28px;font-family:var(--serif);font-style:italic;font-size:21px;line-height:1.1;color:var(--ox);">VI</span>
+                            <div style="min-width:0;">
+                                <p style="margin:0;font-family:var(--serif);font-size:20px;line-height:1.2;color:var(--ink);">The Distant Future                                    <span style="font-family:var(--sans, Inter, sans-serif);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);white-space:nowrap;"> · the next two thousand years</span>
+                                </p>
+                                <p style="margin:4px 0 0;font-size:14px;line-height:1.55;color:var(--muted);max-width:72ch;">An invented far future of institutions, knowledge and technology, with no real named countries: the keeper of the machine, the open ledger, the light that never burns out, the long dry years, the first settlement off the planet, the long memory and the last reading.</p>
+                            </div>
+                        </li>
+                                    </ol>
+                <p style="margin:14px 0 0;font-size:13px;line-height:1.55;color:var(--muted);">After Era VI the thread enters the finale for one of three saga endings. Your choices set the facts later eras read.</p>
+            </div>
         </div>
     </section>
 
@@ -174,7 +222,7 @@
                     <span class="method__num" aria-hidden="true">II</span>
                     <div class="method__body">
                         <h3>Hear it, then decide</h3>
-                        <p>Short narrated lines set the scene. Then history hands you the pen. Two choices stand before you; neither one is safe.</p>
+                        <p>Short narrated lines set the scene. Then history hands you the pen. A few short choices stand before you; none is safe.</p>
                     </div>
                 </li>
                 <li class="method__item" data-reveal style="--rd:200ms">
@@ -192,10 +240,13 @@
     <section class="band" aria-labelledby="bandTitle">
         <div class="wrap band__grid">
             <div class="band__copy" data-reveal>
-                <p class="band__kicker">Chapter I is open</p>
+                <p class="band__kicker">Chapter I is playable now</p>
                 <h2 class="band__title" id="bandTitle">The Library of Alexandria <br><em>is on fire.</em></h2>
-                <p class="band__text">48 BC. The scrolls are one street away from the flames. You have twenty minutes and a ship at the quay.</p>
-                <a class="btn btn--paper" href="scenario.html"><span>Pull the first thread</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a>
+                <p class="band__text">48 BC. The scrolls are one street away from the flames. You have twenty minutes and a ship at the quay. One thread will carry your answer through six eras.</p>
+                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px;">
+                    <a class="btn btn--paper" href="scenario.html"><span>Pull the first thread</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a>
+                    <a class="link-arrow" href="read.html" style="color:var(--paper-3);"><span>Read the chapter</span></a>
+                </div>
             </div>
 
             <figure class="band__plate" data-reveal style="--rd:140ms">
@@ -220,8 +271,9 @@
         <div class="site-foot__cols">
             <nav class="site-foot__nav" aria-label="Footer">
                 <p class="site-foot__h">Read</p>
-                <a href="index.html#chapters">All chapters</a>
-                <a href="scenario.html">Chapter I — The Library That Never Burned</a>
+                <a href="index.html#chapters">The chapter</a>
+                <a href="scenario.html">Play the chapter</a>
+                <a href="read.html">Read the chapter</a>
                 <a href="index.html#method">How a chapter works</a>
             </nav>
             <div class="site-foot__col">
@@ -265,7 +317,8 @@
 
 <!-- Sound engine first: scenario.js reads window.WhatifSound when it loads
      (mood changes and narration ducking depend on it being there already). -->
-<script src="assets/js/sound.js?v=1798344213" defer></script>
-<script src="assets/js/core.js?v=1798344213" defer></script>
+<script src="assets/js/sound.js?v=1798394115" defer></script>
+<script src="assets/js/visual.js?v=1798394115" defer></script>
+<script src="assets/js/core.js?v=1798394115" defer></script>
 </body>
 </html>

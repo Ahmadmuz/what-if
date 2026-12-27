@@ -54,6 +54,11 @@ You need a Google account and access to cPanel for the site.
    Google rejects any difference, including a missing `www.` or a trailing slash.
 6. Choose **Create**. Copy the **Client ID** and the **Client secret**.
 
+**For this live site (`https://whatif.muzamel.com`), use these exact values:**
+
+- Authorised JavaScript origin: `https://whatif.muzamel.com`
+- Authorised redirect URI: `https://whatif.muzamel.com/api/auth.php?action=google_callback`
+
 ## 4. Put the two values into the site settings
 
 Use cPanel environment variables (preferred) or edit `includes/config.php`
@@ -70,6 +75,11 @@ Notes:
 
 - `WHATIF_SITE_URL` is also used for the confirmation and password-reset links
   in email. Set it so those links use the public HTTPS address.
+- On the live server these values are already stored in `includes/config.php`
+  (file mode `600`) or in the host's environment variables. In Freebuff, save
+  them under **Settings → Project settings → Secrets** as `GOOGLE_CLIENT_ID`
+  and `GOOGLE_CLIENT_SECRET` so the assistant can add them without the secret
+  appearing in chat.
 - Never commit the secret to a repository, paste it into chat or email it.
 - On a cPanel host the PHP extension `curl` is normally enabled. If it is not,
   the Google exchange cannot run and the page says the sign-in did not finish.
@@ -93,11 +103,19 @@ Notes:
 
 - The `state` value is random, kept in the visitor's own session, single use
   and valid for 10 minutes (CSRF protection for the callback).
+- PKCE (S256) is used: a random verifier stays in the session and only its
+  hash goes to Google, so a stolen authorisation code cannot be exchanged.
+- If the visitor cancels on Google's screen, the account page says
+  "Google sign-in was cancelled. Please try again." instead of a failure.
 - The token exchange uses the client secret only on the server.
 - Only a Google address with `email_verified: true` is accepted.
-- An existing email account is linked by adding `google_sub`; a new one is
-  created with `email_verified = 1` and a random password hash, so password
-  sign-in is not possible for that account until the player sets one.
+- An existing verified email account is linked by adding `google_sub`.
+- If the local account was never verified, Google sign-in replaces its
+  password with a random hash before linking, so someone who typed that
+  address first cannot keep a password key to it.
+- A new Google account gets `email_verified = 1` and a random password hash,
+  so password sign-in is not possible for that account until the player sets
+  one with "Forgot your password?".
 - Disabled accounts are refused.
 - No email address is returned by the public leaderboard or any other
   player's page.
