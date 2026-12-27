@@ -40,6 +40,8 @@
   var THREADS_KEY = 'whatif.threads.v1';
   var THREAD_PREFIX = 'whatif.thread.';
   var MAX_THREADS = (PACK && PACK.limits && PACK.limits.maxThreads) || 12;
+  /* Danger warning stays off until the rules allow a meter below 30. */
+  var DANGER_ENABLED = false;
 
   function sound(name) {
     if (snd && typeof snd[name] === 'function') {
@@ -61,7 +63,7 @@
   function signed(n) { return (n > 0 ? '+' : '') + n; }
 
   var el = {
-    story: $('.story'),
+    story: $('.play__story'),
     head: $('#storyHead'),
     year: $('#storyYear'),
     place: $('#storyPlace'),
@@ -75,6 +77,32 @@
     meterBar: $('#meterBar'),
     meterVal: $('#meterVal'),
     choices: $('#choices'),
+    play: $('.play'),
+    playStage: $('#playStage'),
+    playGrid: $('#playGrid'),
+    eraStrip: $('#eraStripList'),
+    eraCard: $('#eraCard'),
+    eraCardKicker: $('#eraCardKicker'),
+    eraCardTitle: $('#eraCardTitle'),
+    eraCardSpan: $('#eraCardSpan'),
+    eraCardText: $('#eraCardText'),
+    eraCardGo: $('#eraCardGo'),
+    metersList: $('#metersList'),
+    meterDanger: $('#meterDanger'),
+    scenePic: $('#scenePic'),
+    scenePicFrame: $('#scenePicFrame'),
+    scenePicImg: $('#scenePicImg'),
+    scenePicCaption: $('#scenePicCaption'),
+    picPause: $('#picPause'),
+    picInfo: $('#picInfo'),
+    scenePicCredit: $('#scenePicCredit'),
+    consequence: $('#consequence'),
+    threadLine: $('#threadLine'),
+    historyOpen: $('#historyOpen'),
+    historySheet: $('#historySheet'),
+    historyClose: $('#historyClose'),
+    historyArchive: $('#historyArchive'),
+    historyLedger: $('#historyLedger'),
     railFill: $('#railFill'),
     railSteps: $('#railSteps'),
     mapSvg: $('#mapSvg'),
@@ -356,7 +384,7 @@
      Narration
      --------------------------------------------------------------------- */
   function setSpeakingLine(i) {
-    $$('.beat', el.body).forEach(function (beat, idx) {
+    $$('.play-beat', el.body).forEach(function (beat, idx) {
       var on = idx === i;
       beat.classList.toggle('is-speaking', on);
       if (on) beat.setAttribute('aria-current', 'true');
@@ -460,6 +488,7 @@
 
   function startNarration() {
     if (!narrator || !narrator.supported || !narrator.enabled()) return;
+    if (el.playStage && el.playStage.classList.contains('is-ending')) return;
     window.setTimeout(function () { if (!busy) narrator.play(); }, 140);
   }
 
@@ -974,8 +1003,11 @@
     if (!t2) return;
     stopNarration();
     sound('chime');
+    pendingBeat = null;
+    lastMeterVals = null;
     eraStore(t2);
     state.choices = normalizeChoices(TL.legacyIds(PACK, t2));
+    recordEndingReached(t2);
     renderAll(true);
     afterSwap();
   }
@@ -1089,6 +1121,7 @@
      Timeline rail
      --------------------------------------------------------------------- */
   function renderRail() {
+    if (!el.railSteps || !el.railFill) return;
     var step = Math.min(state.choices.length, S.nodes.length);
     var buttons = $$('.rail-step', el.railSteps);
     buttons.forEach(function (btn, i) {
@@ -1649,10 +1682,944 @@
   }
 
   /* ---------------------------------------------------------------------
+     Play screen (Phase 9): one scene, four meters, consequence beat.
+     The rules stay in the pure engine (timeline.js). This layer renders.
+     --------------------------------------------------------------------- */
+  var METERS = [
+    { id: 'knowledge', label: 'Knowledge', vars: ['science', 'technology'] },
+    { id: 'trust',     label: 'Trust',     vars: ['stability', 'exchange'] },
+    { id: 'influence', label: 'Influence', vars: ['institution', 'trade'] },
+    { id: 'power',     label: 'Power',     vars: ['power'] }
+  ];
+  var END_KEY = 'whatif.endings.' + (PACK && PACK.slug ? PACK.slug : 'alexandria') + '.v1';
+  var CARD_PREFIX = 'whatif.eracard.v1.';
+  var BACK_PREFIX = 'whatif.backstack.v1.';
+  var pendingBeat = null;
+  var lastMeterVals = null;
+  var playEraSeen = {};
+  var picKey = '';
+  var eraCardCurrent = null;
+  var ENDING_SUMMARIES = {
+    'city-of-mind': 'You chose to share at every turn. The Library stayed open, its ideas reached the press, the shipyard and the school, and the city kept the habit of asking who else should read with you.',
+    'fortress-of-scrolls': 'You saved the scrolls three times and showed them to almost no one. The collection survived behind guarded walls, but a hoard not yet a library taught few readers and changed little beyond its door.',
+    'quiet-workshop': 'You kept the last machine for the city. The Library stayed open, while the workshop worked behind a closed door. Its engines served Alexandria, but other cities could not copy them or learn from them.',
+    'long-ember': 'You saved part of the archive, and much of the rest slipped away, as it did in our history. A smaller Library endured. Some of its ideas still travelled, while others arrived centuries late to new readers.',
+    'silent-archive': 'You kept the scrolls safe and shut the door. The collection survived behind a locked entrance, but a library no one could read changed nothing. Few hands touched the shelves, and the city forgot what it held.',
+    'finale-good': 'The record was kept in every hand, the machine’s reasons were checked in public, and the school gave up its privacy to do it. The thread stayed open, and the city paid for it. The next hand could read it.',
+    'finale-bad': 'The record stayed in a few hands, the machine answered alone, and each year fewer people came to read and write. Humanity ended quietly, and the record remains. The record was kept, and the people who made it ended.',
+    'finale-middle': 'The school, the machine and the ledger carried on. Some doors stayed shut and some losses went unrepaired, and the city kept what it had. Much was kept; some things were left behind. The city carried on.'
+  };
+
+  function wordsOf(s) {
+    s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+    return s ? s.split(' ') : [];
+  }
+  function capWords(s, max) {
+    var w = wordsOf(s);
+    if (w.length <= max) return w.join(' ');
+    return w.slice(0, max).join(' ').replace(/[.,;:!?]+$/, '') + '…';
+  }
+  function beatText(b) {
+    return typeof b === 'string' ? b : ((b && b.t) || '');
+  }
+  function sceneBeatTexts(sc) {
+    return ((sc && sc.beats) || []).map(beatText).filter(function (x) { return x; });
+  }
+  function archiveBeatTexts(sc) {
+    var src = (sc && sc.archive_beats && sc.archive_beats.length) ? sc.archive_beats : ((sc && sc.beats) || []);
+    return src.map(beatText).filter(function (x) { return x; });
+  }
+  function allEras() {
+    var a = (PACK && PACK.eras ? PACK.eras.slice() : []);
+    if (PACK && PACK.finale) a.push(PACK.finale);
+    return a;
+  }
+  function playEraById(id) {
+    var a = allEras();
+    for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i];
+    return null;
+  }
+  function eraLabel(era) {
+    if (!era) return '';
+    return (era.id === 'finale' || era.numeral === 'Finale') ? 'Finale' : 'Era ' + era.numeral;
+  }
+  function fmtNum(n) {
+    var r = Math.round(n * 10) / 10;
+    return Number.isInteger(r) ? String(r) : r.toFixed(1);
+  }
+  function fmtDelta(n) {
+    var r = Math.round(n * 10) / 10;
+    if (Math.abs(r) < 0.05) return '';
+    return (r > 0 ? '+' : '') + (Number.isInteger(r) ? String(r) : r.toFixed(1));
+  }
+  function meterValsFor(t) {
+    var v = (t && t.vars) || {};
+    var out = {};
+    METERS.forEach(function (m) {
+      var sum = 0;
+      m.vars.forEach(function (name) { sum += Number(v[name] || 0); });
+      var val = 50 + (m.vars.length > 1 ? sum / m.vars.length : sum);
+      out[m.id] = clamp(val, 0, 100);
+    });
+    return out;
+  }
+  function touchedMetersFor(c) {
+    var vars = (c && c.effects && c.effects.vars) || {};
+    var out = [];
+    METERS.forEach(function (m) {
+      var sum = 0;
+      m.vars.forEach(function (name) { sum += Number(vars[name] || 0); });
+      var val = m.vars.length > 1 ? sum / m.vars.length : sum;
+      if (Math.abs(val) > 0.0001) out.push(m);
+    });
+    return out;
+  }
+
+  function renderMeters(prev, cur, showDelta, animate) {
+    if (!el.metersList) return;
+    if (el.play) el.play.classList.toggle('is-danger-on', DANGER_ENABLED);
+    if (el.metersList.children.length !== METERS.length) {
+      el.metersList.innerHTML = METERS.map(function (m) {
+        return '<li class="meter" data-meter="' + m.id + '">'
+          + '<div class="meter__top"><span class="meter__label">' + esc(m.label) + '</span>'
+          + '<span class="meter__val" data-val></span><span class="meter__delta" data-delta></span></div>'
+          + '<div class="meter__bar" role="progressbar" aria-label="' + esc(m.label) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><i class="meter__fill" data-fill></i></div>'
+          + '<span class="meter__warn" data-warn hidden>Low · danger</span></li>';
+      }).join('');
+    }
+    var danger = [];
+    METERS.forEach(function (m) {
+      var li = $('.meter[data-meter="' + m.id + '"]', el.metersList);
+      if (!li) return;
+      var val = cur[m.id];
+      var old = prev && typeof prev[m.id] === 'number' ? prev[m.id] : val;
+      var vEl = $('[data-val]', li);
+      if (vEl) vEl.textContent = fmtNum(val);
+      var dEl = $('[data-delta]', li);
+      if (dEl) {
+        var d = val - old;
+        if (showDelta && Math.abs(d) > 0.049) {
+          dEl.textContent = fmtDelta(d);
+          dEl.classList.toggle('is-pos', d > 0);
+          dEl.classList.toggle('is-neg', d < 0);
+        } else {
+          dEl.textContent = '';
+          dEl.classList.remove('is-pos', 'is-neg');
+        }
+      }
+      var fill = $('[data-fill]', li);
+      var pct = clamp(val, 0, 100);
+      if (fill) {
+        if (animate && !reduceMotion.matches) {
+          fill.style.width = clamp(old, 0, 100) + '%';
+          void fill.offsetWidth;
+          requestAnimationFrame(function () { fill.style.width = pct + '%'; });
+        } else {
+          fill.style.width = pct + '%';
+        }
+      }
+      var bar = $('.meter__bar', li);
+      if (bar) bar.setAttribute('aria-valuenow', String(Math.round(val)));
+      var low = DANGER_ENABLED && val < 30;
+      li.classList.toggle('is-danger', low);
+      var warn = $('[data-warn]', li);
+      if (warn) warn.hidden = !low;
+      li.setAttribute('aria-label', m.label + ' ' + fmtNum(val) + ' out of 100' + (low ? ', danger low' : ''));
+      if (low) danger.push(m.label);
+    });
+    if (el.meterDanger) {
+      el.meterDanger.hidden = !danger.length;
+      el.meterDanger.textContent = danger.length ? 'Danger: ' + danger.join(', ') + ' low.' : '';
+    }
+  }
+
+  function cardSeen(t, eraId) {
+    if (playEraSeen[(t.id || '') + '|' + eraId]) return true;
+    try {
+      var raw = window.localStorage.getItem(CARD_PREFIX + (t.id || ''));
+      var d = raw ? JSON.parse(raw) : null;
+      return !!(d && d[eraId]);
+    } catch (err) { return false; }
+  }
+  function markCardSeen(t, eraId) {
+    playEraSeen[(t.id || '') + '|' + eraId] = true;
+    try {
+      var k = CARD_PREFIX + (t.id || '');
+      var raw = window.localStorage.getItem(k);
+      var d = raw ? JSON.parse(raw) : null;
+      if (!d || typeof d !== 'object') d = {};
+      d[eraId] = true;
+      window.localStorage.setItem(k, JSON.stringify(d));
+    } catch (err) { /* card repeats next time; play still works */ }
+  }
+  function showEraCardView(t, era) {
+    eraCardCurrent = { threadId: t.id, eraId: era.id };
+    var isFin = era.id === 'finale';
+    if (el.eraCardKicker) el.eraCardKicker.textContent = isFin ? 'Finale' : 'Era ' + era.numeral;
+    if (el.eraCardTitle) el.eraCardTitle.textContent = era.title || '';
+    if (el.eraCardSpan) el.eraCardSpan.textContent = era.span || '';
+    if (el.eraCardText) el.eraCardText.textContent = era.card || era.blurb || '';
+    if (el.eraCardGo) el.eraCardGo.innerHTML = '<span>' + esc(isFin ? 'Enter the finale' : 'Begin Era ' + era.numeral) + '</span>' + ic('arrow');
+    if (el.eraCard) el.eraCard.hidden = false;
+    if (el.playGrid) el.playGrid.hidden = true;
+  }
+  function hideEraCardView() {
+    eraCardCurrent = null;
+    if (el.eraCard) el.eraCard.hidden = true;
+    if (el.playGrid) el.playGrid.hidden = false;
+  }
+  function enterFromEraCard() {
+    if (!eraCardCurrent) return;
+    var t = ensurePlayThread();
+    if (!t) return;
+    markCardSeen(t, eraCardCurrent.eraId);
+    hideEraCardView();
+    playAction();
+    sound('tick');
+    renderAll(false);
+    afterSwap();
+  }
+
+  /* Direct preview link: ?scene=<scene-id> opens one scene for testing. */
+  function applySceneLink() {
+    if (!tEnabled()) return;
+    var m = /[?&]scene=([A-Za-z0-9_-]+)/.exec(window.location.search || '');
+    if (!m) return;
+    var sc = tScene(decodeURIComponent(m[1]));
+    if (!sc) return;
+    var era = playEraById(sc.eraId) || {};
+    var t = TL.create(PACK, { name: 'Preview · ' + (era.theme || era.title || sc.eraId), now: Date.now() });
+    t.eraId = sc.eraId;
+    t.sceneId = sc.id;
+    t.status = 'playing';
+    t.endingId = null;
+    (PACK.vars || []).forEach(function (k) { t.vars[k] = 0; });
+    var facts = {};
+    Object.keys(PACK.facts || {}).forEach(function (k) { facts[k] = true; });
+    t.facts = facts;
+    t.decisions = {};
+    t.ack = {};
+    t.leads = {};
+    if (!tStore(t)) return;
+    tIndex.ids.push(t.id);
+    tIndex.active = t.id;
+    tWriteIndex();
+    allEras().forEach(function (e) { markCardSeen(t, e.id); });
+    if (PACK.finale && sc.eraId === PACK.finale.id) markCardSeen(t, PACK.finale.id);
+    try {
+      window.history.replaceState(null, '', window.location.pathname + '?slug=' + encodeURIComponent(S.slug || 'alexandria'));
+    } catch (err) { /* the preview thread is saved even if the URL stays */ }
+  }
+
+  function ensurePlayThread() {
+    if (!tEnabled()) return null;
+    var cur = tActive();
+    if (cur) return cur;
+    if (state.choices.length) {
+      threadMirror();
+      cur = tActive();
+      if (cur) return cur;
+    }
+    if (tIndex.ids.length >= MAX_THREADS) {
+      tNotice = 'You have ' + MAX_THREADS + ' saved threads. Delete one in History to begin another.';
+      return null;
+    }
+    tNotice = '';
+    var t = TL.create(PACK, { name: 'Thread ' + (tIndex.ids.length + 1), now: Date.now() });
+    tIndex.ids.push(t.id);
+    tIndex.active = t.id;
+    tStore(t);
+    tWriteIndex();
+    tRemoteSave(t);
+    return t;
+  }
+
+  function renderPlayEraStrip(t) {
+    if (!el.eraStrip) return;
+    var order = allEras().map(function (e) { return e.id; });
+    var active = t ? t.eraId : 'era-1';
+    var curIdx = order.indexOf(active);
+    if (curIdx < 0) curIdx = 0;
+    var currentLi = null;
+    Array.prototype.forEach.call(el.eraStrip.children, function (li) {
+      var id = li.getAttribute('data-era-id');
+      var idx = order.indexOf(id);
+      var on = id === active;
+      var done = idx > -1 && idx < curIdx;
+      li.classList.toggle('is-current', on);
+      li.classList.toggle('is-done', done);
+      if (on) { li.setAttribute('aria-current', 'step'); currentLi = li; } else li.removeAttribute('aria-current');
+      var era = playEraById(id) || {};
+      li.title = (era.title || '') + (era.span ? ' · ' + era.span : '');
+      li.setAttribute('aria-label', (era.numeral ? era.numeral + ' ' : '') + (era.title || '') + (on ? ' (current)' : done ? ' (done)' : ''));
+      var titleEl = li.querySelector('.erastrip__title');
+      if (titleEl) titleEl.textContent = era.theme || era.title || '';
+    });
+    if (currentLi && el.eraStrip.scrollWidth > el.eraStrip.clientWidth + 4) {
+      var want = currentLi.offsetLeft - (el.eraStrip.clientWidth - currentLi.offsetWidth) / 2;
+      el.eraStrip.scrollLeft = Math.max(0, want);
+    }
+  }
+
+  function shortCaption(sc, im) {
+    if (sc && sc.caption) return sc.caption;
+    if (im && im.title) {
+      var w = String(im.title).replace(/[—–]/g, ' ').split(/\s+/).filter(Boolean);
+      return w.slice(0, 5).join(' ');
+    }
+    return '';
+  }
+  function renderScenePic(sc) {
+    if (!el.scenePic || !el.scenePicImg) return;
+    var im = sc && sc.plate && IMG[sc.plate];
+    if (!im) {
+      el.scenePic.hidden = true;
+      if (el.playGrid) el.playGrid.classList.add('no-pic');
+      picKey = '';
+      return;
+    }
+    el.scenePic.hidden = false;
+    if (el.playGrid) el.playGrid.classList.remove('no-pic');
+    var img = el.scenePicImg;
+    img.src = im.src;
+    img.srcset = im.srcset || '';
+    img.sizes = '(max-width: 720px) 100vw, 560px';
+    img.width = im.w || 960;
+    img.height = im.h || 720;
+    img.alt = im.alt || '';
+    img.style.objectPosition = im.crop || '50% 50%';
+    if (el.scenePicCaption) el.scenePicCaption.textContent = shortCaption(sc, im);
+    if (el.scenePicCredit) {
+      el.scenePicCredit.innerHTML = '<p><strong>' + esc(im.kind || '') + '</strong> · ' + esc(im.title || '') + '</p>'
+        + '<p>' + esc(im.by || '') + ' · ' + esc(im.credit || '') + '</p>'
+        + (im.note ? '<p>' + esc(im.note) + '</p>' : '');
+    }
+    if (el.picInfo) el.picInfo.open = false;
+    el.scenePic.classList.remove('is-paused', 'is-still');
+    var still = reduceMotion.matches;
+    if (el.picPause) {
+      el.picPause.hidden = !!still;
+      el.picPause.disabled = !!still;
+      el.picPause.classList.remove('is-paused');
+      el.picPause.setAttribute('aria-pressed', 'false');
+      el.picPause.textContent = 'Pause';
+      el.picPause.setAttribute('aria-label', 'Pause image motion');
+    }
+    el.scenePic.classList.toggle('scene-pic--diagram', !!im.sketch);
+    var key = sc.id + '|' + sc.plate;
+    img.classList.remove('is-playing');
+    picKey = key;
+    if (!still) {
+      void img.offsetWidth;
+      img.classList.add('is-playing');
+    }
+  }
+  function pausePic() {
+    if (!el.scenePic || !el.picPause || reduceMotion.matches) return;
+    var paused = el.scenePic.classList.toggle('is-paused');
+    el.picPause.setAttribute('aria-pressed', paused ? 'true' : 'false');
+    el.picPause.textContent = paused ? 'Resume' : 'Pause';
+    el.picPause.setAttribute('aria-label', paused ? 'Resume image motion' : 'Pause image motion');
+  }
+
+  function renderPlayStory(sc) {
+    var beats = sceneBeatTexts(sc);
+    if (el.body) {
+      el.body.innerHTML = '<p class="play__story-inner">' + beats.map(function (txt, i) {
+        return '<span class="play-beat" data-beat="' + i + '">' + esc(txt) + '</span>';
+      }).join(' ') + '</p>';
+    }
+    if (snd && typeof snd.setMood === 'function') snd.setMood(sc.mood || ((sc.eraId === 'finale') ? 'ending' : 'node'));
+    setNarrationTrack({ beats: beats.map(function (txt) { return { t: txt }; }) });
+  }
+
+  function renderPlayChoices(t, sc) {
+    var list = TL.choicesFor ? TL.choicesFor(PACK, t, sc) : (sc.choices || []);
+    if (!list.length) return '';
+    return list.map(function (c, idx) {
+      var tags = touchedMetersFor(c);
+      var tagHtml = tags.length
+        ? '<span class="pchoice__tags">' + tags.map(function (m) { return '<span class="pchoice__tag">' + esc(m.label) + '</span>'; }).join('') + '</span>'
+        : '';
+      var aria = c.label + (tags.length ? ' Touches ' + tags.map(function (m) { return m.label; }).join(' and ') + '.' : '');
+      return '<button type="button" class="pchoice" data-play-pos="' + idx + '" aria-label="' + esc(aria) + '">'
+        + '<span class="pchoice__key" aria-hidden="true">' + (idx === 0 ? 'A' : idx === 1 ? 'B' : 'C') + '</span>'
+        + '<span class="pchoice__body"><span class="pchoice__label">' + esc(c.label) + '</span>' + tagHtml + '</span>'
+        + '<span class="pchoice__arrow" aria-hidden="true">' + ic('arrow') + '</span></button>';
+    }).join('');
+  }
+
+  function shortResult(c) {
+    var s = (c && c.result) || (c && c.echo) || '';
+    if (!s && c && c.outcome) s = String(c.outcome).split(/[.!?]/)[0] + '.';
+    return capWords(s, 18);
+  }
+
+  function threadLineFor(t, era) {
+    var dec = t && t.decisions ? Object.keys(t.decisions).length : 0;
+    var open = (TL.openLeads ? TL.openLeads(t).length : 0);
+    var parts = [t && t.name ? t.name : 'Thread', eraLabel(era) || 'Thread', dec + (dec === 1 ? ' choice' : ' choices')];
+    if (open) parts.push(open + ' open ' + (open === 1 ? 'lead' : 'leads'));
+    return parts.join(' · ');
+  }
+
+  function renderEntering(entering, sc) {
+    window.clearTimeout(enterTimer);
+    if (!el.playStage) return;
+    el.playStage.classList.remove('is-enter');
+    if (!entering || reduceMotion.matches) return;
+    $$('.pchoice', el.choices).forEach(function (n, i) { n.style.setProperty('--i', i); });
+    void el.playStage.offsetWidth;
+    el.playStage.classList.add('is-enter');
+    enterTimer = window.setTimeout(function () { if (el.playStage) el.playStage.classList.remove('is-enter'); }, 900);
+  }
+
+  function renderNormalPlay(t, sc, era, entering) {
+    if (el.playStage) el.playStage.classList.remove('is-ending');
+    if (el.play) el.play.classList.remove('is-ending');
+    if (el.playGrid) el.playGrid.classList.remove('is-ending');
+    if (el.head) el.head.hidden = false;
+    el.year.textContent = sc.yearShort || sc.year || '';
+    el.place.textContent = sc.place || '';
+    el.chapter.textContent = era ? (era.id === 'finale' ? 'Finale' : 'Era ' + era.numeral + ' · ' + (era.theme || era.title || '')) : '';
+    el.title.textContent = sc.title || '';
+    renderScenePic(sc);
+    renderPlayStory(sc);
+    if (el.choices) {
+      var list = TL.choicesFor ? TL.choicesFor(PACK, t, sc) : (sc.choices || []);
+      el.choices.innerHTML = renderPlayChoices(t, sc) || '<button type="button" class="btn btn--ink" data-era-ack><span>Turn the page</span>' + ic('arrow') + '</button>';
+      el.choices.hidden = false;
+    }
+    if (el.consequence) { el.consequence.hidden = true; el.consequence.innerHTML = ''; }
+    var vals = meterValsFor(t);
+    renderMeters(lastMeterVals, vals, false, false);
+    lastMeterVals = vals;
+    if (el.threadLine) el.threadLine.textContent = threadLineFor(t, era);
+    renderEntering(entering, sc);
+    renderHistoryCurrent(t, sc, era);
+  }
+
+  function renderEraEndPlay(t, sc, era, entering) {
+    if (el.playStage) el.playStage.classList.remove('is-ending');
+    if (el.play) el.play.classList.remove('is-ending');
+    if (el.playGrid) el.playGrid.classList.remove('is-ending');
+    if (el.head) el.head.hidden = false;
+    el.year.textContent = sc.yearShort || sc.year || '';
+    el.place.textContent = sc.place || '';
+    el.chapter.textContent = era ? (era.id === 'finale' ? 'Finale' : 'Era ' + era.numeral + ' · ' + (era.theme || era.title || '')) : '';
+    el.title.textContent = sc.title || '';
+    renderScenePic(sc);
+    renderPlayStory(sc);
+    var stamp = era ? (era.id === 'finale' ? 'Finale' : 'End of Era ' + era.numeral) : 'End of an era';
+    var html = '';
+    if (t.status !== 'ended') {
+      html = '<div class="era-end-mini"><span class="ending__stamp">' + ic('star', 'icon') + esc(stamp) + '</span>'
+        + '<button type="button" class="btn btn--ink" data-era-ack><span>Turn the page</span>' + ic('arrow') + '</button></div>';
+    } else {
+      var next = TL.nextStep ? TL.nextStep(PACK, t) : null;
+      var nextLabel = next ? (next.finale ? 'Continue into the finale: ' + next.title : 'Continue into Era ' + next.numeral + ': ' + next.title) : 'Your thread is complete.';
+      html = '<div class="era-end-mini"><span class="ending__stamp">' + ic('star', 'icon') + esc(stamp) + '</span>'
+        + (next ? '<button type="button" class="btn btn--ink" data-era-next><span>' + esc(nextLabel) + '</span>' + ic('arrow') + '</button>' : '<p class="era-end-mini__hint">' + esc(nextLabel) + '</p>') + '</div>';
+    }
+    if (el.choices) { el.choices.innerHTML = html; el.choices.hidden = false; }
+    if (el.consequence) { el.consequence.hidden = true; el.consequence.innerHTML = ''; }
+    var vals = meterValsFor(t);
+    renderMeters(lastMeterVals, vals, false, false);
+    lastMeterVals = vals;
+    if (el.threadLine) el.threadLine.textContent = threadLineFor(t, era);
+    renderEntering(entering, sc);
+    renderHistoryCurrent(t, sc, era);
+  }
+
+  function isChapterEndingThread(t) {
+    if (!t || t.status !== 'ended' || !t.endingId) return false;
+    var ids = (PACK.endings || []).map(function (e) { return e.id; });
+    return ids.indexOf(t.endingId) >= 0;
+  }
+  function getFinaleRoute(t) {
+    if (!t || !PACK.finale) return null;
+    if (TL.finaleEnding) {
+      var r = TL.finaleEnding(PACK, t);
+      if (r) return r;
+    }
+    var list = PACK.finale.routes || [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === t.endingId) return list[i];
+    return null;
+  }
+  function endingSummaryFor(id, obj) {
+    if (ENDING_SUMMARIES[id]) return ENDING_SUMMARIES[id];
+    var s = (obj && (obj.summary || obj.epilogue)) || '';
+    if (obj && obj.tagline) s = s ? s + ' ' + obj.tagline : obj.tagline;
+    return s;
+  }
+  function endingSet() {
+    try {
+      var raw = window.localStorage.getItem(END_KEY);
+      var d = raw ? JSON.parse(raw) : [];
+      return Array.isArray(d) ? d.filter(function (x) { return typeof x === 'string'; }) : [];
+    } catch (err) { return []; }
+  }
+  function recordEndingId(id) {
+    if (!id) return;
+    var a = endingSet();
+    if (a.indexOf(id) < 0) {
+      a.push(id);
+      try { window.localStorage.setItem(END_KEY, JSON.stringify(a)); } catch (err) { /* local count is optional */ }
+    }
+  }
+  function endingsFound(ids) {
+    var set = endingSet();
+    var n = 0;
+    ids.forEach(function (id) { if (set.indexOf(id) >= 0) n++; });
+    return n;
+  }
+  function recordEndingReached(t) {
+    if (t && t.status === 'ended' && t.endingId) recordEndingId(t.endingId);
+  }
+  function niceFact(k) {
+    var desc = PACK.facts && PACK.facts[k];
+    if (!desc) return '';
+    desc = String(desc).replace(/^In this thread,\s*/i, '');
+    if (desc) desc = desc.charAt(0).toUpperCase() + desc.slice(1);
+    return desc;
+  }
+  function endingFactsFor(t, n) {
+    var all = [], seen = {};
+    (PACK.scenes || []).forEach(function (s) {
+      var d = t.decisions && t.decisions[s.id];
+      if (!d) return;
+      var chosen = null;
+      (s.choices || []).forEach(function (c) { if (c.id === d.choiceId) chosen = c; });
+      if (!chosen) return;
+      var ef = (chosen.effects && chosen.effects.facts) || {};
+      Object.keys(ef).forEach(function (k) {
+        if (!ef[k]) return;
+        var desc = niceFact(k);
+        if (!desc || seen[desc]) return;
+        seen[desc] = true;
+        all.push({ eraId: s.eraId, desc: desc });
+      });
+    });
+    var out = [];
+    if (all.length) {
+      if (all.length <= n) {
+        all.forEach(function (x) { out.push(x.desc); });
+      } else {
+        var used = {};
+        for (var i = 0; i < n; i++) {
+          var idx = Math.round(i * (all.length - 1) / (n - 1));
+          while (idx < all.length && used[idx]) idx++;
+          if (idx >= all.length) {
+            idx = 0;
+            while (idx < all.length && used[idx]) idx++;
+          }
+          if (idx < all.length) { used[idx] = true; out.push(all[idx].desc); }
+        }
+      }
+    }
+    if (out.length < n) {
+      var keys = t && t.facts ? Object.keys(t.facts) : [];
+      for (var j = keys.length - 1; j >= 0 && out.length < n; j--) {
+        var k = keys[j];
+        if (!t.facts[k]) continue;
+        var desc = niceFact(k);
+        if (desc && out.indexOf(desc) < 0) out.push(desc);
+      }
+    }
+    if (out.length < n) {
+      var dec = t && t.decisions ? Object.keys(t.decisions).length : 0;
+      var open = TL.openLeads ? TL.openLeads(t).length : 0;
+      var done = TL.resolvedLeads ? TL.resolvedLeads(t).length : 0;
+      var era = t ? playEraById(t.eraId) : null;
+      var fillers = [
+        dec + ' decisions were made on this thread.',
+        open + ' leads are still open; ' + done + ' were answered.',
+        'The thread ended in ' + (era ? (era.theme || era.title) : 'the story') + '.'
+      ];
+      fillers.forEach(function (f) { if (out.length < n && out.indexOf(f) < 0) out.push(f); });
+    }
+    return out.slice(0, n);
+  }
+  function renderEndingPlay(t, kind, era) {
+    var isFinale = kind === 'finale';
+    if (el.playStage) { el.playStage.classList.add('is-ending'); el.playStage.classList.remove('is-enter'); }
+    if (el.play) el.play.classList.add('is-ending');
+    if (el.playGrid) el.playGrid.classList.add('is-ending');
+    if (el.head) el.head.hidden = true;
+    if (el.body) el.body.innerHTML = '';
+    if (el.consequence) { el.consequence.hidden = true; el.consequence.innerHTML = ''; }
+    var ending = null, route = null;
+    if (isFinale) route = getFinaleRoute(t);
+    else {
+      (PACK.endings || []).forEach(function (e) { if (e.id === t.endingId) ending = e; });
+    }
+    var id = isFinale ? (route && route.id) : (ending && ending.id);
+    if (id) recordEndingId(id);
+    var ids = isFinale ? ((PACK.finale && PACK.finale.routes) || []).map(function (r) { return r.id; }) : (PACK.endings || []).map(function (e) { return e.id; });
+    var found = endingsFound(ids);
+    var kicker = isFinale ? ((route && route.label) || 'The finale') : 'Ending unlocked';
+    var title = isFinale ? ((route && route.title) || '') : ((ending && ending.title) || t.endingId || 'Ending');
+    var summary = endingSummaryFor(id, isFinale ? (route || {}) : (ending || {}));
+    var vals = meterValsFor(t);
+    var facts = endingFactsFor(t, 3);
+    var danger = DANGER_ENABLED ? METERS.filter(function (m) { return vals[m.id] < 30; }).map(function (m) { return m.label; }) : [];
+    var canStep = playBackstack(t).length > 0;
+    var html = '<div class="ending play-ending">'
+      + '<span class="ending__stamp">' + ic('star', 'icon') + esc(kicker) + '</span>'
+      + '<p class="ending__kicker">' + esc(title) + '</p>'
+      + '<p class="ending__epilogue">' + esc(summary) + '</p>'
+      + '<section class="ending__meters" aria-label="Four final meters"><p class="ending__k">Final meters</p><ol class="fmeters">';
+    METERS.forEach(function (m) {
+      var v = vals[m.id], low = DANGER_ENABLED && v < 30;
+      html += '<li class="fmeter' + (low ? ' is-danger' : '') + '"><span class="fmeter__label">' + esc(m.label) + '</span>'
+        + '<span class="fmeter__bar" role="progressbar" aria-label="' + esc(m.label) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(v) + '"><i style="width:' + clamp(v, 0, 100) + '%"></i></span>'
+        + '<span class="fmeter__val">' + esc(fmtNum(v)) + '</span>' + (low ? '<span class="fmeter__warn">Low</span>' : '') + '</li>';
+    });
+    html += '</ol>' + (danger.length ? '<p class="ending__danger">Danger: ' + esc(danger.join(', ')) + ' low.</p>' : '') + '</section>'
+      + '<section class="ending__facts" aria-label="Three thread facts"><p class="ending__k">Three thread facts</p><ol class="tfacts">' + facts.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ol></section>'
+      + '<p class="ending__count">' + (isFinale ? 'Endings found: ' : 'Chapter endings found: ') + found + ' / ' + ids.length + '</p>'
+      + '<div class="ending__actions">';
+    if (isFinale) {
+      html += '<button type="button" class="btn btn--ink" data-action="replay"><span>Try another thread</span>' + ic('arrow') + '</button>';
+    } else {
+      html += '<button type="button" class="btn btn--ink" data-ending-continue><span>Continue into Era I</span>' + ic('arrow') + '</button>'
+        + '<button type="button" class="btn btn--ghost" data-action="replay"><span>Try another thread</span></button>';
+    }
+    html += '<button type="button" class="btn btn--ghost" data-ending-stepback' + (canStep ? '' : ' disabled') + '><span>Step back</span></button>'
+      + '</div></div>';
+    if (el.choices) { el.choices.innerHTML = html; el.choices.hidden = false; }
+    if (el.threadLine) el.threadLine.textContent = threadLineFor(t, era);
+    renderMeters(null, vals, false, false);
+    lastMeterVals = vals;
+    if (snd && typeof snd.setMood === 'function') snd.setMood('ending');
+    renderHistoryCurrent(t, currentArchiveScene(t, null), era);
+  }
+
+  function settleFinaleEnd(t) {
+    if (!t || t.status !== 'playing' || !PACK.finale || t.eraId !== PACK.finale.id || !TL.acknowledge) return t;
+    var sc = tScene(t.sceneId);
+    if (!sc || sc.kind !== 'chapter-end') return t;
+    var done = TL.acknowledge(PACK, t, Date.now());
+    return done || t;
+  }
+
+  function renderPlay(entering) {
+    var t = ensurePlayThread();
+    if (!t) return;
+    var settled = settleFinaleEnd(t);
+    if (settled && settled !== t) {
+      t = settled;
+      tStore(t);
+      tRemoteSave(t);
+      state.choices = normalizeChoices(TL.legacyIds(PACK, t));
+      recordEndingReached(t);
+    }
+    var era = playEraById(t.eraId) || {};
+    if (el.play) el.play.setAttribute('data-era', t.eraId || 'era-1');
+    renderPlayEraStrip(t);
+    var endingKind = null;
+    if (t.status === 'ended') {
+      if (PACK.finale && t.eraId === PACK.finale.id) endingKind = 'finale';
+      else if (isChapterEndingThread(t)) endingKind = 'chapter';
+    }
+    if (endingKind) {
+      hideEraCardView();
+      renderEndingPlay(t, endingKind, era);
+      return;
+    }
+    var sc = (t.status === 'playing' ? TL.scene(PACK, t) : tScene(t.sceneId)) || TL.scene(PACK, t) || tScene(t.sceneId);
+    if (!sc) return;
+    if (t.status === 'playing' && !cardSeen(t, t.eraId || 'era-1')) {
+      showEraCardView(t, era);
+      renderHistoryCurrent(t, sc, era);
+      return;
+    }
+    hideEraCardView();
+    if (sc.kind === 'chapter-end') renderEraEndPlay(t, sc, era, entering);
+    else renderNormalPlay(t, sc, era, entering);
+  }
+
+  function showPlayConsequence(pos, btn) {
+    if (busy || pendingBeat) return;
+    var t = tActive();
+    if (!t || t.status !== 'playing') return;
+    var sc = TL.scene(PACK, t);
+    if (!sc) return;
+    var list = TL.choicesFor ? TL.choicesFor(PACK, t, sc) : (sc.choices || []);
+    var picked = list[pos];
+    if (!picked) return;
+    var t2 = TL.choose(PACK, t, picked.id, Date.now());
+    if (!t2) return;
+    playAction();
+    stopNarration();
+    sound('choice');
+    var oldVals = meterValsFor(t);
+    var newVals = meterValsFor(t2);
+    pendingBeat = { t: t, t2: t2, picked: picked, sc: sc, prevVals: oldVals, newVals: newVals };
+    $$('.pchoice', el.choices).forEach(function (b) {
+      var on = b === btn || b.getAttribute('data-play-pos') === String(pos);
+      b.classList.add(on ? 'is-chosen' : 'is-dimmed');
+      b.disabled = true;
+      b.setAttribute('aria-disabled', 'true');
+    });
+    if (el.choices) el.choices.hidden = true;
+    if (el.consequence) {
+      el.consequence.innerHTML = '<p class="consequence__line">' + esc(shortResult(picked)) + '</p>'
+        + '<button type="button" class="btn btn--ink consequence__go" id="beatContinue" data-beat-continue><span>Continue</span>' + ic('arrow') + '</button>';
+      el.consequence.hidden = false;
+      try { el.consequence.focus({ preventScroll: true }); } catch (err) { /* focus is optional */ }
+    }
+    renderMeters(oldVals, newVals, true, true);
+    lastMeterVals = newVals;
+    if (el.threadLine) el.threadLine.textContent = threadLineFor(t2, playEraById(t2.eraId) || {});
+  }
+
+  function playSceneTransition(swap, done) {
+    clearTimers();
+    if (reduceMotion.matches || !el.playStage) {
+      swap();
+      busy = false;
+      try { done(); } catch (err) { /* ignore */ }
+      return;
+    }
+    busy = true;
+    el.playStage.classList.add('is-leaving');
+    timers.push(window.setTimeout(function () {
+      swap();
+      el.playStage.classList.remove('is-leaving');
+      el.playStage.classList.add('is-entering');
+      void el.playStage.offsetWidth;
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          if (el.playStage) el.playStage.classList.remove('is-entering');
+        });
+      });
+      timers.push(window.setTimeout(function () {
+        busy = false;
+        try { done(); } catch (err) { /* ignore */ }
+      }, 150));
+    }, 130));
+  }
+
+  function advancePendingBeat() {
+    if (busy || !pendingBeat) return;
+    var beat = pendingBeat;
+    pendingBeat = null;
+    playAction();
+    stopNarration();
+    playBackPush(beat.t);
+    busy = true;
+    var nextT = settleFinaleEnd(beat.t2);
+    playSceneTransition(function () {
+      tStore(nextT);
+      tRemoteSave(nextT);
+      state.choices = normalizeChoices(TL.legacyIds(PACK, nextT));
+      lastMeterVals = beat.newVals;
+      recordEndingReached(nextT);
+      renderAll(true);
+    }, function () {
+      busy = false;
+      afterSwap();
+      if (nextT.status === 'ended') sound('chime');
+    });
+  }
+
+  function playBackRead(id) {
+    try {
+      var raw = window.localStorage.getItem(BACK_PREFIX + id);
+      var a = raw ? JSON.parse(raw) : [];
+      return Array.isArray(a) ? a.filter(function (x) { return typeof x === 'string'; }) : [];
+    } catch (err) { return []; }
+  }
+  function playBackWrite(id, list) {
+    try { window.localStorage.setItem(BACK_PREFIX + id, JSON.stringify(list.slice(-6))); } catch (err) { /* optional */ }
+  }
+  function playBackPush(t) {
+    if (!t || !t.id || !TL) return;
+    var list = playBackRead(t.id);
+    list.push(TL.serialize(t));
+    playBackWrite(t.id, list);
+  }
+  function playBackPop(id) {
+    var list = playBackRead(id);
+    if (!list.length) return null;
+    var raw = list.pop();
+    playBackWrite(id, list);
+    return TL.parse(PACK, raw);
+  }
+  function playBackstack(t) {
+    return t && t.id ? playBackRead(t.id) : [];
+  }
+  function stepBackEnding() {
+    if (busy) return;
+    var t = tActive();
+    if (!t) return;
+    var prev = playBackPop(t.id);
+    if (!prev) return;
+    playAction();
+    stopNarration();
+    sound('back');
+    busy = true;
+    playSceneTransition(function () {
+      pendingBeat = null;
+      tStore(prev);
+      tRemoteSave(prev);
+      state.choices = normalizeChoices(TL.legacyIds(PACK, prev));
+      lastMeterVals = null;
+      renderAll(true);
+    }, function () {
+      busy = false;
+      afterSwap();
+    });
+  }
+
+  function sceneTitleOf(id) {
+    var s = tScene(id);
+    return s ? s.title : '';
+  }
+  function currentArchiveScene(t, fallbackSc) {
+    if (!t) return fallbackSc || null;
+    if (t.status === 'ended') {
+      var best = null;
+      (PACK.scenes || []).forEach(function (s) { if (t.decisions && t.decisions[s.id]) best = s; });
+      if (best) return best;
+    }
+    if (fallbackSc) return fallbackSc;
+    return tScene(t.sceneId);
+  }
+  function fillHistoryArchive(sc) {
+    if (!el.historyArchive) return;
+    if (!sc) { el.historyArchive.innerHTML = '<p>No scene yet.</p>'; return; }
+    var beats = archiveBeatTexts(sc);
+    var html = '<p class="history__scene"><strong>' + esc(sc.title || '') + '</strong>'
+      + (sc.yearShort || sc.year ? ' · ' + esc(sc.yearShort || sc.year) : '')
+      + (sc.place ? ' · ' + esc(sc.place) : '') + '</p>';
+    if (beats.length) html += '<div class="history__beats">' + beats.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + '</div>';
+    if (sc.choices && sc.choices.length) {
+      html += '<details class="history__choices"><summary>Original choices, hints and outcomes</summary><ol>';
+      sc.choices.forEach(function (c) {
+        var lab = c.archive_label || c.label || '';
+        var hint = c.archive_hint || c.hint || '';
+        var out = c.archive_outcome || c.outcome || '';
+        html += '<li><strong>' + esc(lab) + '</strong>'
+          + (hint ? '<p>' + esc(hint) + '</p>' : '')
+          + (out ? '<p class="history__outcome">' + esc(out) + '</p>' : '') + '</li>';
+      });
+      html += '</ol></details>';
+    }
+    el.historyArchive.innerHTML = html;
+  }
+  function fillHistoryNotes(sc) {
+    if (!el.note) return;
+    if (!sc) { el.note.innerHTML = '<p>No notes for this scene.</p>'; return; }
+    var html = '';
+    if (sc.note) html += '<p>' + esc(sc.note) + '</p>';
+    if (sc.deeper && sc.deeper.length) {
+      html += '<ul class="note__deeper">' + sc.deeper.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>';
+    }
+    if (sc.reality && (sc.reality.documented || sc.reality.imagined)) {
+      html += '<div class="history__reality"><p><strong>Documented:</strong> ' + esc(sc.reality.documented || '') + '</p>'
+        + '<p><strong>Imagined here:</strong> ' + esc(sc.reality.imagined || '') + '</p></div>';
+    }
+    if (sc.sources && sc.sources.length) {
+      html += '<p class="note__src"><span>Sources</span>' + sc.sources.map(function (s) {
+        return s.u ? '<a href="' + esc(s.u) + '" target="_blank" rel="noopener">' + esc(s.t) + '</a>' : esc(s.t || '');
+      }).join('') + '</p>';
+    }
+    el.note.innerHTML = html || '<p>No notes for this scene.</p>';
+  }
+  function fillHistoryLedger(t) {
+    if (!el.historyLedger) return;
+    if (!t) { el.historyLedger.innerHTML = ''; return; }
+    var open = TL.openLeads ? TL.openLeads(t) : [];
+    var done = TL.resolvedLeads ? TL.resolvedLeads(t) : [];
+    var decisions = [];
+    (PACK.scenes || []).forEach(function (s) {
+      var d = t.decisions && t.decisions[s.id];
+      if (!d) return;
+      var chosen = null;
+      (s.choices || []).forEach(function (c) { if (c.id === d.choiceId) chosen = c; });
+      decisions.push({ s: s, c: chosen });
+    });
+    var html = '<p class="ledger__summary">' + decisions.length + (decisions.length === 1 ? ' decision' : ' decisions')
+      + ' · ' + open.length + ' open ' + (open.length === 1 ? 'lead' : 'leads')
+      + ' · ' + done.length + ' answered</p>';
+    if (decisions.length) {
+      html += '<ol class="ledger__list">';
+      decisions.forEach(function (row) {
+        var s = row.s, c = row.c;
+        var era = playEraById(s.eraId);
+        html += '<li><span class="ledger__meta">' + esc((eraLabel(era) || '') + ' · ' + (s.yearShort || s.year || '')) + '</span>'
+          + '<b>' + esc(s.title || '') + '</b>'
+          + '<span class="ledger__choice">' + esc(c ? (c.archive_label || c.label) : row.s.id) + '</span></li>';
+      });
+      html += '</ol>';
+    } else {
+      html += '<p class="ledger__empty">No decisions yet. Choose a path and it will be written here.</p>';
+    }
+    if (open.length) {
+      html += '<p class="ledger__k">Open leads</p><ul class="ledger__leads">';
+      open.forEach(function (l) {
+        html += '<li><b>' + esc(l.question) + '</b><span>Open since ' + esc(sceneTitleOf(l.openedIn)) + '</span></li>';
+      });
+      html += '</ul>';
+    }
+    if (done.length) {
+      html += '<p class="ledger__k">Leads answered</p><ul class="ledger__leads">';
+      done.forEach(function (l) {
+        html += '<li><b>' + esc(l.question) + '</b><span>' + esc(l.outcome || 'Answered.') + '</span></li>';
+      });
+      html += '</ul>';
+    }
+    el.historyLedger.innerHTML = html;
+  }
+  function renderHistoryCurrent(t, sc, era) {
+    var hk = document.getElementById('historyKicker');
+    if (hk) {
+      var label = (era && (era.theme || era.title)) || 'Alexandria';
+      hk.textContent = (t && t.eraId === 'finale') ? 'Finale · Alexandria' : ('Chapter I · ' + label);
+    }
+    fillHistoryArchive(sc);
+    fillHistoryNotes(sc);
+    fillHistoryLedger(t);
+  }
+
+  function openHistory() {
+    if (!el.historySheet) return;
+    var t = tActive();
+    if (t) {
+      var sc = currentArchiveScene(t, null);
+      renderHistoryCurrent(t, sc, playEraById(t.eraId));
+    }
+    try {
+      if (typeof el.historySheet.showModal === 'function') {
+        if (!el.historySheet.open) el.historySheet.showModal();
+      } else {
+        el.historySheet.setAttribute('open', '');
+      }
+    } catch (err) { el.historySheet.setAttribute('open', ''); }
+    document.body.classList.add('history-open');
+    sound('tick');
+    window.setTimeout(function () { try { renderMap(); } catch (err) { /* map is optional */ } }, 30);
+  }
+  function closeHistory() {
+    if (el.historySheet) {
+      try {
+        if (el.historySheet.open && typeof el.historySheet.close === 'function') el.historySheet.close();
+        else el.historySheet.removeAttribute('open');
+      } catch (err) { el.historySheet.removeAttribute('open'); }
+    }
+    document.body.classList.remove('history-open');
+    if (el.historyOpen) {
+      try { el.historyOpen.focus({ preventScroll: true }); } catch (err) { el.historyOpen.focus(); }
+    }
+  }
+
+  /* ---------------------------------------------------------------------
      Full render
      --------------------------------------------------------------------- */
   function renderAll(entering) {
-    renderStory(entering);
+    renderPlay(entering);
     renderRail();
     renderMap();
     renderRealmStrip();
@@ -1762,6 +2729,17 @@
   }
 
   function focusStory() {
+    if (el.eraCard && !el.eraCard.hidden && el.eraCardGo) {
+      try { el.eraCardGo.focus({ preventScroll: true }); } catch (err) { el.eraCardGo.focus(); }
+      return;
+    }
+    if (el.playStage && el.playStage.classList.contains('is-ending')) {
+      var first = el.choices ? $('button:not([disabled]), a', el.choices) : null;
+      if (first) {
+        try { first.focus({ preventScroll: true }); } catch (err) { first.focus(); }
+        return;
+      }
+    }
     if (!el.title) return;
     try { el.title.focus({ preventScroll: true }); } catch (err) { el.title.focus(); }
   }
@@ -1855,21 +2833,19 @@
   function replay() {
     if (busy) return;
     playNewThreadRun();
-
     stopNarration();
     sound('back');
-
-    runTransition({
-      eyebrow: 'A new thread',
-      year: (S.nodes[0] && S.nodes[0].yearShort) || '',
-      caption: 'The pen is back in your hand',
-      swap: function () {
-        pendingRunRecord = false;
-        state.choices = [];
-        threadStart();
-        renderAll(true);
-      },
-      done: afterSwap
+    busy = true;
+    playSceneTransition(function () {
+      pendingBeat = null;
+      pendingRunRecord = false;
+      lastMeterVals = null;
+      state.choices = [];
+      threadStart();
+      renderAll(true);
+    }, function () {
+      busy = false;
+      afterSwap();
     });
   }
 
@@ -1982,6 +2958,9 @@
     var doc = tLoad(id);
     if (!doc) return;
     stopNarration();
+    pendingBeat = null;
+    lastMeterVals = null;
+    tNotice = '';
     tIndex.active = id;
     tWriteIndex();
     pendingRunRecord = false;
@@ -2008,6 +2987,9 @@
     if (!t) return;
     tStore(t);
     tRemoteSave(t);
+    pendingBeat = null;
+    lastMeterVals = null;
+    tNotice = '';
     pendingRunRecord = false;
     state.choices = normalizeChoices(TL.legacyIds(PACK, t));
     renderAll(false);
@@ -2257,6 +3239,31 @@
      Bindings
      --------------------------------------------------------------------- */
   function bindEvents() {
+    if (el.consequence) {
+      el.consequence.addEventListener('click', function (e) {
+        var target = e.target;
+        if (target && target.closest && target.closest('[data-beat-continue]')) advancePendingBeat();
+      });
+    }
+    if (el.historyOpen) el.historyOpen.addEventListener('click', function () { openHistory(); });
+    if (el.historyClose) el.historyClose.addEventListener('click', function () { closeHistory(); });
+    if (el.historySheet) {
+      el.historySheet.addEventListener('click', function (e) {
+        if (e.target !== el.historySheet) return;
+        var r = el.historySheet.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closeHistory();
+      });
+      el.historySheet.addEventListener('close', function () { document.body.classList.remove('history-open'); });
+      el.historySheet.addEventListener('cancel', function () { document.body.classList.remove('history-open'); });
+    }
+    if (el.eraCardGo) el.eraCardGo.addEventListener('click', function () { enterFromEraCard(); });
+    if (el.picPause) el.picPause.addEventListener('click', function () { pausePic(); });
+    if (el.scenePicImg) {
+      el.scenePicImg.addEventListener('animationend', function () {
+        if (el.picPause) el.picPause.hidden = true;
+        if (el.scenePic) el.scenePic.classList.add('is-still');
+      });
+    }
     if (el.threadsList) {
       el.threadsList.addEventListener('click', function (e) {
         var target = e.target;
@@ -2272,6 +3279,16 @@
     el.choices.addEventListener('click', function (e) {
       var target = e.target;
       if (!target || !target.closest) return;
+
+      var pbtn = target.closest('[data-play-pos]');
+      if (pbtn && el.choices.contains(pbtn)) {
+        showPlayConsequence(parseInt(pbtn.getAttribute('data-play-pos'), 10), pbtn);
+        return;
+      }
+      var stepBtn = target.closest('[data-ending-stepback]');
+      if (stepBtn && el.choices.contains(stepBtn)) { stepBackEnding(); return; }
+      var contBtn = target.closest('[data-ending-continue]');
+      if (contBtn && el.choices.contains(contBtn)) { if (!busy) threadContinue(); return; }
 
       var eraBtn = target.closest('[data-era-pos]');
       if (eraBtn && el.choices.contains(eraBtn)) {
@@ -2292,13 +3309,15 @@
       if (action && action.getAttribute('data-action') === 'replay') replay();
     });
 
-    el.railSteps.addEventListener('click', function (e) {
-      var target = e.target;
-      if (!target || !target.closest) return;
-      var btn = target.closest('.rail-step');
-      if (!btn || btn.disabled) return;
-      revisit(parseInt(btn.getAttribute('data-step'), 10));
-    });
+    if (el.railSteps) {
+      el.railSteps.addEventListener('click', function (e) {
+        var target = e.target;
+        if (!target || !target.closest) return;
+        var btn = target.closest('.rail-step');
+        if (!btn || btn.disabled) return;
+        revisit(parseInt(btn.getAttribute('data-step'), 10));
+      });
+    }
 
     if (el.realmStrip) {
       el.realmStrip.addEventListener('click', function (e) {
@@ -2336,18 +3355,20 @@
       return node && el.treeSvg.contains(node) ? node : null;
     }
 
-    el.treeSvg.addEventListener('click', function (e) {
-      var node = treeNodeFrom(e.target);
-      if (node) revisit(parseInt(node.getAttribute('data-step'), 10));
-    });
+    if (el.treeSvg) {
+      el.treeSvg.addEventListener('click', function (e) {
+        var node = treeNodeFrom(e.target);
+        if (node) revisit(parseInt(node.getAttribute('data-step'), 10));
+      });
 
-    el.treeSvg.addEventListener('keydown', function (e) {
-      if (e.key !== 'Enter' && e.key !== ' ') return;
-      var node = treeNodeFrom(e.target);
-      if (!node) return;
-      e.preventDefault();
-      revisit(parseInt(node.getAttribute('data-step'), 10));
-    });
+      el.treeSvg.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        var node = treeNodeFrom(e.target);
+        if (!node) return;
+        e.preventDefault();
+        revisit(parseInt(node.getAttribute('data-step'), 10));
+      });
+    }
 
     if (el.treeToggle) {
       el.treeToggle.addEventListener('click', function () {
@@ -2367,6 +3388,7 @@
     if (saved) state = saved;
 
     threadInit();
+    applySceneLink();
     initNarration();
     initMapModule();
     ensureLogBox();
@@ -2409,7 +3431,10 @@
     threads: function () { return tAll(); },
     resume: function (id) { threadSelect(id); return tActive(); },
     newThread: function () { replay(); return true; },
-    continueEra: function () { threadContinue(); return tActive(); }
+    continueEra: function () { threadContinue(); return tActive(); },
+    pack: function () { return PACK; },
+    meters: function () { return meterValsFor(tActive()); },
+    beat: function () { return pendingBeat ? { result: shortResult(pendingBeat.picked), prev: pendingBeat.prevVals, next: pendingBeat.newVals } : null; }
   };
 
   init();

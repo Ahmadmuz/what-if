@@ -39,13 +39,17 @@ fi
 
 curl -fsS "$BASE/index.php" -o "$OUT/index.html"
 curl -fsS "$BASE/scenario.php?slug=alexandria" -o "$OUT/scenario.html"
+curl -fsS "$BASE/read.php?slug=alexandria" -o "$OUT/read.html"
 curl -fsS "$BASE/credits.php" -o "$OUT/credits.html"
 # The styled 404 page (the server answers 404; -f would fail, so ignore the code).
 curl -sS "$BASE/scenario.php?slug=missing" -o "$OUT/404.html"
 
-for f in index.html scenario.html credits.html 404.html; do
+for f in index.html scenario.html read.html credits.html 404.html; do
   sed -i -E \
     -e 's#scenario\.php\?slug=[A-Za-z0-9_-]+#scenario.html#g' \
+    -e 's#scenario\.php#scenario.html#g' \
+    -e 's#read\.php\?slug=[A-Za-z0-9_-]+#read.html#g' \
+    -e 's#read\.php#read.html#g' \
     -e 's#index\.php#index.html#g' \
     -e 's#credits\.php#credits.html#g' \
     -e 's#account\.php#credits.html#g' \
@@ -61,4 +65,4 @@ done
 touch "$OUT/.nojekyll"
 
 echo "Static export written to $OUT"
-echo "Pages: index.html, scenario.html, credits.html, 404.html (+ assets/, docs/)"
+echo "Pages: index.html, scenario.html, read.html, credits.html, 404.html (+ assets/, docs/)"
