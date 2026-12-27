@@ -40,6 +40,51 @@ function whatif_legacy_map(): array
     return $data;
 }
 
+/** Short play text (data/timeline/cuts*.php). Full beats stay in archive_beats. */
+function whatif_cuts(): array
+{
+    static $cuts = null;
+    if ($cuts === null) {
+        $cuts = ['scenes' => []];
+        foreach (['cuts.php', 'cuts-era2.php', 'cuts-era3.php', 'cuts-era5.php', 'cuts-era6.php', 'cuts-finale.php'] as $name) {
+            $file = WHATIF_ROOT . '/data/timeline/' . $name;
+            if (!is_file($file)) {
+                continue;
+            }
+            $data = require $file;
+            foreach ((array) ($data['scenes'] ?? []) as $id => $cut) {
+                if (!is_array($cut)) {
+                    continue;
+                }
+                if (!isset($cuts['scenes'][$id])) {
+                    $cuts['scenes'][$id] = $cut;
+                } else {
+                    $prev = $cuts['scenes'][$id];
+                    $cuts['scenes'][$id] = array_replace($prev, $cut);
+                    if (!empty($prev['choices']) && !empty($cut['choices'])) {
+                        $cuts['scenes'][$id]['choices'] = array_replace($prev['choices'], $cut['choices']);
+                    }
+                }
+            }
+        }
+    }
+    return $cuts;
+}
+
+/** Short era-opening card text (play screen) and skin label. */
+function whatif_era_cards(): array
+{
+    return [
+        'era-1' => ['theme' => 'Library', 'card' => 'Alexandria, 48 BC to 400 AD. A library, a harbour and a city that keeps what it can.'],
+        'era-2' => ['theme' => 'Rome', 'card' => 'The sea between empires. Students, scribes and doctors carry books across old borders.'],
+        'era-3' => ['theme' => 'Institutions', 'card' => 'Cairo, Baghdad and the sea roads. New schools, hospitals and instruments change who gets to know.'],
+        'era-4' => ['theme' => 'Armada', 'card' => 'Print, oceans and gunpowder. Printing and navigation push ideas beyond the city walls.'],
+        'era-5' => ['theme' => 'Knowledge', 'card' => 'Steam, wires and networks. A school becomes a system, and knowledge becomes public.'],
+        'era-6' => ['theme' => 'Technology', 'card' => 'After 4026. A city of rings and keepers must decide who keeps the record.'],
+        'finale' => ['theme' => 'Finale', 'card' => 'Beyond the six eras. The last questions decide which record survives.'],
+    ];
+}
+
 /** Image source register (data/image-register.php). */
 function whatif_image_register(): array
 {
@@ -110,6 +155,16 @@ function whatif_timeline_pack(): array
     $legacy  = whatif_legacy_map();
     $chapter = whatif_scenario($slug);
 
+    $cuts = whatif_cuts()['scenes'];
+    $cards = whatif_era_cards();
+    $imgByFile = [];
+    $imgByBase = [];
+    foreach (whatif_image_register()['images'] as $imgId => $imgRow) {
+        $file = str_replace('\\', '/', (string) ($imgRow['file'] ?? ''));
+        $imgByFile[$file] = $imgId;
+        $imgByBase[basename($file)] = $imgId;
+    }
+
     $eras = [];
     foreach ($meta['eras'] as $era) {
         $eras[] = [
@@ -121,6 +176,8 @@ function whatif_timeline_pack(): array
             'status'  => (string) $era['status'],
             'outline' => (string) ($era['outline'] ?? ''),
             'next'    => $era['next'] ?? null,
+            'theme'   => (string) ($cards[$era['id']]['theme'] ?? ''),
+            'card'    => (string) ($cards[$era['id']]['card'] ?? ''),
         ];
     }
 
@@ -136,30 +193,60 @@ function whatif_timeline_pack(): array
             if ($node === null) {
                 continue;
             }
+            $cut = $cuts[$ls['id']] ?? [];
+            $origBeats = $node['beats'] ?? [];
+            $plateId = null;
+            if (!empty($node['plate']['src'])) {
+                $src = str_replace('\\', '/', (string) $node['plate']['src']);
+                $plateId = $imgByFile[$src] ?? $imgByBase[basename($src)] ?? null;
+            }
             $choices = [];
             foreach ($node['choices'] as $choice) {
                 $mapped = $ls['choices'][$choice['id']] ?? null;
                 if ($mapped === null) {
                     continue;
                 }
+                $cid = (string) $mapped['id'];
+                $cCut = $cut['choices'][$cid] ?? [];
                 $choices[] = [
-                    'id'        => (string) $mapped['id'],
-                    'oldId'     => (string) $choice['id'],
-                    'label'     => (string) $choice['label'],
-                    'knowledge' => (int) ($choice['knowledge'] ?? 0),
-                    'effects'   => $mapped['effects'],
+                    'id'             => $cid,
+                    'oldId'          => (string) $choice['id'],
+                    'label'          => (string) ($cCut['label'] ?? $choice['label']),
+                    'archive_label'  => (string) $choice['label'],
+                    'hint'           => (string) ($choice['hint'] ?? ''),
+                    'archive_hint'   => (string) ($choice['hint'] ?? ''),
+                    'tag'            => (string) ($choice['tag'] ?? ''),
+                    'image'          => $choice['image'] ?? null,
+                    'outcome'        => (string) ($choice['outcome'] ?? ''),
+                    'archive_outcome'=> (string) ($choice['outcome'] ?? ''),
+                    'echo'           => (string) ($choice['echo'] ?? $choice['outcome'] ?? ''),
+                    'result'         => (string) ($cCut['result'] ?? $choice['echo'] ?? $choice['outcome'] ?? ''),
+                    'knowledge'      => (int) ($choice['knowledge'] ?? 0),
+                    'effects'        => $mapped['effects'],
                 ];
             }
             $chapterScenes[] = [
-                'id'        => (string) $ls['id'],
-                'eraId'     => (string) $ls['eraId'],
-                'kind'      => (string) $ls['kind'],
-                'chapter'   => true,
-                'node'      => (int) $ls['node'],
-                'year'      => (string) $node['year'],
-                'yearShort' => (string) $node['yearShort'],
-                'title'     => (string) $node['title'],
-                'choices'   => $choices,
+                'id'            => (string) $ls['id'],
+                'eraId'         => (string) $ls['eraId'],
+                'kind'          => (string) $ls['kind'],
+                'chapter'       => true,
+                'node'          => (int) $ls['node'],
+                'year'          => (string) $node['year'],
+                'yearShort'     => (string) $node['yearShort'],
+                'yearNum'       => (int) ($node['yearNum'] ?? 0),
+                'title'         => (string) $node['title'],
+                'place'         => (string) ($node['place'] ?? ''),
+                'realm'         => (string) ($node['realm'] ?? ''),
+                'mood'          => (string) ($node['mood'] ?? 'node'),
+                'plate'         => $plateId,
+                'caption'       => (string) ($cut['caption'] ?? ''),
+                'beats'         => !empty($cut['beats']) ? $cut['beats'] : $origBeats,
+                'archive_beats' => $origBeats,
+                'note'          => (string) ($node['note'] ?? ''),
+                'deeper'        => (array) ($node['deeper'] ?? []),
+                'sources'       => (array) ($node['sources'] ?? []),
+                'reality'       => $node['reality'] ?? null,
+                'choices'       => $choices,
             ];
         }
     }
@@ -178,6 +265,30 @@ function whatif_timeline_pack(): array
             $rules[] = $rule;
         }
         foreach ((array) ($content['scenes'] ?? []) as $scene) {
+            if (!is_array($scene) || empty($scene['id'])) {
+                continue;
+            }
+            $cut = $cuts[$scene['id']] ?? [];
+            $scene['archive_beats'] = $scene['beats'] ?? [];
+            if (!empty($cut['beats'])) {
+                $scene['beats'] = $cut['beats'];
+            }
+            if (!empty($cut['caption'])) {
+                $scene['caption'] = (string) $cut['caption'];
+            }
+            if (!empty($scene['choices']) && is_array($scene['choices'])) {
+                foreach ($scene['choices'] as $ci => $choice) {
+                    $cid = (string) ($choice['id'] ?? '');
+                    $cCut = $cut['choices'][$cid] ?? [];
+                    $scene['choices'][$ci]['archive_label'] = (string) ($choice['label'] ?? '');
+                    $scene['choices'][$ci]['archive_hint'] = (string) ($choice['hint'] ?? '');
+                    $scene['choices'][$ci]['archive_outcome'] = (string) ($choice['outcome'] ?? '');
+                    if (!empty($cCut['label'])) {
+                        $scene['choices'][$ci]['label'] = (string) $cCut['label'];
+                    }
+                    $scene['choices'][$ci]['result'] = (string) ($cCut['result'] ?? $choice['echo'] ?? $choice['outcome'] ?? '');
+                }
+            }
             $scenes[] = $scene;
         }
     }
@@ -193,6 +304,30 @@ function whatif_timeline_pack(): array
             $rules[] = $rule;
         }
         foreach ((array) ($content['scenes'] ?? []) as $scene) {
+            if (!is_array($scene) || empty($scene['id'])) {
+                continue;
+            }
+            $cut = $cuts[$scene['id']] ?? [];
+            $scene['archive_beats'] = $scene['beats'] ?? [];
+            if (!empty($cut['beats'])) {
+                $scene['beats'] = $cut['beats'];
+            }
+            if (!empty($cut['caption'])) {
+                $scene['caption'] = (string) $cut['caption'];
+            }
+            if (!empty($scene['choices']) && is_array($scene['choices'])) {
+                foreach ($scene['choices'] as $ci => $choice) {
+                    $cid = (string) ($choice['id'] ?? '');
+                    $cCut = $cut['choices'][$cid] ?? [];
+                    $scene['choices'][$ci]['archive_label'] = (string) ($choice['label'] ?? '');
+                    $scene['choices'][$ci]['archive_hint'] = (string) ($choice['hint'] ?? '');
+                    $scene['choices'][$ci]['archive_outcome'] = (string) ($choice['outcome'] ?? '');
+                    if (!empty($cCut['label'])) {
+                        $scene['choices'][$ci]['label'] = (string) $cCut['label'];
+                    }
+                    $scene['choices'][$ci]['result'] = (string) ($cCut['result'] ?? $choice['echo'] ?? $choice['outcome'] ?? '');
+                }
+            }
             $scenes[] = $scene;
         }
         $routes = [];
@@ -217,6 +352,8 @@ function whatif_timeline_pack(): array
             'tieBreak' => (array) ($content['tieBreak'] ?? []),
             'routes'   => $routes,
             'next'     => null,
+            'theme'    => (string) ($cards['finale']['theme'] ?? 'Finale'),
+            'card'     => (string) ($cards['finale']['card'] ?? ''),
         ];
     }
 
